@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { extrairIdYoutube } from '@/lib/videoHelpers';
 import { useHeroPreview } from './HeroPreviewContext';
@@ -12,96 +12,211 @@ interface Props {
 
 const TEMPO_CAPA_MS = 10_000;
 const TEMPO_SEM_TRAILER_MS = 15_000;
+const TEMPO_TRAILER_MAX_MS = 30_000;
 const TEMPO_PREVIA_ATE_TRAILER_MS = 400;
+const MAX_HISTORICO = 3000;
 
-// Agente de Home (banner hero — usado em Home/Filmes/Séries/Minha
-// Lista/Busca): dois modos.
+function IconeSom({ ligado }: { ligado: boolean }) {
+  return ligado ? (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5" aria-hidden="true">
+      <path d="M11 5 6 9H2v6h4l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5" aria-hidden="true">
+      <path d="M11 5 6 9H2v6h4l5 4V5z" />
+      <path d="m22 9-6 6M16 9l6 6" />
+    </svg>
+  );
+}
+
+function lerHistorico(chave: string): string[] {
+  try {
+    const bruto = window.localStorage.getItem(chave);
+    const lista = bruto ? JSON.parse(bruto) : [];
+    return Array.isArray(lista) ? lista : [];
+  } catch {
+    return [];
+  }
+}
+
+function gravarHistorico(chave: string, lista: string[]) {
+  try {
+    window.localStorage.setItem(chave, JSON.stringify(lista.slice(-MAX_HISTORICO)));
+  } catch {
+    // armazenamento indisponível — segue sem histórico
+  }
+}
+
+// Agente de Home (banner hero — Home/Filmes/Séries/Minha Lista/Busca).
 //
-// 1) ROTATIVO (padrão, ninguém focado em nada): passa pelos títulos em
-//    sequência — capa 10s, depois trailer, nunca repete antes de
-//    percorrer todos.
-//
-// 2) PRÉVIA (padrão HBO Max, confirmado por pesquisa): assim que uma
-//    capa qualquer da página recebe foco, o hero PARA a rotação e
-//    mostra a capa/trailer DAQUELE título em vez do próprio — bem mais
-//    rápido (frações de segundo, não 10s), porque é reação direta ao
-//    que o usuário está olhando. Isso substitui tocar vídeo em cada
-//    capa individualmente (que sobrecarregava o sistema com um player
-//    a mais por capa focada e multiplicava chamadas ao TMDB) — só o
-//    hero toca vídeo, sempre um de cada vez.
+// Padrão HBO Max: o banner fica FIXO no topo (ver wrapper `data-hero-fixo`
+// nas páginas) e as categorias rolam por baixo dele.
+//  - ROTATIVO (ninguém focado): capa 10s → trailer COM SOM (botão de
+//    mudo), sorteando títulos sem repetir (histórico no aparelho) e,
+//    quando a lista local acaba, buscando novos títulos aleatórios em
+//    /api/hero-aleatorio — sem limite de catálogo.
+//  - PRÉVIA: ao focar uma capa, mostra a capa e depois o trailer DAQUELE
+//    título.
+//  - Com trailer rodando, a sobreposição some e fica só título + categoria
+//    pequenos, embaixo à esquerda.
 export function HeroBanner({ heroes }: Props) {
   const pathname = usePathname();
-  const chaveArmazenamento = `hero_passo_${pathname}`;
+  const chaveHistorico = `hero_vistos_${pathname}`;
   const { previa } = useHeroPreview();
 
-  const [passo, setPasso] = useState(() => {
-    if (typeof window === 'undefined') return 0;
-    const salvo = Number(window.localStorage.getItem(chaveArmazenamento));
-    return Number.isFinite(salvo) ? salvo + 1 : 0;
-  });
+  const [lista, setLista] = useState<HeroData[]>(heroes);
+  const [atual, setAtual] = useState(0);
   const [mostrandoTrailer, setMostrandoTrailer] = useState(false);
-  const [trailerYoutubePrevia, setTrailerYoutubePrevia] = useState<string | null>(null);
+  const [trailerPrevia, setTrailerPrevia] = useState<string | null>(null);
   const [mostrandoTrailerPrevia, setMostrandoTrailerPrevia] = useState(false);
-
-  const indice = heroes.length > 0 ? passo % heroes.length : 0;
-  const heroRotativo = heroes[indice];
-
-  const idYoutubeProprio = extrairIdYoutube(heroRotativo?.trailer);
-  const idYoutubeParaMostrar = idYoutubeProprio || heroRotativo?.trailerYoutube || null;
-  const ehVideoDireto = !!heroRotativo?.trailer && !idYoutubeProprio;
+  const [somLigado, setSomLigado] = useState(true);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const vistos = useRef<string[]>([]);
+  const buscando = useRef(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(chaveArmazenamento, String(passo));
+    setLista(heroes);
+  }, [heroes]);
+
+  // Som automático: tenta ligar o som assim que o trailer entra; se o
+  // navegador bloquear (política de autoplay), liga NO MESMO INSTANTE
+  // da primeira tecla/clique/toque — na TV, o primeiro aperto do
+  // controle remoto já conta.
+  useEffect(() => {
+    const liberar = () => {
+      if (videoRef.current) {
+        videoRef.current.muted = false;
+        videoRef.current.play().catch(() => {});
+      }
+      iframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func: 'unMute', args: [] }),
+        '*'
+      );
+      iframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+        '*'
+      );
+    };
+    const eventos = ['keydown', 'pointerdown', 'touchstart'] as const;
+    eventos.forEach((ev) => window.addEventListener(ev, liberar, { once: true, passive: true }));
+    return () => eventos.forEach((ev) => window.removeEventListener(ev, liberar));
+  }, []);
+
+  // Primeiro título: aleatório e fora do histórico (muda a cada
+  // abertura/retorno).
+  useEffect(() => {
+    vistos.current = lerHistorico(chaveHistorico);
+    const candidatos = heroes.map((_, i) => i).filter((i) => !vistos.current.includes(String(heroes[i].id)));
+    const pool = candidatos.length > 0 ? candidatos : heroes.map((_, i) => i);
+    if (pool.length > 0) setAtual(pool[Math.floor(Math.random() * pool.length)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveHistorico]);
+
+  const heroRotativo = lista[atual] ?? lista[0];
+
+  useEffect(() => {
+    if (!heroRotativo) return;
+    const id = String(heroRotativo.id);
+    if (!vistos.current.includes(id)) {
+      vistos.current = [...vistos.current, id];
+      gravarHistorico(chaveHistorico, vistos.current);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [passo]);
+  }, [heroRotativo?.id]);
 
-  // A rotação automática PAUSA por completo enquanto há uma prévia
-  // ativa (alguém focado numa capa) — só roda no modo padrão.
+  const avancar = async () => {
+    const naoVistos = lista.map((_, i) => i).filter((i) => !vistos.current.includes(String(lista[i].id)));
+    if (naoVistos.length > 0) {
+      setAtual(naoVistos[Math.floor(Math.random() * naoVistos.length)]);
+      return;
+    }
+    // Lista local esgotada: busca um título novo (filmes) no banco inteiro.
+    if (!pathname.startsWith('/series') && !buscando.current) {
+      buscando.current = true;
+      try {
+        const excluir = vistos.current.slice(-300).join(',');
+        const res = await fetch(`/api/hero-aleatorio?excluir=${encodeURIComponent(excluir)}`);
+        const data = await res.json();
+        if (data.cicloEsgotado) {
+          vistos.current = [];
+          gravarHistorico(chaveHistorico, []);
+        }
+        if (data.item) {
+          setLista([...lista, data.item as HeroData]);
+          setAtual(lista.length);
+          buscando.current = false;
+          return;
+        }
+      } catch {
+        // sem rede — cai no reinício abaixo
+      }
+      buscando.current = false;
+    }
+    vistos.current = [];
+    gravarHistorico(chaveHistorico, []);
+    setAtual((a) => (lista.length > 1 ? (a + 1) % lista.length : 0));
+  };
+
+  const [trailerBuscado, setTrailerBuscado] = useState<{ id: string; key: string } | null>(null);
+  useEffect(() => {
+    const h = heroRotativo;
+    if (!h || h.trailer || h.trailerYoutube || !h.tmdb_id) return;
+    let ativo = true;
+    fetch(`/api/trailer?tmdbId=${h.tmdb_id}&tipo=${h.type === 'series' ? 'series' : 'movie'}`)
+      .then((r) => r.json())
+      .then((d) => ativo && d.key && setTrailerBuscado({ id: String(h.id), key: d.key }))
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, [heroRotativo?.id]);
+
+  const idYoutubeProprio = extrairIdYoutube(heroRotativo?.trailer);
+  const idYoutubeRotativo =
+    idYoutubeProprio ||
+    heroRotativo?.trailerYoutube ||
+    (trailerBuscado && trailerBuscado.id === String(heroRotativo?.id) ? trailerBuscado.key : null);
+  const ehVideoDiretoRotativo = !!heroRotativo?.trailer && !idYoutubeProprio;
+
+  // Rotação: pausa por completo enquanto há prévia.
   useEffect(() => {
     setMostrandoTrailer(false);
     if (!heroRotativo || previa) return;
-
-    if (!ehVideoDireto && !idYoutubeParaMostrar) {
+    if (!ehVideoDiretoRotativo && !idYoutubeRotativo) {
       const t = setTimeout(() => avancar(), TEMPO_SEM_TRAILER_MS);
       return () => clearTimeout(t);
     }
-
     const t = setTimeout(() => setMostrandoTrailer(true), TEMPO_CAPA_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [passo, previa]);
-
-  const avancar = () => setPasso((p) => p + 1);
+  }, [heroRotativo?.id, previa?.id]);
 
   useEffect(() => {
-    if (!mostrandoTrailer || !idYoutubeParaMostrar || ehVideoDireto || previa) return;
-    const t = setTimeout(() => avancar(), 30_000);
+    if (!mostrandoTrailer || !idYoutubeRotativo || ehVideoDiretoRotativo || previa) return;
+    const t = setTimeout(() => avancar(), TEMPO_TRAILER_MAX_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mostrandoTrailer, passo, previa]);
+  }, [mostrandoTrailer, heroRotativo?.id, previa?.id]);
 
-  // Modo prévia: assim que uma capa é focada, busca (se precisar) um
-  // trailer do YouTube no TMDB e mostra bem mais rápido que o modo
-  // rotativo — é reação direta ao foco, não um ciclo automático.
+  // Prévia (capa focada)
   const idYoutubePrevia = extrairIdYoutube(previa?.trailer);
   const ehVideoDiretoPrevia = !!previa?.trailer && !idYoutubePrevia;
 
   useEffect(() => {
     setMostrandoTrailerPrevia(false);
-    setTrailerYoutubePrevia(null);
+    setTrailerPrevia(null);
     if (!previa) return;
-
     const t = setTimeout(async () => {
       setMostrandoTrailerPrevia(true);
       if (!ehVideoDiretoPrevia && !idYoutubePrevia && previa.tmdbId && previa.tipo) {
         try {
           const res = await fetch(`/api/trailer?tmdbId=${previa.tmdbId}&tipo=${previa.tipo}`);
           const data = await res.json();
-          if (data.key) setTrailerYoutubePrevia(data.key);
+          if (data.key) setTrailerPrevia(data.key);
         } catch {
-          // sem trailer disponível — a prévia continua mostrando a imagem
+          // sem trailer — continua mostrando a imagem
         }
       }
     }, TEMPO_PREVIA_ATE_TRAILER_MS);
@@ -109,117 +224,163 @@ export function HeroBanner({ heroes }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previa?.id]);
 
-  if (previa) {
-    const idYoutubeFinal = idYoutubePrevia || trailerYoutubePrevia;
-    return (
-      <div className="secao-tela-cheia relative w-full aspect-video overflow-hidden bg-accent-soft md:-ml-[92px] md:w-[calc(100%+92px)]">
-        {mostrandoTrailerPrevia && ehVideoDiretoPrevia ? (
-          <video
-            key={`previa-trailer-${previa.id}`}
-            src={previa.trailer!}
-            autoPlay
-            muted
-            playsInline
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        ) : mostrandoTrailerPrevia && idYoutubeFinal ? (
-          <iframe
-            key={`previa-trailer-yt-${previa.id}`}
-            src={`https://www.youtube.com/embed/${idYoutubeFinal}?autoplay=1&mute=1&controls=0&loop=1&playlist=${idYoutubeFinal}&modestbranding=1&rel=0`}
-            className="absolute inset-0 w-full h-full pointer-events-none scale-[1.5]"
-            style={{ border: 0 }}
-            allow="autoplay; encrypted-media"
-            title={previa.titulo}
-          />
-        ) : previa.imagem ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={`previa-capa-${previa.id}`}
-            src={previa.imagem}
-            alt={previa.titulo}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        ) : null}
+  // Visão atual (prévia tem prioridade sobre a rotação)
+  const emPrevia = !!previa;
+  const idYoutube = emPrevia ? idYoutubePrevia || trailerPrevia : mostrandoTrailer ? idYoutubeRotativo : null;
+  const videoDireto = emPrevia
+    ? mostrandoTrailerPrevia && ehVideoDiretoPrevia
+      ? previa!.trailer
+      : null
+    : mostrandoTrailer && ehVideoDiretoRotativo
+      ? heroRotativo!.trailer
+      : null;
+  const youtubeVisivel = emPrevia ? mostrandoTrailerPrevia && !!idYoutube : !!idYoutube;
+  const trailerTocando = !!videoDireto || youtubeVisivel;
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/5" />
+  const chaveAtual = emPrevia ? `p-${previa!.id}` : `r-${heroRotativo?.id}`;
+  const titulo = emPrevia ? previa!.titulo : heroRotativo?.titulo;
+  const categoria = emPrevia ? previa!.categoria : heroRotativo?.category || heroRotativo?.genre;
+  const descricao = emPrevia ? previa!.descricao : heroRotativo?.description;
+  const classificacao = emPrevia ? previa!.classificacao : heroRotativo?.classificacao;
+  const duracao = emPrevia ? previa!.duracao : heroRotativo?.duration;
+  const bandeira = emPrevia ? null : heroRotativo?.bandeira;
+  const fundo = emPrevia
+    ? previa!.fundo || previa!.imagem
+    : heroRotativo?.backdrop || heroRotativo?.banner || heroRotativo?.poster;
+  const retrato = emPrevia
+    ? previa!.imagem
+    : heroRotativo?.poster || heroRotativo?.banner || heroRotativo?.backdrop;
 
-        <div className="absolute left-6 md:left-[124px] bottom-6 md:bottom-10 right-6 md:right-1/3">
-          <h1 className="font-heading font-bold text-[26px] md:text-[42px] lg:text-[48px] leading-tight mb-2 drop-shadow-lg">
-            {previa.titulo}
-          </h1>
-          <div className="flex items-center gap-2 text-[14px] md:text-[17px] text-white/90 mb-2">
-            {previa.classificacao && (
-              <span className="border border-white/40 rounded px-1.5 py-0.5 text-[11px] md:text-[13px]">
-                {previa.classificacao}
-              </span>
-            )}
-            {previa.duracao && <span>{previa.duracao}</span>}
-          </div>
-          {previa.descricao && (
-            <p className="text-[14px] md:text-[17px] text-white/85 leading-snug line-clamp-2 max-w-xl">
-              {previa.descricao}
-            </p>
-          )}
-        </div>
-      </div>
+  // Aplica mudo/som no vídeo direto e no iframe do YouTube.
+  const enviarComandoYoutube = (func: 'mute' | 'unMute') => {
+    iframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func, args: [] }),
+      '*'
     );
-  }
+  };
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v) {
+      v.muted = !somLigado;
+      if (somLigado) {
+        v.play().catch(() => {
+          v.muted = true;
+          v.play().catch(() => {});
+        });
+      }
+    }
+    if (youtubeVisivel) {
+      const cmd = somLigado ? 'unMute' : 'mute';
+      enviarComandoYoutube(cmd);
+      const t1 = setTimeout(() => enviarComandoYoutube(cmd), 300);
+      const t2 = setTimeout(() => enviarComandoYoutube(cmd), 1200);
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+      };
+    }
+  }, [somLigado, youtubeVisivel, videoDireto, idYoutube]);
 
-  if (!heroRotativo) return null;
-  const imagem = heroRotativo.backdrop || heroRotativo.banner || heroRotativo.poster;
+  if (!emPrevia && !heroRotativo) return null;
 
   return (
-    <div className="secao-tela-cheia relative w-full aspect-video overflow-hidden bg-accent-soft md:-ml-[92px] md:w-[calc(100%+92px)]">
-      {mostrandoTrailer && ehVideoDireto ? (
+    <div className="relative w-full h-[68vh] md:h-full overflow-hidden bg-accent-soft md:-ml-[92px] md:w-[calc(100%+92px)] [--hh:68vh] md:[--hh:var(--hero-h)]">
+      {videoDireto ? (
         <video
-          key={`trailer-${heroRotativo.id}`}
-          src={heroRotativo.trailer!}
+          ref={videoRef}
+          key={`video-${chaveAtual}`}
+          src={videoDireto}
           autoPlay
           muted
           playsInline
-          onEnded={avancar}
+          onEnded={emPrevia ? undefined : avancar}
+          onLoadedData={(e) => {
+            const v = e.currentTarget;
+            v.muted = !somLigado;
+            v.play().catch(() => {
+              v.muted = true;
+              v.play().catch(() => {});
+            });
+          }}
           className="absolute inset-0 w-full h-full object-cover"
         />
-      ) : mostrandoTrailer && idYoutubeParaMostrar ? (
+      ) : youtubeVisivel && idYoutube ? (
         <iframe
-          key={`trailer-yt-${heroRotativo.id}`}
-          src={`https://www.youtube.com/embed/${idYoutubeParaMostrar}?autoplay=1&mute=1&controls=0&loop=1&playlist=${idYoutubeParaMostrar}&modestbranding=1&rel=0`}
-          className="absolute inset-0 w-full h-full pointer-events-none scale-[1.5]"
-          style={{ border: 0 }}
+          ref={iframeRef}
+          key={`yt-${chaveAtual}-${idYoutube}`}
+          src={`https://www.youtube.com/embed/${idYoutube}?autoplay=1&mute=1&controls=0&loop=1&playlist=${idYoutube}&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&origin=${typeof window !== 'undefined' ? window.location.origin : ''}`}
+          onLoad={() => enviarComandoYoutube(somLigado ? 'unMute' : 'mute')}
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 aspect-video pointer-events-none"
+          style={{ border: 0, width: 'max(100%, calc(var(--hh) * 1.7778))' }}
           allow="autoplay; encrypted-media"
-          title={heroRotativo.titulo}
+          title={titulo || 'Trailer'}
         />
-      ) : imagem ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          key={`capa-${heroRotativo.id}`}
-          src={imagem}
-          alt={heroRotativo.titulo}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-      ) : null}
-
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/5" />
-
-      <div className="absolute left-6 md:left-[124px] bottom-6 md:bottom-10 right-6 md:right-1/3">
-        <h1 className="font-heading font-bold text-[26px] md:text-[42px] lg:text-[48px] leading-tight mb-2 drop-shadow-lg">
-          {heroRotativo.titulo}
-        </h1>
-        <div className="flex items-center gap-2 text-[14px] md:text-[17px] text-white/90 mb-2">
-          {heroRotativo.bandeira && <span>{heroRotativo.bandeira}</span>}
-          {heroRotativo.classificacao && (
-            <span className="border border-white/40 rounded px-1.5 py-0.5 text-[11px] md:text-[13px]">
-              {heroRotativo.classificacao}
-            </span>
+      ) : (
+        <>
+          {retrato && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={`poster-${chaveAtual}`}
+              src={retrato}
+              alt={titulo || ''}
+              className="absolute inset-0 w-full h-full object-cover md:hidden"
+            />
           )}
-          {heroRotativo.duration && <span>{heroRotativo.duration}</span>}
+          {fundo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={`capa-${chaveAtual}`}
+              src={fundo}
+              alt={titulo || ''}
+              className="absolute inset-0 w-full h-full object-cover hidden md:block"
+            />
+          )}
+        </>
+      )}
+
+      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/5 pointer-events-none" />
+
+      {trailerTocando && (
+        <button
+          type="button"
+          onClick={() => setSomLigado((v) => !v)}
+          aria-label={somLigado ? 'Desativar som' : 'Ativar som'}
+          className="focusable absolute right-4 md:right-8 bottom-4 md:bottom-8 z-10 w-11 h-11 rounded-full border border-white/50 bg-black/55 backdrop-blur flex items-center justify-center text-white"
+        >
+          <IconeSom ligado={somLigado} />
+        </button>
+      )}
+
+      {trailerTocando ? (
+        // Com trailer: só título + categoria, pequenos, embaixo à esquerda.
+        <div className="absolute left-4 md:left-[124px] bottom-4 md:bottom-8 right-20 pointer-events-none">
+          <h1 className="font-heading font-bold text-[15px] md:text-[20px] leading-tight drop-shadow-lg">
+            {titulo}
+          </h1>
+          {categoria && <p className="text-[11px] md:text-[13px] text-white/75 mt-0.5">{categoria}</p>}
         </div>
-        {heroRotativo.description && (
-          <p className="text-[14px] md:text-[17px] text-white/85 leading-snug line-clamp-2 max-w-xl">
-            {heroRotativo.description}
-          </p>
-        )}
-      </div>
+      ) : (
+        <div className="absolute left-5 md:left-[124px] bottom-6 md:bottom-10 right-5 md:right-1/3 pointer-events-none">
+          <h1 className="font-heading font-bold text-[28px] md:text-[42px] lg:text-[48px] leading-tight mb-2 drop-shadow-lg">
+            {titulo}
+          </h1>
+          <div className="flex items-center gap-2 text-[14px] md:text-[17px] text-white/90 mb-2">
+            {bandeira && <span>{bandeira}</span>}
+            {classificacao && (
+              <span className="border border-white/40 rounded px-1.5 py-0.5 text-[11px] md:text-[13px]">
+                {classificacao}
+              </span>
+            )}
+            {duracao && <span>{duracao}</span>}
+            {categoria && <span className="text-white/70">{categoria}</span>}
+          </div>
+          {descricao && (
+            <p className="text-[14px] md:text-[17px] text-white/85 leading-snug line-clamp-2 max-w-xl">
+              {descricao}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

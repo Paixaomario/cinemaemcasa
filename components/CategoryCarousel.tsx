@@ -98,8 +98,11 @@ export function CategoryCarousel({ titulo, itensIniciais, fimInicial, categoria,
     const alvo = scrollRef.current?.querySelector<HTMLElement>(
       `[data-item-index="${indiceParaFocar.current}"] .focusable`
     );
-    alvo?.focus();
-    alvo?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    alvo?.focus({ preventScroll: true });
+    if (alvo) {
+      const linha = scrollRef.current;
+      if (linha) linha.scrollLeft = Math.max(0, alvo.offsetLeft - linha.clientWidth / 2 + alvo.offsetWidth / 2);
+    }
     indiceParaFocar.current = null;
   }, [items]);
 
@@ -120,8 +123,8 @@ export function CategoryCarousel({ titulo, itensIniciais, fimInicial, categoria,
   if (categoriaBloqueada || items.length === 0) return null;
 
   return (
-    <section className="secao-tela-cheia md:min-h-screen md:flex md:flex-col md:justify-center py-4">
-      <h2 className="text-[20px] md:text-[32px] lg:text-[40px] font-heading font-bold text-white mb-3 px-3">
+    <section className="secao-tela-cheia py-4">
+      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3">
         {titulo}
       </h2>
       <div
@@ -149,6 +152,8 @@ export function CategoryCarousel({ titulo, itensIniciais, fimInicial, categoria,
               descricao={item.description}
               tmdbId={item.tmdb_id}
               tipo={tipo === 'filme' ? 'movie' : 'series'}
+              categoria={item.category || item.genre}
+              fundo={item.backdrop || item.banner}
               tall
             />
           </div>

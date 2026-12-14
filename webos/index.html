@@ -5,26 +5,74 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Cinema em Casa</title>
     <style>
-      html, body { margin: 0; padding: 0; background: #000; height: 100%; }
-      iframe { border: 0; width: 100%; height: 100%; }
+      html, body { margin: 0; padding: 0; background: #000; height: 100%; overflow: hidden; }
+      iframe { border: 0; width: 100%; height: 100%; position: absolute; inset: 0; }
+      #splash {
+        position: fixed; inset: 0; z-index: 10; background: #000; color: #fff;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        transition: opacity .4s;
+      }
+      #splash img { width: 460px; max-width: 70vw; }
+      #barra { width: 420px; max-width: 70vw; height: 8px; background: rgba(255,255,255,.15); border-radius: 8px; overflow: hidden; margin-top: 28px; }
+      #barra > div { height: 100%; width: 0; background: #E8C97A; }
+      #pct { font-size: 30px; font-weight: 700; margin: 14px 0 10px; }
+      #info { text-align: center; color: rgba(255,255,255,.7); font-size: 18px; line-height: 1.6; }
+      #info small { display: block; font-size: 14px; color: rgba(255,255,255,.45); margin-top: 8px; }
     </style>
   </head>
   <body>
     <!--
-      Este arquivo é o ponto de entrada do pacote nativo webOS (.ipk).
-      Ele carrega o app real, hospedado no Vercel, dentro de uma
-      "casca" nativa — é assim que a TV consegue instalar/abrir o
-      Cinema em Casa como um app de verdade, com ícone na tela inicial,
-      em vez de precisar abrir o navegador manualmente.
+      Casca nativa do webOS (.ipk). A tela de abertura abaixo é LOCAL
+      (está dentro do próprio app), então aparece NA HORA ao abrir —
+      sem a tela cinza/preta enquanto o site hospedado no Vercel
+      carrega por trás. Ao terminar de carregar, vai a 100% e some.
 
-      Troque a URL abaixo pela URL de produção do seu projeto Vercel
+      Troque a URL do iframe pela URL de produção do seu projeto Vercel
       antes de gerar o pacote .ipk.
     -->
+    <div id="splash">
+      <img src="logo.png" alt="Cinema em Casa" />
+      <div id="barra"><div id="preenchimento"></div></div>
+      <div id="pct">0%</div>
+      <div id="info">
+        <div id="status">Iniciando o sistema…</div>
+        <div style="margin-top:10px">Cinema em Casa · versão 1.0</div>
+        <div>Seu acervo pessoal de filmes e séries, em qualquer tela</div>
+        <small>Use as setas do controle para navegar · OK para assistir · Voltar para sair</small>
+      </div>
+    </div>
+
     <iframe
       id="app-frame"
       src="https://SEU-PROJETO.vercel.app"
-      allow="autoplay; fullscreen"
+      allow="autoplay; fullscreen; encrypted-media"
       allowfullscreen
     ></iframe>
+
+    <script>
+      (function () {
+        var pct = 0, pronto = false, inicio = Date.now();
+        var barra = document.getElementById('preenchimento');
+        var txt = document.getElementById('pct');
+        var status = document.getElementById('status');
+        var splash = document.getElementById('splash');
+        document.getElementById('app-frame').addEventListener('load', function () { pronto = true; });
+
+        var id = setInterval(function () {
+          var decorrido = Date.now() - inicio;
+          pct = pronto && decorrido > 900 ? Math.min(100, pct + 6) : Math.min(90, pct + Math.max(0.3, (90 - pct) * 0.03));
+          var n = Math.floor(pct);
+          barra.style.width = n + '%';
+          txt.textContent = n + '%';
+          status.textContent = n < 25 ? 'Iniciando o sistema…' : n < 60 ? 'Carregando seu catálogo…' : n < 100 ? 'Preparando a sua tela…' : 'Tudo pronto!';
+          if (n >= 100 || decorrido > 120000) {
+            clearInterval(id);
+            splash.style.opacity = 0;
+            setTimeout(function () { splash.style.display = 'none'; }, 450);
+          }
+        }, 100);
+      })();
+    </script>
   </body>
 </html>

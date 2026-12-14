@@ -135,24 +135,20 @@ body {
   width: 31vw;
 }
 @media (min-width: 768px) {
+  /* Capa dimensionada pela ALTURA da tela: sempre cabem duas
+     categorias inteiras abaixo do banner, sem cortar a capa. */
   .poster-card-width {
-    width: 232px;
+    width: max(110px, calc(((100vh - var(--hero-h, 40vh)) / 2 - 4.75rem) * 2 / 3));
   }
 }
 @media (min-width: 1600px) {
   .poster-grid-desktop {
     grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
   }
-  .poster-card-width {
-    width: 275px;
-  }
 }
 @media (min-width: 2560px) {
   .poster-grid-desktop {
     grid-template-columns: repeat(auto-fit, minmax(365px, 1fr));
-  }
-  .poster-card-width {
-    width: 365px;
   }
 }
 
@@ -162,10 +158,28 @@ body {
    (md:) — no celular, onde o espaço é pequeno e a rolagem é por
    toque, isso atrapalharia mais do que ajudaria. */
 @media (min-width: 768px) {
+  /* Uma categoria por vez: cada rolagem sobe/desce exatamente uma. */
   html {
-    scroll-snap-type: y proximity;
+    scroll-snap-type: y mandatory;
+  }
+  /* Hero FIXO (padrão HBO Max): grudado no topo; as categorias rolam
+     por baixo dele. */
+  .pagina-com-hero {
+    --hero-h: 40vh;
+  }
+  .pagina-com-hero::after {
+    content: '';
+    display: block;
+    height: calc((100vh - var(--hero-h)) / 2);
   }
   .secao-tela-cheia {
     scroll-snap-align: start;
+  }
+  .pagina-com-hero .secao-tela-cheia {
+    scroll-margin-top: var(--hero-h);
+    height: calc((100vh - var(--hero-h)) / 2);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 }

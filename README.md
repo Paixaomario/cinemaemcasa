@@ -973,3 +973,26 @@ atrás", me avise imediatamente que reaplico.
 - **Pendências para produção:** conectar botão "Minha lista" à tabela
   `favorites`, e paginação/infinite scroll em `app/filmes` e `app/series`
   se o catálogo crescer muito (hoje carregam tudo de uma vez por categoria).
+
+
+## 48. Hero fixo, som/mudo, categorias dinâmicas, Home aleatória, player mobile e Alexa (esta entrega)
+
+- **Hero FIXO (desktop/TV)**: Home, Filmes e Séries — o banner fica grudado no topo (`data-hero-fixo`, altura `--hero-h` 55vh/58vh) e as categorias rolam por baixo; só uma categoria visível por vez. A navegação por D-pad leva a seção para logo abaixo do hero.
+- **Tamanhos** (a HBO Max não publica especificações; valores por julgamento): desktop/TV hero 55–58% da altura da tela em 16:9; celular hero vertical de 68vh usando o pôster (retrato).
+- **Trailer com som** + botão de mudo (padrão: som ligado se o navegador já permite; senão começa mudo e o botão libera).
+- **Com trailer tocando**: some descrição/metadados; fica só título + categoria, pequenos, embaixo à esquerda.
+- **Categorias novas** (ex.: "Marvel") aparecem em Filmes: ordem base intacta → novas em ordem alfabética → "Adulto" sempre por último (`lib/categorias.ts`).
+- **Home sem repetir capas**: amostra aleatória real do catálogo inteiro (contagem + posição sorteada, `lib/amostraAleatoria.ts`), sem limite; hero usa histórico no aparelho + `/api/hero-aleatorio`.
+- **Mobile**: ao abrir o player, tenta tela cheia + paisagem automaticamente e inicia sem novo toque (se o navegador bloquear som, começa mudo e libera no 1º toque). iOS Safari não permite travar orientação (limitação do sistema).
+- **Alexa/TV**: ver `INTEGRACAO-ALEXA-TV.md` (arquivos novos, nada existente alterado).
+- Observação: esta entrega não pôde rodar `npm test`/build no ambiente (sem acesso ao npm); rode `npm run build` localmente ou deixe a Vercel validar.
+
+## 49. Ajustes de desempenho e layout (TV)
+
+- Capas dimensionadas pela altura da tela: sempre duas categorias inteiras abaixo do banner (hero 40vh); títulos de categoria 24/28px.
+- Hero (z 110) agora fica ACIMA da capa focada (z 100) e abaixo do menu lateral (z 130).
+- Rolagem "uma categoria por vez" (scroll-snap mandatory).
+- Navegação por controle sem varredura de elementos, sem rolagem suave e sem a rolagem automática do foco; contexto do banner separado (capas não re-renderizam a cada foco); menu lateral sem blur (pesado em TV).
+- Carregamento: só 3 heróis enriquecidos no TMDB no servidor (os outros sob demanda), 12 heróis em vez de 40, lista de categorias de Filmes em paralelo e em cache de 10 min.
+- Som do trailer tenta ligar sozinho; se o navegador bloquear, liga na primeira tecla/toque.
+- Tela de abertura (logo + 0–100% + informações) renderizada já no HTML e também local no app webOS (`webos/index.html`, precisa regenerar o .ipk).

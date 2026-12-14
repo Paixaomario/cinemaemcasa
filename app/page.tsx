@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase/server';
 import { getHomeRecommendations } from '@/lib/recommendations';
 import { enrichHeroes } from '@/lib/heroEnrichment';
+import { amostrarCinema } from '@/lib/amostraAleatoria';
 import { filtrarConteudoAdulto, contemTermoAdulto, COOKIE_PERFIL_INFANTIL } from '@/lib/kidsMode';
 import { cookies } from 'next/headers';
 import { HomeSectionRow } from '@/components/HomeSectionRow';
@@ -83,75 +84,40 @@ async function getSections(): Promise<HomeSection[]> {
   return data || [];
 }
 
-function embaralhar<T>(lista: T[]): T[] {
-  const copia = [...lista];
-  for (let i = copia.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copia[i], copia[j]] = [copia[j], copia[i]];
-  }
-  return copia;
-}
-
 async function getSectionItems(section: HomeSection, jaUsados: Set<number>): Promise<Cinema[]> {
-  // Busca um lote maior que o necessário — dá margem pra: (1) sortear
-  // de verdade quando ordenacao='random' (antes isso caía num
-  // order(created_at), que não é aleatório nenhum) e (2) filtrar o que
-  // já apareceu em outra seção desta MESMA carga da Home, sem repetir
-  // a mesma capa em duas seções ao mesmo tempo.
-  const quantidadeDesejada = section.limite || 5;
-  let query = supabaseServer.from('cinema').select('*').limit(quantidadeDesejada * 4);
-
-  if (section.categorias && section.categorias.length > 0) {
-    query = query.in('category', section.categorias);
-  }
-
-  if (section.ordenacao === 'rating_desc') query = query.order('rating', { ascending: false });
-  else if (section.ordenacao === 'year_desc') query = query.order('year', { ascending: false });
-  else query = query.order('created_at', { ascending: false });
-
-  const { data } = await query;
-  let candidatos = data || [];
-
-  // 'random' de verdade — a cada carregamento da Home sorteia uma
-  // combinação diferente dentro do lote buscado, em vez de sempre
-  // mostrar exatamente os mesmos títulos na mesma ordem.
-  if (section.ordenacao === 'random') candidatos = embaralhar(candidatos);
-
-  const selecionados: Cinema[] = [];
-  for (const item of candidatos) {
-    if (jaUsados.has(item.id)) continue;
-    selecionados.push(item);
-    jaUsados.add(item.id);
-    if (selecionados.length >= quantidadeDesejada) break;
-  }
-  return selecionados;
+  // Amostra ALEATÓRIA de verdade do catálogo inteiro (qualquer posição,
+  // 100 mil+ títulos): a cada carregamento/retorno à Home sai um
+  // conjunto diferente, respeitando as categorias configuradas na
+  // seção. IDs já usados em outra seção desta mesma carga são
+  // excluídos — nunca repete capa entre seções.
+  return amostrarCinema(supabaseServer, {
+    quantidade: section.limite || 5,
+    tipo: 'movie',
+    categorias: section.categorias,
+    excluirIds: jaUsados
+  }).then((itens) => {
+    itens.forEach((i) => jaUsados.add(i.id));
+    return itens;
+  });
 }
 
 async function getHeroes(featuredSection: HomeSection | undefined, infantil: boolean): Promise<Cinema[]> {
-  // Agente de Home: o banner hero ROTATIVO respeita a configuração da
-  // seção com layout = 'featured' em home_sections (categorias/
-  // ordenação) e mostra vários títulos em sequência, não só um. Em
-  // modo infantil, nunca sorteia um título de categoria adulta.
-  if (featuredSection && !(infantil && featuredSection.categorias.some((c) => contemTermoAdulto(c)))) {
-    let query = supabaseServer.from('cinema').select('*').limit(40);
-    if (featuredSection.categorias && featuredSection.categorias.length > 0) {
-      query = query.in('category', featuredSection.categorias);
-    }
-    if (featuredSection.ordenacao === 'rating_desc') query = query.order('rating', { ascending: false });
-    else if (featuredSection.ordenacao === 'year_desc') query = query.order('year', { ascending: false });
-    else query = query.order('created_at', { ascending: false });
+  // Banner hero: 40 títulos sorteados do catálogo todo (respeitando a
+  // seção 'featured' se houver). Em modo infantil nunca sorteia
+  // categoria adulta.
+  const categorias =
+    featuredSection && !(infantil && featuredSection.categorias.some((c) => contemTermoAdulto(c)))
+      ? featuredSection.categorias
+      : null;
 
-    const { data } = await query;
-    if (data && data.length > 0) return infantil ? filtrarConteudoAdulto(data) : data;
+  let data = await amostrarCinema(supabaseServer, { quantidade: 12, tipo: 'movie', categorias });
+  if (data.length === 0 && categorias) {
+    data = await amostrarCinema(supabaseServer, { quantidade: 12, tipo: 'movie' });
   }
-
-  const { data } = await supabaseServer
-    .from('cinema')
-    .select('*')
-    .order('rating', { ascending: false })
-    .limit(40);
-  return infantil ? filtrarConteudoAdulto(data || []) : data || [];
+  return infantil ? filtrarConteudoAdulto(data) : data;
 }
+
+export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
   const infantil = cookies().get(COOKIE_PERFIL_INFANTIL)?.value === 'true';
@@ -196,12 +162,16 @@ export default async function HomePage() {
   const afterAI = rows.slice(heroSectionIndex);
 
   return (
-    <div>
-      {heroes.length > 0 && <HeroBanner heroes={heroes} />}
+    <div className="pagina-com-hero">
+      {heroes.length > 0 && (
+        <div className="md:sticky md:top-0 z-[110] md:h-[var(--hero-h)]" data-hero-fixo>
+          <HeroBanner heroes={heroes} />
+        </div>
+      )}
 
       {continuarAssistindo.length > 0 && (
-        <section className="secao-tela-cheia md:min-h-screen md:flex md:flex-col md:justify-center py-4">
-          <h2 className="text-[20px] md:text-[32px] lg:text-[40px] font-heading font-bold text-white mb-3 px-3">
+        <section className="secao-tela-cheia py-4">
+          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3">
             Continuar assistindo
           </h2>
           <HorizontalRow items={continuarAssistindo} />
@@ -213,10 +183,10 @@ export default async function HomePage() {
       ))}
 
       {recomendados.length > 0 && (
-        <section className="secao-tela-cheia md:min-h-screen md:flex md:flex-col md:justify-center py-4">
+        <section className="secao-tela-cheia py-4">
           <div className="flex items-center gap-2 mb-3 px-3">
             <i className="ti ti-sparkles text-gold text-base" aria-hidden="true" />
-            <h2 className="text-[20px] md:text-[32px] lg:text-[40px] font-heading font-bold text-white">Escolhido para você</h2>
+            <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white">Escolhido para você</h2>
           </div>
           <HorizontalRow
             items={recomendados.map((item) => ({
@@ -230,7 +200,9 @@ export default async function HomePage() {
               duracao: item.duration,
               descricao: item.description,
               tmdbId: item.tmdb_id,
-              tipo: 'movie'
+              tipo: 'movie',
+              categoria: item.category || item.genre,
+              fundo: item.backdrop || item.banner
             }))}
           />
           <p className="text-[10px] text-textmuted mt-2 px-3">

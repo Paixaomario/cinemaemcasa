@@ -14,8 +14,8 @@ export function HomeSectionRow({ titulo, items }: Props) {
   if (items.length === 0) return null;
 
   return (
-    <section className="secao-tela-cheia md:min-h-screen md:flex md:flex-col md:justify-center py-4">
-      <h2 className="text-[20px] md:text-[32px] lg:text-[40px] font-heading font-bold text-white mb-3 px-3">
+    <section className="secao-tela-cheia py-4">
+      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3">
         {titulo}
       </h2>
       <HorizontalRow
@@ -30,7 +30,9 @@ export function HomeSectionRow({ titulo, items }: Props) {
           duracao: item.duration,
           descricao: item.description,
           tmdbId: item.tmdb_id,
-          tipo: 'movie'
+          tipo: 'movie',
+          categoria: item.category || item.genre,
+          fundo: item.backdrop || item.banner
         }))}
       />
     </section>

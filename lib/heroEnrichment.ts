@@ -15,9 +15,28 @@ export interface HeroData extends Cinema {
  */
 export async function enrichHeroes(
   bases: Cinema[],
-  classificacaoPorId?: Map<number | string, string | null>
+  classificacaoPorId?: Map<number | string, string | null>,
+  completos = 3
 ): Promise<HeroData[]> {
-  return Promise.all(bases.map((b) => enrichHero(b, classificacaoPorId?.get(b.id) ?? null)));
+  // PERFORMANCE: só os primeiros são enriquecidos no TMDB durante a
+  // renderização (cada um = 3 chamadas externas). Os demais saem leves
+  // e o banner busca o trailer sob demanda quando chega a vez deles.
+  return Promise.all(
+    bases.map((b, i) =>
+      i < completos
+        ? enrichHero(b, classificacaoPorId?.get(b.id) ?? null)
+        : Promise.resolve<HeroData>({
+            ...b,
+            titulo: limparTituloExibicao(b.titulo),
+            backdrop: qualidadeMaximaTMDB(b.backdrop),
+            banner: qualidadeMaximaTMDB(b.banner),
+            poster: qualidadeMaximaTMDB(b.poster),
+            classificacao: classificacaoPorId?.get(b.id) ?? null,
+            bandeira: null,
+            trailerYoutube: null
+          })
+    )
+  );
 }
 
 /**

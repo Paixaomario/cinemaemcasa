@@ -17,6 +17,8 @@ interface Item {
   temporadas?: number | null;
   tmdbId?: number | null;
   tipo?: 'movie' | 'series' | null;
+  categoria?: string | null;
+  fundo?: string | null;
 }
 
 interface Props {
@@ -69,6 +71,8 @@ export function HorizontalRow({ items }: Props) {
             temporadas={item.temporadas}
             tmdbId={item.tmdbId}
             tipo={item.tipo}
+            categoria={item.categoria}
+            fundo={item.fundo}
             tall
           />
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useRef, useState } from 'react';
 
 export interface PreviaFoco {
   id: string | number;
@@ -13,52 +13,46 @@ export interface PreviaFoco {
   ano?: number | null;
   duracao?: string | null;
   classificacao?: string | null;
+  categoria?: string | null;
+  fundo?: string | null;
 }
 
-interface ContextoPrevia {
-  previa: PreviaFoco | null;
-  definirPrevia: (item: PreviaFoco | null) => void;
-}
-
-const HeroPreviewContext = createContext<ContextoPrevia | null>(null);
+const EstadoContext = createContext<PreviaFoco | null>(null);
+const AcaoContext = createContext<(item: PreviaFoco | null) => void>(() => {});
 
 /**
- * Agente de Home/Filmes/Séries — padrão HBO Max confirmado por
- * pesquisa (documentação de apps de TV descreve exatamente isso: "faded
- * banner que toca trailer automaticamente após o foco, só em apps de
- * tela grande"). Em vez de cada capa tocar seu próprio trailer (o que
- * sobrecarrega o sistema com um vídeo/iframe por capa focada e
- * multiplica chamadas ao TMDB/Supabase), só o BANNER HERO no topo da
- * página mostra o trailer — e ele muda pra refletir a capa que está
- * com foco no momento, com um pequeno atraso (evita disparar a cada
- * capa que só "passa voando" durante a navegação rápida).
+ * PERFORMANCE (TV): antes um único contexto guardava `previa` + a
+ * função; toda capa da página (centenas) assinava esse contexto e TODAS
+ * re-renderizavam a cada foco — era uma das causas da rolagem de
+ * segundos. Agora são dois contextos: a ação (estável, nunca muda) é
+ * usada pelas capas; só o banner assina o estado.
  */
 export function HeroPreviewProvider({ children }: { children: React.ReactNode }) {
   const [previa, setPrevia] = useState<PreviaFoco | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const definirPrevia = (item: PreviaFoco | null) => {
+  const definirPrevia = useCallback((item: PreviaFoco | null) => {
     if (timer.current) clearTimeout(timer.current);
-
     if (item === null) {
-      // Sai da capa: espera um pouco antes de voltar pro hero padrão,
-      // pra não "piscar" entre uma capa e outra durante a navegação.
-      timer.current = setTimeout(() => setPrevia(null), 400);
+      timer.current = setTimeout(() => setPrevia(null), 250);
       return;
     }
-
-    timer.current = setTimeout(() => setPrevia(item), 300);
-  };
+    timer.current = setTimeout(() => setPrevia(item), 120);
+  }, []);
 
   return (
-    <HeroPreviewContext.Provider value={{ previa, definirPrevia }}>
-      {children}
-    </HeroPreviewContext.Provider>
+    <AcaoContext.Provider value={definirPrevia}>
+      <EstadoContext.Provider value={previa}>{children}</EstadoContext.Provider>
+    </AcaoContext.Provider>
   );
 }
 
+/** Só o banner usa. */
 export function useHeroPreview() {
-  const ctx = useContext(HeroPreviewContext);
-  // Fora de um Provider (ex: página sem hero), vira um no-op seguro.
-  return ctx || { previa: null, definirPrevia: () => {} };
+  return { previa: useContext(EstadoContext) };
+}
+
+/** Capas usam esta (estável: não causa re-render). */
+export function useDefinirPrevia() {
+  return useContext(AcaoContext);
 }

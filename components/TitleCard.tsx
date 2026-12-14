@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { extrairIdYoutube } from '@/lib/videoHelpers';
-import { useHeroPreview } from './HeroPreviewContext';
+import { useDefinirPrevia } from './HeroPreviewContext';
 
 interface TitleCardProps {
   href: string;
@@ -16,6 +16,8 @@ interface TitleCardProps {
   trailer?: string | null;
   descricao?: string | null;
   classificacao?: string | null;
+  categoria?: string | null;
+  fundo?: string | null;
   temporadas?: number | null;
   tmdbId?: number | null;
   tipo?: 'movie' | 'series' | null;
@@ -51,6 +53,8 @@ export function TitleCard({
   trailer,
   descricao,
   classificacao,
+  categoria,
+  fundo,
   temporadas,
   tmdbId,
   tipo,
@@ -59,7 +63,7 @@ export function TitleCard({
   const [posterReforcado, setPosterReforcado] = useState<string | null>(null);
   const [posterOriginalQuebrado, setPosterOriginalQuebrado] = useState(false);
   const [posterReforcadoTambemQuebrado, setPosterReforcadoTambemQuebrado] = useState(false);
-  const { definirPrevia } = useHeroPreview();
+  const definirPrevia = useDefinirPrevia();
 
   const posterFinal = posterReforcadoTambemQuebrado
     ? null
@@ -93,14 +97,16 @@ export function TitleCard({
     definirPrevia({
       id: href,
       titulo,
-      imagem: posterFinal,
+      imagem: fundo || posterFinal,
       trailer: ehVideoDireto ? trailer! : idYoutubeProprio ? trailer! : null,
       tmdbId: tmdbId ?? null,
       tipo: tipo ?? null,
       descricao,
       ano,
       duracao: temporadas ? `${temporadas} temporada${temporadas > 1 ? 's' : ''}` : duracao,
-      classificacao
+      classificacao,
+      categoria: categoria ?? null,
+      fundo: fundo ?? null
     });
   };
   const aoSair = () => definirPrevia(null);

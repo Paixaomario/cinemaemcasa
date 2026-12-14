@@ -127,12 +127,42 @@ export function PlayerVideoJS({
       // em "Assistir" que trouxe até esta página); alguns navegadores
       // ainda assim bloqueiam por segurança, então isso é best-effort,
       // não uma garantia.
-      player.one('play', () => {
-        const el = videoElRef.current?.closest('.cinema-player-skin');
-        if (el && el.requestFullscreen) {
-          el.requestFullscreen().catch(() => {
-            // Bloqueado pelo navegador — sem problema, os controles
-            // normais de tela cheia continuam disponíveis.
+      player.one('play', async () => {
+        try {
+          const el = videoElRef.current?.closest('.cinema-player-skin');
+          if (el && el.requestFullscreen && !document.fullscreenElement) {
+            await el.requestFullscreen();
+          }
+        } catch {
+          // Bloqueado pelo navegador — os controles normais continuam.
+        }
+        // Celular: gira sozinho para paisagem (Chrome/Android). O iOS
+        // Safari não permite travar a orientação — limitação do sistema.
+        try {
+          const o = screen.orientation as ScreenOrientation & { lock?: (m: string) => Promise<void> };
+          await o.lock?.('landscape');
+        } catch {
+          // sem suporte — ignora
+        }
+      });
+
+      // Se o navegador bloquear o autoplay com som, tenta de novo mudo
+      // e libera o som no primeiro toque — o usuário não precisa
+      // apertar play.
+      player.ready(() => {
+        const p = player.play?.();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            player.muted?.(true);
+            player.play?.()?.catch?.(() => {});
+            const liberarSom = () => {
+              player.muted?.(false);
+              const el = videoElRef.current?.closest('.cinema-player-skin');
+              if (el && el.requestFullscreen && !document.fullscreenElement) {
+                el.requestFullscreen().catch(() => {});
+              }
+            };
+            document.addEventListener('pointerdown', liberarSom, { once: true });
           });
         }
       });
@@ -162,6 +192,11 @@ export function PlayerVideoJS({
 
     return () => {
       ativo = false;
+      try {
+        screen.orientation?.unlock?.();
+      } catch {
+        // ignora
+      }
       playerRef.current?.dispose();
       playerRef.current = null;
     };

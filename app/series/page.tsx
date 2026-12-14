@@ -27,7 +27,7 @@ export default async function SeriesPage() {
   const gruposComItens = grupos.filter((g) => g.items.length > 0);
 
   const todasSeries = gruposComItens.flatMap((g) => g.items);
-  const heroesBase = [...todasSeries].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 40);
+  const heroesBase = [...todasSeries].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 12);
 
   const idsHero = heroesBase.map((h) => h.id);
   const { data: classificacoes } = idsHero.length
@@ -40,8 +40,12 @@ export default async function SeriesPage() {
   const heroes = await enrichHeroes(heroesBase, mapaClassificacao);
 
   return (
-    <div>
-      {heroes.length > 0 && <HeroBanner heroes={heroes} />}
+    <div className="pagina-com-hero">
+      {heroes.length > 0 && (
+        <div className="md:sticky md:top-0 z-[110] md:h-[var(--hero-h)]" data-hero-fixo>
+          <HeroBanner heroes={heroes} />
+        </div>
+      )}
       <div className="pt-4">
         {gruposComItens.map(({ genero, items, fim }) => (
           <CategoryCarousel
