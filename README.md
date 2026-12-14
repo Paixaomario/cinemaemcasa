@@ -996,3 +996,7 @@ atrás", me avise imediatamente que reaplico.
 - Carregamento: só 3 heróis enriquecidos no TMDB no servidor (os outros sob demanda), 12 heróis em vez de 40, lista de categorias de Filmes em paralelo e em cache de 10 min.
 - Som do trailer tenta ligar sozinho; se o navegador bloquear, liga na primeira tecla/toque.
 - Tela de abertura (logo + 0–100% + informações) renderizada já no HTML e também local no app webOS (`webos/index.html`, precisa regenerar o .ipk).
+
+## 50. Ajuste fino (capas, banner, abertura)
+- Banner volta a 55vh. Capas +7px; aparece 1 categoria inteira + metade da seguinte (`--hero-h`, `--sec-h` em `app/globals.css`).
+- Abertura: mínimo de 6s (7s no webOS), só chega a 100% com página, fontes e banner carregados.

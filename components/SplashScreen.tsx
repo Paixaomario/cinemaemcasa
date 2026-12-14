@@ -34,23 +34,39 @@ export function SplashScreen() {
       return;
     }
 
+    // Duração mínima de 6s para dar tempo de ler as informações, e só
+    // chega a 100% quando a página REALMENTE terminou de carregar:
+    // evento load + fontes + imagem do banner (ou 20s, o que vier antes).
+    const MINIMO_MS = 6000;
     const inicio = Date.now();
-    let pronto = document.readyState === 'complete';
+    let carregou = document.readyState === 'complete';
+    let fontes = false;
     const aoCarregar = () => {
-      pronto = true;
+      carregou = true;
     };
     window.addEventListener('load', aoCarregar);
+    document.fonts?.ready.then(() => {
+      fontes = true;
+    }).catch(() => {
+      fontes = true;
+    });
+    if (!document.fonts) fontes = true;
+
+    const bannerPronto = () => {
+      const img = document.querySelector<HTMLImageElement>('[data-hero-fixo] img, main img');
+      if (!img) return Date.now() - inicio > 8000; // páginas sem banner
+      return img.complete && img.naturalWidth > 0;
+    };
 
     const id = setInterval(() => {
       const decorrido = Date.now() - inicio;
+      const pronto = (carregou && fontes && bannerPronto()) || decorrido > 20_000;
       setProgresso((atual) => {
-        // Sobe suave até 90%; só passa disso quando a página carregou
-        // (e depois de um mínimo de 900ms para não piscar).
-        const teto = pronto && decorrido > 900 ? 100 : 90;
-        const passo = pronto ? 6 : Math.max(0.4, (90 - atual) * 0.04);
-        return Math.min(teto, Math.round((atual + passo) * 10) / 10);
+        const alvoTempo = Math.min(90, (decorrido / MINIMO_MS) * 90);
+        if (pronto && decorrido >= MINIMO_MS) return Math.min(100, atual + 3);
+        return Math.min(95, Math.max(atual, Math.min(alvoTempo, 90)) + (decorrido > MINIMO_MS ? 0.05 : 0));
       });
-      if (decorrido > 45_000) setProgresso(100); // segurança
+      if (decorrido > 60_000) setProgresso(100); // segurança
     }, 100);
 
     return () => {
@@ -62,7 +78,7 @@ export function SplashScreen() {
   useEffect(() => {
     if (progresso >= 100 && !saindo) {
       setSaindo(true);
-      const t = setTimeout(() => setVisivel(false), 400);
+      const t = setTimeout(() => setVisivel(false), 1200);
       return () => clearTimeout(t);
     }
   }, [progresso, saindo]);

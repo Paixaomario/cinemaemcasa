@@ -52,24 +52,35 @@
 
     <script>
       (function () {
-        var pct = 0, pronto = false, inicio = Date.now();
+        var MINIMO = 7000, pct = 0, pronto = false, inicio = Date.now(), fimEm = 0;
         var barra = document.getElementById('preenchimento');
         var txt = document.getElementById('pct');
         var status = document.getElementById('status');
         var splash = document.getElementById('splash');
-        document.getElementById('app-frame').addEventListener('load', function () { pronto = true; });
+        // Só considera pronto 2,5s DEPOIS do carregamento do site, para a
+        // primeira tela (banner/capas) já estar desenhada ao sumir a abertura.
+        document.getElementById('app-frame').addEventListener('load', function () {
+          setTimeout(function () { pronto = true; }, 2500);
+        });
 
         var id = setInterval(function () {
           var decorrido = Date.now() - inicio;
-          pct = pronto && decorrido > 900 ? Math.min(100, pct + 6) : Math.min(90, pct + Math.max(0.3, (90 - pct) * 0.03));
+          if ((pronto && decorrido >= MINIMO) || decorrido > 90000) {
+            pct = Math.min(100, pct + 3);
+          } else {
+            pct = Math.min(90, Math.max(pct, (decorrido / MINIMO) * 90));
+          }
           var n = Math.floor(pct);
           barra.style.width = n + '%';
           txt.textContent = n + '%';
           status.textContent = n < 25 ? 'Iniciando o sistema…' : n < 60 ? 'Carregando seu catálogo…' : n < 100 ? 'Preparando a sua tela…' : 'Tudo pronto!';
-          if (n >= 100 || decorrido > 120000) {
+          if (n >= 100 && !fimEm) {
+            fimEm = Date.now();
+            setTimeout(function () {
+              splash.style.opacity = 0;
+              setTimeout(function () { splash.style.display = 'none'; }, 450);
+            }, 900);
             clearInterval(id);
-            splash.style.opacity = 0;
-            setTimeout(function () { splash.style.display = 'none'; }, 450);
           }
         }, 100);
       })();

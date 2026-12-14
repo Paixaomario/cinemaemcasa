@@ -138,7 +138,7 @@ body {
   /* Capa dimensionada pela ALTURA da tela: sempre cabem duas
      categorias inteiras abaixo do banner, sem cortar a capa. */
   .poster-card-width {
-    width: max(110px, calc(((100vh - var(--hero-h, 40vh)) / 2 - 4.75rem) * 2 / 3));
+    width: max(110px, calc((var(--sec-h, calc(30vh + 15px)) - 4.75rem) * 2 / 3));
   }
 }
 @media (min-width: 1600px) {
@@ -165,19 +165,20 @@ body {
   /* Hero FIXO (padrão HBO Max): grudado no topo; as categorias rolam
      por baixo dele. */
   .pagina-com-hero {
-    --hero-h: 40vh;
+    --hero-h: 55vh;
+    --sec-h: calc(30vh + 15px);
   }
   .pagina-com-hero::after {
     content: '';
     display: block;
-    height: calc((100vh - var(--hero-h)) / 2);
+    height: calc(100vh - var(--hero-h) - var(--sec-h));
   }
   .secao-tela-cheia {
     scroll-snap-align: start;
   }
   .pagina-com-hero .secao-tela-cheia {
     scroll-margin-top: var(--hero-h);
-    height: calc((100vh - var(--hero-h)) / 2);
+    height: var(--sec-h);
     display: flex;
     flex-direction: column;
     justify-content: center;
