@@ -145,13 +145,49 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
   return itens;
 }
 
+// A tabela home_sections do seu banco tem outras colunas (title,
+// is_active, order_index...) das que a Home esperava (titulo, ativo,
+// posicao...), então a Home monta as seções a partir das categorias
+// reais de filmes. Se um dia a tabela tiver o formato esperado, ela
+// continua valendo.
+const SECOES_PADRAO = [
+  'Lançamento 2026',
+  'Ação',
+  'Comédia',
+  'Animação',
+  'Aventura',
+  'Drama',
+  'Ficção',
+  'Suspense',
+  'Terror',
+  'Romance',
+  'Crime',
+  'Família'
+];
+
+function secoesPadrao(): HomeSection[] {
+  return SECOES_PADRAO.map((c, i) => ({
+    id: `padrao-${i}`,
+    titulo: c,
+    categorias: [c],
+    fonte: 'cinema',
+    tmdb_endpoint: null,
+    layout: 'row',
+    limite: 8,
+    ordenacao: 'random',
+    posicao: i,
+    ativo: true
+  }));
+}
+
 async function getSections(): Promise<HomeSection[]> {
-  const { data } = await supabaseServer
+  const { data, error } = await supabaseServer
     .from('home_sections')
     .select('*')
     .eq('ativo', true)
     .order('posicao', { ascending: true });
-  return data || [];
+  const validas = (data || []).filter((x: HomeSection) => x && x.titulo && Array.isArray(x.categorias));
+  return error || validas.length === 0 ? secoesPadrao() : validas;
 }
 
 async function getSectionItems(section: HomeSection, jaUsados: Set<number>): Promise<Cinema[]> {

@@ -15,6 +15,12 @@ interface Props {
 // Agente de chat (assistir juntos): painel lateral fixo em desktop/TV/
 // tablet (nunca sobre o vídeo); em mobile vira painel deslizante que
 // cobre apenas a parte de baixo da tela e pode ser recolhido.
+// A tabela real usa user_name; a tela usa sender_name.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function adaptar(m: any): PartyMessage {
+  return { ...m, sender_name: m.user_name ?? m.sender_name ?? '' } as PartyMessage;
+}
+
 export function PartyChat({ roomId, nome }: Props) {
   const [mensagens, setMensagens] = useState<PartyMessage[]>([]);
   const [texto, setTexto] = useState('');
@@ -27,21 +33,21 @@ export function PartyChat({ roomId, nome }: Props) {
 
     (async () => {
       const { data } = await supabaseBrowser
-        .from('party_messages')
+        .from('watch_party_messages')
         .select('*')
         .eq('room_id', roomId)
         .order('created_at', { ascending: true })
         .limit(100);
-      if (ativo && data) setMensagens(data);
+      if (ativo && data) setMensagens(data.map(adaptar));
     })();
 
     const channel = supabaseBrowser
-      .channel(`party_messages:${roomId}`)
+      .channel(`watch_party_messages:${roomId}`)
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'party_messages', filter: `room_id=eq.${roomId}` },
+        { event: 'INSERT', schema: 'public', table: 'watch_party_messages', filter: `room_id=eq.${roomId}` },
         (payload) => {
-          setMensagens((prev) => [...prev, payload.new as PartyMessage]);
+          setMensagens((prev) => [...prev, adaptar(payload.new)]);
         }
       )
       .subscribe();
@@ -59,9 +65,11 @@ export function PartyChat({ roomId, nome }: Props) {
   const enviar = async (conteudo: string) => {
     const mensagem = conteudo.trim().slice(0, MAX_CHARS);
     if (!mensagem) return;
-    await supabaseBrowser.from('party_messages').insert({
+    const { data: u } = await supabaseBrowser.auth.getUser();
+    await supabaseBrowser.from('watch_party_messages').insert({
       room_id: roomId,
-      sender_name: nome,
+      user_id: u.user?.id ?? null,
+      user_name: nome,
       message: mensagem
     });
     setTexto('');

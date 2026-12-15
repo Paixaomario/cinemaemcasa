@@ -137,6 +137,10 @@ export function TitleCard({
   const ehVideoDireto = !!trailer && !idYoutubeProprio;
 
   const aoFocar = () => {
+    // Em telas de toque (celular/tablet) não existe "passar o mouse": o
+    // toque dispara esse evento, troca o banner e, no iOS, faz o PRIMEIRO
+    // toque virar só "hover" — o botão parecia não funcionar.
+    if (typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches) return;
     definirPrevia({
       id: href,
       titulo,

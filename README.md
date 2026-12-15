@@ -1047,3 +1047,13 @@ atrás", me avise imediatamente que reaplico.
 
 ## 57. Ajuste à estrutura real do banco
 Com base no diagnóstico do seu Supabase: o progresso agora usa a tabela existente `user_progress` (watched_time, duration, last_watched; "concluído" = acima de 95%), a busca ao vivo consulta `cinema` e `series` direto (a view `search_catalog` não existe) e os índices pulam o que não existe.
+
+## 58. Home e Assistir Juntos alinhados ao banco
+- Home: se `home_sections` não tiver o formato esperado (o seu usa `title`/`is_active`/`order_index`), monta 12 seções a partir das categorias reais de filmes (8 capas cada).
+- Assistir Juntos: usa `watch_party_rooms` (id gerado pelo banco; "iniciado" = `is_playing`) e `watch_party_messages` (`user_name`). Para o chat e o play em tempo real, ative o Realtime nessas duas tabelas no Supabase (Database > Replication) e confira as regras RLS.
+
+## 59. Correções para celular
+- Toque numa capa não troca mais o banner (no iOS o 1º toque virava só "hover" e o botão parecia morto).
+- Service worker v2: só guarda arquivos estáticos do próprio site; páginas, APIs, vídeos e outros domínios passam direto (nada de HTML velho). Apaga o cache antigo automaticamente.
+- Tela de abertura nunca prende por mais de 15s e deixa de bloquear toques ao sair.
+- Se ainda falhar: limpe os dados do site no celular (ou remova e adicione de novo o atalho) para o service worker antigo sair.

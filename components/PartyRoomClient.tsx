@@ -37,12 +37,12 @@ export function PartyRoomClient({ room, videoSrc, poster, titulo, exitHref }: Pr
 
   useEffect(() => {
     const canal = supabaseBrowser
-      .channel(`party_rooms:${room.id}`)
+      .channel(`watch_party_rooms:${room.id}`)
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'party_rooms', filter: `id=eq.${room.id}` },
+        { event: 'UPDATE', schema: 'public', table: 'watch_party_rooms', filter: `id=eq.${room.id}` },
         (payload) => {
-          if ((payload.new as PartyRoom).started_at) setIniciado(true);
+          if ((payload.new as { is_playing?: boolean }).is_playing) setIniciado(true);
         }
       )
       .subscribe();
@@ -56,8 +56,8 @@ export function PartyRoomClient({ room, videoSrc, poster, titulo, exitHref }: Pr
 
   const iniciarSessao = async () => {
     await supabaseBrowser
-      .from('party_rooms')
-      .update({ started_at: new Date().toISOString() })
+      .from('watch_party_rooms')
+      .update({ is_playing: true, last_activity: new Date().toISOString() })
       .eq('id', room.id);
     setIniciado(true);
   };

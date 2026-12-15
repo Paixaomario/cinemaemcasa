@@ -60,13 +60,13 @@ export function SplashScreen() {
 
     const id = setInterval(() => {
       const decorrido = Date.now() - inicio;
-      const pronto = (carregou && fontes && bannerPronto()) || decorrido > 20_000;
+      const pronto = (carregou && fontes && bannerPronto()) || decorrido > 12_000;
       setProgresso((atual) => {
         const alvoTempo = Math.min(90, (decorrido / MINIMO_MS) * 90);
         if (pronto && decorrido >= MINIMO_MS) return Math.min(100, atual + 3);
         return Math.min(95, Math.max(atual, Math.min(alvoTempo, 90)) + (decorrido > MINIMO_MS ? 0.05 : 0));
       });
-      if (decorrido > 60_000) setProgresso(100); // segurança
+      if (decorrido > 15_000) setProgresso(100); // segurança: nunca prende a tela
     }, 100);
 
     return () => {
@@ -91,7 +91,7 @@ export function SplashScreen() {
   return (
     <div
       className="fixed inset-0 z-[500] bg-black flex flex-col items-center justify-center gap-5 transition-opacity duration-300"
-      style={{ opacity: saindo ? 0 : 1 }}
+      style={{ opacity: saindo ? 0 : 1, pointerEvents: saindo ? 'none' : 'auto' }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo.png" alt="Cinema em Casa" className="w-[320px] max-w-[70vw] md:w-[460px]" />

@@ -36,17 +36,20 @@ export function AssistirJuntoButton({ contentId, contentType, titulo }: Props) {
       return;
     }
 
-    const id = gerarIdSala();
-    const { error } = await supabaseBrowser.from('party_rooms').insert({
-      id,
-      content_id: contentId,
-      content_type: contentType,
-      host_id: userData.user.id,
-      is_active: true
-    });
+    // Tabela real do banco: watch_party_rooms (id uuid gerado pelo banco).
+    const { data: sala, error } = await supabaseBrowser
+      .from('watch_party_rooms')
+      .insert({
+        content_id: contentId,
+        content_type: contentType,
+        host_id: userData.user.id,
+        is_playing: false
+      })
+      .select('id')
+      .single();
 
     setCriando(false);
-    if (!error) setLink(`${window.location.origin}/assistir-junto/${id}`);
+    if (!error && sala) setLink(`${window.location.origin}/assistir-junto/${sala.id}`);
   };
 
   const mensagem = `Assista comigo "${titulo}" no Cinema em Casa:\n${link}`;

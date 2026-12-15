@@ -1,8 +1,8 @@
-const CACHE = 'cinema-em-casa-v1';
-const SHELL = ['/', '/manifest.json'];
+const CACHE = 'cinema-em-casa-v2';
+const SHELL = ['/manifest.json'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).catch(() => {}));
   self.skipWaiting();
 });
 
@@ -15,17 +15,27 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Estratégia network-first: sempre tenta a rede (catálogo muda com
-// frequência); só usa o cache como fallback se a rede falhar.
+// Rede primeiro, sem interferir em nada que não seja página/arquivo
+// do próprio site: vídeos (Range), APIs, outros domínios e navegação
+// passam direto — o service worker nunca pode travar o sistema.
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (req.headers.has('range')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_next/data/')) return;
+  if (req.mode === 'navigate') return; // páginas sempre vêm da rede (sem HTML velho)
+
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, clone));
+        if (res.ok && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, clone)).catch(() => {});
+        }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(req))
   );
 });
