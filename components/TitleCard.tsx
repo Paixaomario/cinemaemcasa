@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { extrairIdYoutube } from '@/lib/videoHelpers';
+import { tamanhoTMDB } from '@/lib/exibicao';
 import { useDefinirPrevia } from './HeroPreviewContext';
 
 interface TitleCardProps {
@@ -125,8 +126,10 @@ export function TitleCard({
       {posterFinal ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={posterFinal}
+          src={tamanhoTMDB(posterFinal, 'w500') ?? undefined}
           alt={titulo}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover"
           onError={() => {
             if (posterFinal === poster) setPosterOriginalQuebrado(true);

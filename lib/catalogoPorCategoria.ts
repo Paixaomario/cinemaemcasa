@@ -1,5 +1,5 @@
 import { supabasePublic } from './supabase/server';
-import { limparTituloExibicao, qualidadeMaximaTMDB } from './exibicao';
+import { limparTituloExibicao, tamanhoTMDB } from './exibicao';
 import type { Cinema } from './types';
 
 const TAMANHO_PAGINA = 24;
@@ -63,9 +63,9 @@ function ajustarExibicao(items: Cinema[]): Cinema[] {
   return items.map((item) => ({
     ...item,
     titulo: limparTituloExibicao(item.titulo),
-    poster: qualidadeMaximaTMDB(item.poster),
-    banner: qualidadeMaximaTMDB(item.banner),
-    backdrop: qualidadeMaximaTMDB(item.backdrop)
+    poster: tamanhoTMDB(item.poster, 'w500'),
+    banner: tamanhoTMDB(item.banner, 'w1280'),
+    backdrop: tamanhoTMDB(item.backdrop, 'w1280')
   }));
 }
 

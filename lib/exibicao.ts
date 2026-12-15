@@ -25,6 +25,18 @@ const TAMANHOS_TMDB = ['w92', 'w154', 'w185', 'w342', 'w500', 'w780'];
  * resolução menor, tipo w500 — vira "original", tipicamente acima de
  * 1080p de largura). Não afeta imagens de outros domínios.
  */
+/**
+ * Troca o tamanho de uma imagem do TMDB (qualquer tamanho, inclusive
+ * "original") pelo tamanho pedido. As capas das linhas usam w500 (a
+ * capa na tela tem ~220px; "original" pesava vários MB por capa e era
+ * a causa das imagens demorarem a aparecer).
+ */
+export function tamanhoTMDB(url: string | null | undefined, tamanho: string): string | null {
+  if (!url) return null;
+  if (!url.includes('image.tmdb.org')) return url;
+  return url.replace(/\/t\/p\/(?:original|w\d+)\//, `/t/p/${tamanho}/`);
+}
+
 export function qualidadeMaximaTMDB(url: string | null | undefined): string | null {
   if (!url) return null;
   if (!url.includes('image.tmdb.org')) return url;

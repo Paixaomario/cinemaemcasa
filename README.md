@@ -1003,3 +1003,6 @@ atrás", me avise imediatamente que reaplico.
 
 ## 51. 8 capas por linha
 - `--card-w` (app/globals.css) = (largura da tela − menu − margens) ÷ 8: sempre 8 capas por linha em desktop/TV; a altura da seção (`--sec-h`) acompanha.
+
+## 52. Capas carregam mais rápido
+- As capas das linhas usam TMDB `w500` (antes `original`, vários MB cada). Detalhes e banner continuam em alta qualidade. `lazy` + `async` nas imagens das capas.
