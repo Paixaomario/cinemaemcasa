@@ -16,13 +16,13 @@ export function MarcadorAssistidos({ ids }: { ids: number[] }) {
       const userId = u.user?.id;
       if (!userId || !ativo) return;
       const { data } = await supabaseBrowser
-        .from('view_progress')
-        .select('content_id')
+        .from('user_progress')
+        .select('content_id,watched_time,duration')
         .eq('user_id', userId)
-        .eq('is_finished', true)
         .in('content_id', ids.map((i) => String(-i)));
       if (!ativo) return;
       for (const r of data || []) {
+        if (!(Number(r.duration) > 0 && Number(r.watched_time) / Number(r.duration) > 0.95)) continue;
         document
           .querySelector(`[data-episodio="${-Number(r.content_id)}"]`)
           ?.setAttribute('data-assistido', '1');

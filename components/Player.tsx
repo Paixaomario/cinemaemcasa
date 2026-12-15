@@ -230,23 +230,25 @@ export function PlayerVideoJS({
     return () => clearTimeout(t);
   }, [countdown, nextEpisodeHref, router]);
 
+  // Tabela real do banco: user_progress (watched_time, duration,
+  // last_watched). Não existe coluna "terminou": terminar = salvar
+  // watched_time igual à duração.
   const saveProgress = async (currentTime: number, finalizado = false) => {
     if (!userId) return;
     const { supabaseBrowser } = await import('@/lib/supabase/client');
-    const base = {
-      user_id: userId,
-      content_id: contentId,
-      last_position: Math.floor(currentTime),
-      is_finished: finalizado
-    };
-    // updated_at explícito: o upsert não atualiza esse campo sozinho, e
-    // é ele que controla os 4 dias de "Continuar assistindo".
-    const { error } = await supabaseBrowser
-      .from('view_progress')
-      .upsert({ ...base, updated_at: new Date().toISOString() }, { onConflict: 'user_id,content_id' });
-    if (error) {
-      await supabaseBrowser.from('view_progress').upsert(base, { onConflict: 'user_id,content_id' });
-    }
+    const dur = Math.floor(playerRef.current?.duration?.() ?? 0);
+    const tempo = finalizado && dur > 0 ? dur : Math.floor(currentTime);
+    await supabaseBrowser.from('user_progress').upsert(
+      {
+        user_id: userId,
+        content_id: contentId,
+        content_type: Number(contentId) < 0 ? 'episode' : 'movie',
+        watched_time: tempo,
+        duration: dur,
+        last_watched: new Date().toISOString()
+      },
+      { onConflict: 'user_id,content_id' }
+    );
   };
 
   return (

@@ -246,7 +246,7 @@ onde que eu conecto.
   ser cache/deploy antigo; vale conferir se o site já está no commit
   mais recente).
 - **Seção "Continuar assistindo"** criada do zero como a **primeira**
-  seção da Home (antes do restante), lendo `view_progress` do usuário
+  seção da Home (antes do restante), lendo `user_progress` do usuário
   logado e resolvendo cada item como filme (`cinema`) ou episódio
   (`episodios` → `temporadas` → série).
 - **Player:** botão trocado de "Sair" para **Voltar** (seta, canto
@@ -451,7 +451,7 @@ direto pela API do Supabase, sem passar pelo site. **Rode esse script
 no SQL Editor do Supabase o quanto antes.** Ele:
 - Libera leitura pública só nas tabelas de catálogo (`cinema`,
   `series`, `episodios`, etc.) — o que já era público de fato.
-- Tranca as tabelas pessoais (`view_progress`, `favorites`,
+- Tranca as tabelas pessoais (`user_progress`, `favorites`,
   `parental_control`, etc.) pra cada usuário só ver o próprio dado.
 - No "Assistir Juntos", mantém leitura/chat aberta pra quem tem o link
   da sala (convidados não têm login, por desenho) — só criar sala
@@ -1044,3 +1044,6 @@ atrás", me avise imediatamente que reaplico.
 5. **Backup:** `node scripts/backup-banco.mjs` salva JSON em `backup/AAAA-MM-DD/`; o workflow `.github/workflows/backup-semanal.yml` roda aos domingos (precisa dos secrets `NEXT_PUBLIC_SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`; sem eles não faz nada). O backup fica como artifact privado, nunca no repositório.
 6. **Busca por voz:** microfone na busca (Chrome/Android/Edge). A maioria das LG webOS não suporta — lá use o botão de microfone do controle.
 7. **Segurança:** mantenha o repositório **privado**; gere novas chaves (service_role do Supabase e token do TMDB) se alguma já foi colada em chat/commit; use só variáveis de ambiente da Vercel; `.env*` nunca vai ao git.
+
+## 57. Ajuste à estrutura real do banco
+Com base no diagnóstico do seu Supabase: o progresso agora usa a tabela existente `user_progress` (watched_time, duration, last_watched; "concluído" = acima de 95%), a busca ao vivo consulta `cinema` e `series` direto (a view `search_catalog` não existe) e os índices pulam o que não existe.

@@ -11,31 +11,66 @@ create extension if not exists pg_trgm;
 -- título pode estar em mais de uma categoria, separadas por vírgula
 -- no mesmo campo). Sem este índice, cada busca de categoria vira uma
 -- varredura da tabela inteira — catastrófico em 200 mil linhas.
-create index if not exists idx_cinema_category_trgm
-  on public.cinema using gin (category gin_trgm_ops);
+do $$ begin
+  if to_regclass('public.cinema') is not null then
+    begin
+      execute 'create index if not exists idx_cinema_category_trgm on public.cinema using gin (category gin_trgm_ops)';
+    exception when others then raise notice 'Índice idx_cinema_category_trgm ignorado: %', sqlerrm;
+    end;
+  end if;
+end $$;
 
-create index if not exists idx_series_genero_trgm
-  on public.series using gin (genero gin_trgm_ops);
+do $$ begin
+  if to_regclass('public.series') is not null then
+    begin
+      execute 'create index if not exists idx_series_genero_trgm on public.series using gin (genero gin_trgm_ops)';
+    exception when others then raise notice 'Índice idx_series_genero_trgm ignorado: %', sqlerrm;
+    end;
+  end if;
+end $$;
 
 -- Acelera "melhor avaliado" (usado no banner hero e nas recomendações),
 -- que hoje faz ORDER BY rating em toda consulta.
-create index if not exists idx_cinema_rating_desc
-  on public.cinema using btree (rating desc nulls last);
+do $$ begin
+  if to_regclass('public.cinema') is not null then
+    begin
+      execute 'create index if not exists idx_cinema_rating_desc on public.cinema using btree (rating desc nulls last)';
+    exception when others then raise notice 'Índice idx_cinema_rating_desc ignorado: %', sqlerrm;
+    end;
+  end if;
+end $$;
 
-create index if not exists idx_series_rating_desc
-  on public.series using btree (rating desc nulls last);
+do $$ begin
+  if to_regclass('public.series') is not null then
+    begin
+      execute 'create index if not exists idx_series_rating_desc on public.series using btree (rating desc nulls last)';
+    exception when others then raise notice 'Índice idx_series_rating_desc ignorado: %', sqlerrm;
+    end;
+  end if;
+end $$;
 
 -- Acelera a lista de episódios por temporada, ordenada por número.
-create index if not exists idx_episodios_temporada_numero
-  on public.episodios using btree (temporada_id, numero_episodio);
+do $$ begin
+  if to_regclass('public.episodios') is not null then
+    begin
+      execute 'create index if not exists idx_episodios_temporada_numero on public.episodios using btree (temporada_id, numero_episodio)';
+    exception when others then raise notice 'Índice idx_episodios_temporada_numero ignorado: %', sqlerrm;
+    end;
+  end if;
+end $$;
 
 -- Acelera a busca de "Continuar assistindo" (Home) por usuário mais
 -- recente ainda não terminado.
-create index if not exists idx_view_progress_user_naofinalizado
-  on public.view_progress using btree (user_id, updated_at desc)
-  where is_finished = false;
+do $$ begin
+  if to_regclass('public.view_progress') is not null then
+    begin
+      execute 'create index if not exists idx_view_progress_user_naofinalizado on public.view_progress using btree (user_id, updated_at desc) where is_finished = false';
+    exception when others then raise notice 'Índice idx_view_progress_user_naofinalizado ignorado: %', sqlerrm;
+    end;
+  end if;
+end $$;
 
-analyze public.cinema;
-analyze public.series;
-analyze public.episodios;
-analyze public.view_progress;
+do $$ begin if to_regclass('public.cinema') is not null then execute 'analyze public.cinema'; end if; end $$;
+do $$ begin if to_regclass('public.series') is not null then execute 'analyze public.series'; end if; end $$;
+do $$ begin if to_regclass('public.episodios') is not null then execute 'analyze public.episodios'; end if; end $$;
+do $$ begin if to_regclass('public.view_progress') is not null then execute 'analyze public.view_progress'; end if; end $$;

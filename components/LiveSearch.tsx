@@ -53,11 +53,32 @@ export function LiveSearch() {
 
     setBuscando(true);
     const t = setTimeout(async () => {
-      const { data } = await supabaseBrowser
-        .from('search_catalog')
-        .select('*')
-        .ilike('titulo', `%${termoAtual}%`)
-        .limit(30);
+      // search_catalog não existe no banco: busca direto em filmes e séries
+      // (2 consultas leves, 15 resultados de cada).
+      const padrao = `%${termoAtual.replace(/[%,()]/g, ' ')}%`;
+      const [f, sr] = await Promise.all([
+        supabaseBrowser
+          .from('cinema')
+          .select('id,titulo,description,category,year,poster,banner,url')
+          .eq('type', 'movie')
+          .ilike('titulo', padrao)
+          .limit(15),
+        supabaseBrowser
+          .from('series')
+          .select('id_n,titulo,descricao,genero,ano,poster,capa,banner')
+          .ilike('titulo', padrao)
+          .limit(15)
+      ]);
+      const data: SearchCatalogItem[] = [
+        ...(f.data || []).map((x: any) => ({
+          id: x.id, source_table: 'cinema', source_id: x.id, tipo: 'movie', titulo: x.titulo,
+          descricao: x.description, genero: x.category, ano: x.year, poster: x.poster, banner: x.banner, url: x.url
+        })),
+        ...(sr.data || []).map((x: any) => ({
+          id: x.id_n, source_table: 'series', source_id: x.id_n, tipo: 'series', titulo: x.titulo,
+          descricao: x.descricao, genero: x.genero, ano: x.ano, poster: x.poster || x.capa, banner: x.banner, url: null
+        }))
+      ];
       // Modo infantil (Agente de Perfil): nunca mostra resultado
       // marcado como conteúdo adulto (ver lib/kidsMode.ts).
       const filtrados = estaEmModoInfantilCliente()

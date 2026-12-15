@@ -35,7 +35,7 @@ interface ItemContinuar {
 const DIAS_CONTINUAR = 4;
 
 async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
-  // Lê view_progress do usuário logado. content_id positivo = filme
+  // Lê user_progress do usuário logado. content_id positivo = filme
   // (tabela cinema); negativo = episódio (tabela episodios, id invertido
   // para não confundir com filme de mesmo número).
   const { data: userData } = await supabaseServer.auth.getUser();
@@ -45,25 +45,19 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
   const limite = new Date(Date.now() - DIAS_CONTINUAR * 24 * 60 * 60 * 1000).toISOString();
 
   // Limpeza automática dos registros com mais de 4 dias (só do próprio usuário).
-  await supabaseServer.from('view_progress').delete().eq('user_id', userId).lt('updated_at', limite);
+  await supabaseServer.from('user_progress').delete().eq('user_id', userId).lt('last_watched', limite);
 
-  let { data: progresso, error } = await supabaseServer
-    .from('view_progress')
-    .select('*')
+  const { data: bruto } = await supabaseServer
+    .from('user_progress')
+    .select('content_id,watched_time,duration,last_watched')
     .eq('user_id', userId)
-    .eq('is_finished', false)
-    .gte('updated_at', limite)
-    .order('updated_at', { ascending: false })
-    .limit(16);
-  if (error) {
-    // Sem a coluna updated_at: lista sem filtro de data (não perde a seção).
-    ({ data: progresso } = await supabaseServer
-      .from('view_progress')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('is_finished', false)
-      .limit(16));
-  }
+    .gte('last_watched', limite)
+    .order('last_watched', { ascending: false })
+    .limit(24);
+  // Sem coluna "terminou": considera concluído quem passou de 95%.
+  const progresso = (bruto || [])
+    .filter((p) => !(Number(p.duration) > 0 && Number(p.watched_time) / Number(p.duration) > 0.95))
+    .slice(0, 16);
 
   if (!progresso || progresso.length === 0) return [];
 
