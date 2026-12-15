@@ -114,7 +114,11 @@ export function CategoryCarousel({
     alvo?.focus({ preventScroll: true });
     if (alvo) {
       const linha = scrollRef.current;
-      if (linha) linha.scrollLeft = Math.max(0, alvo.offsetLeft - linha.clientWidth / 2 + alvo.offsetWidth / 2);
+      const cartao = alvo.closest('[data-carousel-card]') as HTMLElement | null;
+      if (linha && cartao) {
+        const x = cartao.getBoundingClientRect().left - linha.getBoundingClientRect().left + linha.scrollLeft;
+        linha.scrollLeft = Math.max(0, x - linha.clientWidth / 2 + cartao.offsetWidth / 2);
+      }
     }
     indiceParaFocar.current = null;
   }, [items]);
@@ -137,7 +141,7 @@ export function CategoryCarousel({
 
   return (
     <section className="secao-tela-cheia py-4">
-      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3">
+      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
         {titulo}
         {typeof total === 'number' && total > 0 && (
           <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">
@@ -148,7 +152,7 @@ export function CategoryCarousel({
       <div
         ref={scrollRef}
         onWheel={aoRodarMouse}
-        className="flex gap-1 overflow-x-auto overflow-y-visible px-3 py-8 -my-8"
+        className="flex gap-1 overflow-x-auto overflow-y-visible px-3 py-[calc(var(--card-w,31vw)*0.3)] -my-[calc(var(--card-w,31vw)*0.3)]"
         style={{ scrollSnapType: 'x proximity' }}
       >
         {items.map((item, idx) => (

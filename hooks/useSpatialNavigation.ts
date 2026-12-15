@@ -32,9 +32,12 @@ function trazerParaVista(el: HTMLElement | null) {
   const card = el.closest('[data-carousel-card]') as HTMLElement | null;
   const linha = card?.parentElement as HTMLElement | null;
 
-  if (linha) {
-    const alvoX = el.offsetLeft - linha.clientWidth / 2 + el.offsetWidth / 2;
-    linha.scrollLeft = Math.max(0, alvoX);
+  if (linha && card) {
+    // Posição do cartão DENTRO da linha, medida por retângulos (não por
+    // offsetLeft, que muda conforme o wrapper — era isso que travava o
+    // Top 10 na 5ª capa).
+    const alvoX = card.getBoundingClientRect().left - linha.getBoundingClientRect().left + linha.scrollLeft;
+    linha.scrollLeft = Math.max(0, alvoX - linha.clientWidth / 2 + card.offsetWidth / 2);
   }
 
   const secao = el.closest('section') as HTMLElement | null;

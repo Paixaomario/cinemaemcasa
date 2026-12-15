@@ -10,7 +10,7 @@ export function Top10Row({ items }: { items: ItemTop10[] }) {
 
   return (
     <div
-      className="flex gap-1 overflow-x-auto overflow-y-visible px-3 py-8 -my-8"
+      className="flex gap-1 overflow-x-auto overflow-y-visible px-3 py-[calc(var(--card-w,31vw)*0.3)] -my-[calc(var(--card-w,31vw)*0.3)]"
       onWheel={(e) => {
         if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
           e.preventDefault();

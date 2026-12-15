@@ -224,7 +224,7 @@ export default async function HomePage() {
 
       {continuarAssistindo.length > 0 && (
         <section className="secao-tela-cheia py-4">
-          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3">
+          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
             Continuar assistindo
           </h2>
           <HorizontalRow items={continuarAssistindo} />
@@ -233,7 +233,7 @@ export default async function HomePage() {
 
       {top10.length > 0 && (
         <section className="secao-tela-cheia py-4">
-          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3">
+          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
             Top 10 do momento
             <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">
               nos grandes streamings
@@ -249,7 +249,7 @@ export default async function HomePage() {
 
       {recomendados.length > 0 && (
         <section className="secao-tela-cheia py-4">
-          <div className="flex items-center gap-2 mb-3 px-3">
+          <div className="flex items-center gap-2 mb-3 px-3 relative z-[101] pointer-events-none">
             <i className="ti ti-sparkles text-gold text-base" aria-hidden="true" />
             <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white">Escolhido para você</h2>
           </div>

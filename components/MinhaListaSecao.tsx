@@ -57,7 +57,7 @@ export function MinhaListaSecao({ titulo, itensIniciais }: Props) {
 
   return (
     <div className="mb-6">
-      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-2">
+      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-2 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
         {titulo}
       </h2>
       <div

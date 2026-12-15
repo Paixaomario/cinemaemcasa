@@ -21,7 +21,7 @@ body {
 
 /* Foco navegável por controle remoto / teclado — obrigatório em toda a TV */
 .focusable {
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-radius 0.15s ease;
   outline: none;
 }
 .focusable:focus-visible,
@@ -44,6 +44,13 @@ body {
   font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji',
     sans-serif !important;
   -webkit-text-fill-color: initial !important;
+}
+
+/* Capas (todas): cantos mais arredondados ao expandir/focar — a escala
+   de 1.35 aumenta o raio também, então 12px vira ~16px na tela. */
+.focusable.shadow-card:focus-visible,
+.focusable.shadow-card[data-focused='true'] {
+  border-radius: 12px;
 }
 
 /* Capas dentro de carrosséis de categoria "crescem" mais ao focar —

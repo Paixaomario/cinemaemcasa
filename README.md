@@ -1017,3 +1017,8 @@ atrás", me avise imediatamente que reaplico.
 - "Continuar assistindo": as páginas de assistir agora passam o usuário ao player (antes o progresso nunca era salvo). Filme = content_id positivo, episódio = negativo. Máx. 4 dias; registros mais antigos são apagados ao abrir a Home. Série aparece uma vez (último episódio).
 - Home: todas as seções com 8 capas. Nova seção "Top 10 do momento" (`lib/top10.ts`): ranking do TMDB (Netflix, Prime, Disney+, Max, Apple TV+, Globoplay, Paramount+ no Brasil + tendências) cruzado por `tmdb_id` com o seu banco; completa com os mais bem avaliados se faltar. Cache de 3h.
 - Contador ao lado do nome de cada categoria (`lib/contagens.ts`, cache 10 min). Variáveis: `TMDB_API_READ_TOKEN` (ou `NEXT_PUBLIC_TMDB_TOKEN`).
+
+## 55. Ajustes de foco e Top 10
+- Top 10 rola até a 10ª capa (centralização medida por retângulos, não `offsetLeft`).
+- Linhas com folga vertical proporcional à capa (`--card-w`): a capa expandida não é mais cortada em cima/embaixo; cantos arredondados (12px) ao focar; títulos das seções ficam sempre por cima da capa expandida.
+- `.env.example` sem chaves reais.
