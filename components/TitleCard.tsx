@@ -1,10 +1,31 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { extrairIdYoutube } from '@/lib/videoHelpers';
 import { tamanhoTMDB } from '@/lib/exibicao';
 import { useDefinirPrevia } from './HeroPreviewContext';
+
+// Fila global: no máximo 4 buscas de capa ao mesmo tempo. Antes, cada
+// capa sem imagem disparava a sua busca ao montar (centenas de chamadas
+// juntas travavam a fila de rede e as capas demoravam a aparecer).
+let ativas = 0;
+const espera: Array<() => void> = [];
+function enfileirar<T>(tarefa: () => Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const rodar = () => {
+      ativas++;
+      tarefa()
+        .then(resolve, reject)
+        .finally(() => {
+          ativas--;
+          espera.shift()?.();
+        });
+    };
+    if (ativas < 4) rodar();
+    else espera.push(rodar);
+  });
+}
 
 interface TitleCardProps {
   href: string;
@@ -65,6 +86,28 @@ export function TitleCard({
   const [posterOriginalQuebrado, setPosterOriginalQuebrado] = useState(false);
   const [posterReforcadoTambemQuebrado, setPosterReforcadoTambemQuebrado] = useState(false);
   const definirPrevia = useDefinirPrevia();
+  const raizRef = useRef<HTMLAnchorElement>(null);
+  const [perto, setPerto] = useState(false);
+
+  // Só busca a capa de reforço quando o cartão está perto da tela.
+  useEffect(() => {
+    const el = raizRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setPerto(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) {
+          setPerto(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: '400px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   const posterFinal = posterReforcadoTambemQuebrado
     ? null
@@ -76,10 +119,9 @@ export function TitleCard({
   // quebrada do navegador ficar pra sempre. Roda sem travar a página.
   useEffect(() => {
     const precisaDeReforco = (!poster || posterOriginalQuebrado) && !posterReforcado;
-    if (!precisaDeReforco || !tmdbId || !tipo) return;
+    if (!precisaDeReforco || !tmdbId || !tipo || !perto) return;
     let ativo = true;
-    fetch(`/api/poster?tmdbId=${tmdbId}&tipo=${tipo}`)
-      .then((res) => res.json())
+    enfileirar(() => fetch(`/api/poster?tmdbId=${tmdbId}&tipo=${tipo}`).then((res) => res.json()))
       .then((data) => {
         if (ativo && data.poster) setPosterReforcado(data.poster);
       })
@@ -89,7 +131,7 @@ export function TitleCard({
     return () => {
       ativo = false;
     };
-  }, [poster, posterOriginalQuebrado, posterReforcado, tmdbId, tipo]);
+  }, [poster, posterOriginalQuebrado, posterReforcado, tmdbId, tipo, perto]);
 
   const idYoutubeProprio = extrairIdYoutube(trailer);
   const ehVideoDireto = !!trailer && !idYoutubeProprio;
@@ -114,6 +156,7 @@ export function TitleCard({
 
   return (
     <Link
+      ref={raizRef}
       href={href}
       className={`focusable relative block overflow-hidden bg-card rounded-[4px] w-full shadow-card ${
         tall ? 'aspect-[2/3]' : 'aspect-video'

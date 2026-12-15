@@ -1006,3 +1006,6 @@ atrás", me avise imediatamente que reaplico.
 
 ## 52. Capas carregam mais rápido
 - As capas das linhas usam TMDB `w500` (antes `original`, vários MB cada). Detalhes e banner continuam em alta qualidade. `lazy` + `async` nas imagens das capas.
+
+## 53. Busca de capas de reforço
+- `/api/poster` só é chamada para cartões perto da tela e no máximo 4 por vez (antes: centenas de chamadas simultâneas ao abrir a página).
