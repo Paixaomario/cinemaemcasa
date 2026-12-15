@@ -1022,3 +1022,25 @@ atrás", me avise imediatamente que reaplico.
 - Top 10 rola até a 10ª capa (centralização medida por retângulos, não `offsetLeft`).
 - Linhas com folga vertical proporcional à capa (`--card-w`): a capa expandida não é mais cortada em cima/embaixo; cantos arredondados (12px) ao focar; títulos das seções ficam sempre por cima da capa expandida.
 - `.env.example` sem chaves reais.
+
+## 56. Espaçamento, plano gratuito e melhorias
+
+**Espaçamento:** capas com 8–12px entre si (como nos streamings oficiais); o Top 10 mantém o encaixe compacto. A largura da capa foi recalculada para continuar mostrando 8 por linha.
+
+**Regra primordial — limites gratuitos (Vercel Hobby / Supabase Free):**
+- `/api/poster`, `/api/trailer`, `/api/categoria` respondem com cache de CDN (`s-maxage` + `stale-while-revalidate`): a mesma capa/trailer/página é buscada no máximo 1x por dia (categorias: 10 min).
+- Páginas Filmes/Séries/Infantil em ISR de 10 min; links das capas sem `prefetch` (nenhuma chamada extra ao passar o foco).
+- "Continuar assistindo": 3–4 consultas em lote (antes eram 2–3 por título); Top 10 consulta no máximo 150 ids de cada tipo.
+- Progresso do player salvo a cada 30s (antes 10s). Selo "Assistido" = 1 consulta por página de série.
+- Cron diário `/api/sync-search` (1 consulta mínima) mantém o Supabase gratuito sem pausar por inatividade.
+- Home com `maxDuration = 30`.
+- Não alterado por segurança: `select('*')` nas listas (não dá para confirmar o nome de todas as colunas sem acesso ao seu banco).
+
+**Melhorias:**
+1. **Retomar de onde parou** — o player abre na última posição salva (se >10s e <95%).
+2. **Selo "Assistido"** nos episódios concluídos (página da série).
+3. **Índices:** rode `supabase/indices-busca.sql` no SQL Editor (depois de `indices-performance.sql`). Não altera tabelas.
+4. **Capas faltando:** `node scripts/preencher-capas.mjs` (dry-run) e `--aplicar` para gravar; variáveis no comando, nunca no código.
+5. **Backup:** `node scripts/backup-banco.mjs` salva JSON em `backup/AAAA-MM-DD/`; o workflow `.github/workflows/backup-semanal.yml` roda aos domingos (precisa dos secrets `NEXT_PUBLIC_SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`; sem eles não faz nada). O backup fica como artifact privado, nunca no repositório.
+6. **Busca por voz:** microfone na busca (Chrome/Android/Edge). A maioria das LG webOS não suporta — lá use o botão de microfone do controle.
+7. **Segurança:** mantenha o repositório **privado**; gere novas chaves (service_role do Supabase e token do TMDB) se alguma já foi colada em chat/commit; use só variáveis de ambiente da Vercel; `.env*` nunca vai ao git.

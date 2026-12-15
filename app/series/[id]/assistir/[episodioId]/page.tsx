@@ -1,5 +1,6 @@
 import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
+import { lerPosicaoSalva } from '@/lib/progresso';
 import type { Episodio } from '@/lib/types';
 import { notFound } from 'next/navigation';
 
@@ -21,6 +22,8 @@ export default async function AssistirEpisodioPage({
   if (!episodio) notFound();
   const { data: usuario } = await supabaseServer.auth.getUser();
 
+  const startAt = await lerPosicaoSalva(usuario.user?.id, String(-episodio.id_n));
+
   return (
     <Player
       src={episodio.arquivo}
@@ -32,6 +35,7 @@ export default async function AssistirEpisodioPage({
       // sabe qual é qual sem mudar a estrutura do banco.
       contentId={String(-episodio.id_n)}
       userId={usuario.user?.id ?? null}
+      startAt={startAt}
       nextEpisodeHref={
         searchParams.proximo ? `/series/${params.id}/assistir/${searchParams.proximo}` : null
       }

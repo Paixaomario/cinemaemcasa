@@ -152,7 +152,7 @@ export function CategoryCarousel({
       <div
         ref={scrollRef}
         onWheel={aoRodarMouse}
-        className="flex gap-1 overflow-x-auto overflow-y-visible px-3 py-[calc(var(--card-w,31vw)*0.3)] -my-[calc(var(--card-w,31vw)*0.3)]"
+        className="flex gap-2 md:gap-3 overflow-x-auto overflow-y-visible px-3 py-[calc(var(--card-w,31vw)*0.3)] -my-[calc(var(--card-w,31vw)*0.3)]"
         style={{ scrollSnapType: 'x proximity' }}
       >
         {items.map((item, idx) => (

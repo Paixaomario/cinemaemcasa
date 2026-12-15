@@ -31,4 +31,4 @@ Thumbs.db
 *.mov
 
 # Vercel
-.vercel
+.vercelbackup/

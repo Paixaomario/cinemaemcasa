@@ -77,12 +77,20 @@ interface Candidato extends Omit<ItemTop10, 'posicao'> {
   pontos: number;
 }
 
+// Só os 150 de maior pontuação vão para a consulta (poupa o Supabase).
+function maisPontuados(m: Map<number, number>): number[] {
+  return Array.from(m.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 150)
+    .map(([id]) => id);
+}
+
 async function montarTop10(): Promise<ItemTop10[]> {
   const { filmes, series } = await pontuarTMDB();
   const candidatos: Candidato[] = [];
 
-  const idsFilmes = Array.from(filmes.keys());
-  const idsSeries = Array.from(series.keys());
+  const idsFilmes = maisPontuados(filmes);
+  const idsSeries = maisPontuados(series);
 
   // Quais desses títulos existem no SEU banco (casamento por tmdb_id).
   const [resFilmes, resSeries] = await Promise.all([

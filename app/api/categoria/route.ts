@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buscarFilmesPorCategoria, buscarSeriesPorGenero } from '@/lib/catalogoPorCategoria';
 
-export const revalidate = 300;
+export const revalidate = 600;
 
 // Chamada pelo CategoryCarousel conforme o usuário rola pra perto do
 // fim da linha — não existe limite de quantas vezes isso pode ser
@@ -24,5 +24,5 @@ export async function GET(req: NextRequest) {
       ? await buscarFilmesPorCategoria(categoria, offset, undefined, ordem)
       : await buscarSeriesPorGenero(categoria, offset, undefined, ordem);
 
-  return NextResponse.json(resultado);
+  return NextResponse.json(resultado, { headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=3600' } });
 }

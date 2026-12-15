@@ -158,6 +158,7 @@ export function TitleCard({
     <Link
       ref={raizRef}
       href={href}
+      prefetch={false}
       className={`focusable relative block overflow-hidden bg-card rounded-[4px] w-full shadow-card ${
         tall ? 'aspect-[2/3]' : 'aspect-video'
       }`}

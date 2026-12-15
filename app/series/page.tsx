@@ -37,7 +37,7 @@ async function lerGeneros(): Promise<string[]> {
 const getGeneros = unstable_cache(lerGeneros, ['generos-series'], { revalidate: 600 });
 
 // ISR: cache de 5 minutos — evita bater no banco a cada visita.
-export const revalidate = 300;
+export const revalidate = 600;
 
 // Agente da página Séries: cada gênero mostra o PRIMEIRO lote (mais
 // bem avaliados) já vindo do servidor — o resto é carregado sob

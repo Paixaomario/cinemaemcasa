@@ -12,6 +12,9 @@ import { getTop10 } from '@/lib/top10';
 import { contarFilmesDeCategorias } from '@/lib/contagens';
 import type { Cinema, HomeSection } from '@/lib/types';
 
+// Limite de tempo da função serverless (plano gratuito da Vercel).
+export const maxDuration = 30;
+
 interface ItemContinuar {
   id: string;
   href: string;
@@ -51,7 +54,7 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
     .eq('is_finished', false)
     .gte('updated_at', limite)
     .order('updated_at', { ascending: false })
-    .limit(30);
+    .limit(16);
   if (error) {
     // Sem a coluna updated_at: lista sem filtro de data (não perde a seção).
     ({ data: progresso } = await supabaseServer
@@ -59,10 +62,41 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
       .select('*')
       .eq('user_id', userId)
       .eq('is_finished', false)
-      .limit(30));
+      .limit(16));
   }
 
   if (!progresso || progresso.length === 0) return [];
+
+  // Consultas em LOTE (no máximo 4 no total), em vez de uma por título —
+  // economiza chamadas do plano gratuito do Supabase.
+  const idsFilmes: number[] = [];
+  const idsEpisodios: number[] = [];
+  for (const p of progresso.slice(0, 16)) {
+    const n = Number(p.content_id);
+    if (Number.isNaN(n)) continue;
+    if (n >= 0) idsFilmes.push(n);
+    else idsEpisodios.push(-n);
+  }
+
+  const [resFilmes, resEpisodios] = await Promise.all([
+    idsFilmes.length
+      ? supabaseServer.from('cinema').select('*').in('id', idsFilmes)
+      : Promise.resolve({ data: [] as Record<string, any>[] }),
+    idsEpisodios.length
+      ? supabaseServer.from('episodios').select('id_n, temporadas(serie_id)').in('id_n', idsEpisodios)
+      : Promise.resolve({ data: [] as Record<string, any>[] })
+  ]);
+  const filmes = new Map<number, Record<string, any>>((resFilmes.data || []).map((f: any) => [f.id, f]));
+  const episodios = new Map<number, number>();
+  for (const e of (resEpisodios.data || []) as any[]) {
+    const serieId = e?.temporadas?.serie_id;
+    if (serieId) episodios.set(e.id_n, serieId);
+  }
+  const idsSeries = Array.from(new Set(episodios.values()));
+  const { data: seriesData } = idsSeries.length
+    ? await supabaseServer.from('series').select('*').in('id_n', idsSeries)
+    : { data: [] as Record<string, any>[] };
+  const series = new Map<number, Record<string, any>>((seriesData || []).map((s: any) => [s.id_n, s]));
 
   const itens: ItemContinuar[] = [];
   const seriesVistas = new Set<number>();
@@ -73,7 +107,7 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
     if (Number.isNaN(idNum)) continue;
 
     if (idNum >= 0) {
-      const { data: filme } = await supabaseServer.from('cinema').select('*').eq('id', idNum).maybeSingle();
+      const filme = filmes.get(idNum);
       if (filme) {
         itens.push({
           id: `c-${filme.id}`,
@@ -93,20 +127,15 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
       continue;
     }
 
-    const { data: episodio } = await supabaseServer
-      .from('episodios')
-      .select('id_n, temporadas(serie_id)')
-      .eq('id_n', -idNum)
-      .maybeSingle();
-    const serieId = (episodio as unknown as { temporadas?: { serie_id: number } } | null)?.temporadas?.serie_id;
-    if (!episodio || !serieId || seriesVistas.has(serieId)) continue;
-    seriesVistas.add(serieId);
-
-    const { data: serie } = await supabaseServer.from('series').select('*').eq('id_n', serieId).maybeSingle();
+    const episodioId = -idNum;
+    const serieId = episodios.get(episodioId);
+    if (!serieId || seriesVistas.has(serieId)) continue;
+    const serie = series.get(serieId);
     if (!serie) continue;
+    seriesVistas.add(serieId);
     itens.push({
-      id: `s-${serieId}-${episodio.id_n}`,
-      href: `/series/${serieId}/assistir/${episodio.id_n}`,
+      id: `s-${serieId}-${episodioId}`,
+      href: `/series/${serieId}/assistir/${episodioId}`,
       poster: serie.poster || serie.capa || serie.banner,
       titulo: serie.titulo || '',
       ano: serie.ano,

@@ -11,7 +11,7 @@ import { contarFilmesDaCategoria } from '@/lib/contagens';
 // ISR: a página fica em cache por 5 minutos em vez de bater no banco a
 // cada visita — essencial com um catálogo grande. (O banner hero busca
 // títulos aleatórios novos pelo navegador, então continua variando.)
-export const revalidate = 300;
+export const revalidate = 600;
 
 // Lê TODOS os valores distintos do campo `category` dos filmes, em
 // páginas de 1000 (limite padrão do Supabase) — é assim que uma

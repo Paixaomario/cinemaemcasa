@@ -17,5 +17,5 @@ export async function GET(req: NextRequest) {
   }
 
   const key = await getTrailerYoutubeDoTMDB(tmdbId, tipo);
-  return NextResponse.json({ key });
+  return NextResponse.json({ key }, { headers: { 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800' } });
 }

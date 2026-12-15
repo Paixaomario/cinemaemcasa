@@ -1,5 +1,6 @@
 import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
+import { lerPosicaoSalva } from '@/lib/progresso';
 import type { Cinema } from '@/lib/types';
 import { notFound } from 'next/navigation';
 
@@ -19,6 +20,8 @@ export default async function AssistirFilmePage({ params }: { params: { id: stri
   // "Continuar assistindo" nunca aparecia.
   const { data: usuario } = await supabaseServer.auth.getUser();
 
+  const startAt = await lerPosicaoSalva(usuario.user?.id, String(filme.id));
+
   return (
     <Player
       src={filme.url}
@@ -27,6 +30,7 @@ export default async function AssistirFilmePage({ params }: { params: { id: stri
       audioTracks={filme.audio_tracks}
       contentId={String(filme.id)}
       userId={usuario.user?.id ?? null}
+      startAt={startAt}
       nextEpisodeHref={null}
       exitHref="/filmes"
     />

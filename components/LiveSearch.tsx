@@ -14,6 +14,35 @@ export function LiveSearch() {
   const [termo, setTermo] = useState('');
   const [resultados, setResultados] = useState<SearchCatalogItem[]>([]);
   const [buscando, setBuscando] = useState(false);
+  const [ouvindo, setOuvindo] = useState(false);
+  const [temVoz, setTemVoz] = useState(false);
+
+  // Busca por voz (Web Speech API) — só aparece onde o navegador suporta
+  // (Chrome/Edge/Android; a maioria das TVs LG não tem: lá use o botão de
+  // microfone do controle, que digita no campo).
+  useEffect(() => {
+    const w = window as unknown as Record<string, unknown>;
+    setTemVoz(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
+  }, []);
+
+  const falar = () => {
+    const w = window as unknown as Record<string, any>;
+    const Reconhecedor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Reconhecedor || ouvindo) return;
+    const rec = new Reconhecedor();
+    rec.lang = 'pt-BR';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e: any) => setTermo(String(e.results?.[0]?.[0]?.transcript || '').replace(/[.!?]+$/, ''));
+    rec.onend = () => setOuvindo(false);
+    rec.onerror = () => setOuvindo(false);
+    setOuvindo(true);
+    try {
+      rec.start();
+    } catch {
+      setOuvindo(false);
+    }
+  };
 
   useEffect(() => {
     const termoAtual = termo.trim();
@@ -49,10 +78,22 @@ export function LiveSearch() {
           onChange={(e) => setTermo(e.target.value)}
           placeholder="Buscar filmes, séries..."
           autoFocus
-          className="w-full bg-card border border-border rounded-card px-4 py-2.5 text-sm text-white placeholder:text-textmuted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="w-full bg-card border border-border rounded-card pl-4 pr-12 py-2.5 text-sm text-white placeholder:text-textmuted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         />
         {buscando && (
-          <i className="ti ti-loader-2 animate-spin absolute right-3 top-1/2 -translate-y-1/2 text-textmuted" aria-hidden="true" />
+          <i className="ti ti-loader-2 animate-spin absolute right-12 top-1/2 -translate-y-1/2 text-textmuted" aria-hidden="true" />
+        )}
+        {temVoz && (
+          <button
+            type="button"
+            onClick={falar}
+            aria-label="Buscar por voz"
+            className={`focusable absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center ${
+              ouvindo ? 'bg-gold text-black animate-pulse' : 'text-textmuted'
+            }`}
+          >
+            <i className="ti ti-microphone" aria-hidden="true" />
+          </button>
         )}
       </div>
 

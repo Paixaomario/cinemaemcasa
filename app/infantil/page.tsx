@@ -6,7 +6,7 @@ import { amostrarCinema } from '@/lib/amostraAleatoria';
 import { buscarFilmesPorCategoria, buscarSeriesPorGenero } from '@/lib/catalogoPorCategoria';
 import { contarFilmesDaCategoria, contarSeriesDoGenero } from '@/lib/contagens';
 
-export const revalidate = 300;
+export const revalidate = 600;
 
 // Agente de Menu Infantil: atalho de acesso rápido — mostra só o que
 // já está classificado como "Infantil" no banco, SEM remover essa

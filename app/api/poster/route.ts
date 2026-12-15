@@ -16,5 +16,5 @@ export async function GET(req: NextRequest) {
   }
 
   const poster = await getPosterDoTMDB(tmdbId, tipo);
-  return NextResponse.json({ poster });
+  return NextResponse.json({ poster }, { headers: { 'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800' } });
 }

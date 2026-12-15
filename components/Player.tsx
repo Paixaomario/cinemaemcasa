@@ -12,6 +12,7 @@ type VideoJsPlayer = {
   dispose: () => void;
   on: (evento: string, cb: (...args: unknown[]) => void) => void;
   currentTime: (segundos?: number) => number | undefined;
+  one: (evento: string, cb: (...args: unknown[]) => void) => void;
   duration?: () => number | undefined;
 };
 
@@ -28,6 +29,8 @@ interface Props {
   nextEpisodeHref?: string | null;
   contentId: string;
   userId?: string | null;
+  /** Segundo em que retomar (de view_progress). */
+  startAt?: number;
   exitHref: string;
 }
 
@@ -46,6 +49,7 @@ export function PlayerVideoJS({
   nextEpisodeHref,
   contentId,
   userId,
+  startAt,
   exitHref
 }: Props) {
   const videoElRef = useRef<HTMLVideoElement>(null);
@@ -123,6 +127,14 @@ export function PlayerVideoJS({
 
       playerRef.current = player;
 
+      // Retomar de onde parou (só se passou de 10s e não está no fim).
+      if (startAt && startAt > 10) {
+        player.one('loadedmetadata', () => {
+          const dur = player.duration?.();
+          if (typeof dur === 'number' && dur > 0 && startAt < dur * 0.95) player.currentTime(startAt);
+        });
+      }
+
       // Tenta iniciar em tela cheia — navegadores só permitem isso
       // como resultado direto de um clique do usuário (aqui, o clique
       // em "Assistir" que trouxe até esta página); alguns navegadores
@@ -185,8 +197,8 @@ export function PlayerVideoJS({
         // por segundo — salvar no Supabase a cada disparo (sem limite
         // nenhum) sobrecarregava a rede durante a própria reprodução,
         // contribuindo pra travamentos. Agora salva no máximo 1x a
-        // cada 10 segundos de vídeo.
-        if (typeof t === 'number' && Math.floor(t) % 10 === 0 && Math.floor(t) !== ultimoSegundoSalvo) {
+        // cada 30 segundos de vídeo (economiza chamadas do plano gratuito).
+        if (typeof t === 'number' && Math.floor(t) % 30 === 0 && Math.floor(t) !== ultimoSegundoSalvo) {
           ultimoSegundoSalvo = Math.floor(t);
           const dur = player.duration?.();
           // Passou de 95%: considera assistido.
