@@ -137,8 +137,12 @@ body {
 @media (min-width: 768px) {
   /* Capa dimensionada pela ALTURA da tela: sempre cabem duas
      categorias inteiras abaixo do banner, sem cortar a capa. */
+  :root {
+    /* 8 capas por linha: (tela - menu 92px - margens) / 8 - espaço */
+    --card-w: max(120px, calc((100vw - 144px) / 8));
+  }
   .poster-card-width {
-    width: max(110px, calc((var(--sec-h, calc(30vh + 15px)) - 4.75rem) * 2 / 3));
+    width: var(--card-w);
   }
 }
 @media (min-width: 1600px) {
@@ -166,7 +170,7 @@ body {
      por baixo dele. */
   .pagina-com-hero {
     --hero-h: 55vh;
-    --sec-h: calc(30vh + 15px);
+    --sec-h: calc(var(--card-w) * 1.5 + 4.75rem);
   }
   .pagina-com-hero::after {
     content: '';

@@ -1000,3 +1000,6 @@ atrás", me avise imediatamente que reaplico.
 ## 50. Ajuste fino (capas, banner, abertura)
 - Banner volta a 55vh. Capas +7px; aparece 1 categoria inteira + metade da seguinte (`--hero-h`, `--sec-h` em `app/globals.css`).
 - Abertura: mínimo de 6s (7s no webOS), só chega a 100% com página, fontes e banner carregados.
+
+## 51. 8 capas por linha
+- `--card-w` (app/globals.css) = (largura da tela − menu − margens) ÷ 8: sempre 8 capas por linha em desktop/TV; a altura da seção (`--sec-h`) acompanha.
