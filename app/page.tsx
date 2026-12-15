@@ -7,6 +7,9 @@ import { cookies } from 'next/headers';
 import { HomeSectionRow } from '@/components/HomeSectionRow';
 import { HeroBanner } from '@/components/HeroBanner';
 import { HorizontalRow } from '@/components/HorizontalRow';
+import { Top10Row } from '@/components/Top10Row';
+import { getTop10 } from '@/lib/top10';
+import { contarFilmesDeCategorias } from '@/lib/contagens';
 import type { Cinema, HomeSection } from '@/lib/types';
 
 interface ItemContinuar {
@@ -16,61 +19,105 @@ interface ItemContinuar {
   titulo: string;
   ano: number | null;
   rating: number | null;
+  tmdbId?: number | null;
+  tipo?: 'movie' | 'series';
+  categoria?: string | null;
+  fundo?: string | null;
+  descricao?: string | null;
+  trailer?: string | null;
 }
 
+// "Continuar assistindo" guarda cada título por no MÁXIMO 4 dias; passado
+// esse prazo o registro é apagado automaticamente (a cada abertura da Home).
+const DIAS_CONTINUAR = 4;
+
 async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
-  // Agente de Home: seção "Continuar assistindo" — SEMPRE a primeira,
-  // lida da tabela view_progress do usuário logado. Cada content_id
-  // pode ser um filme (tabela cinema) ou um episódio (tabela
-  // episodios); tenta resolver nas duas, na ordem.
+  // Lê view_progress do usuário logado. content_id positivo = filme
+  // (tabela cinema); negativo = episódio (tabela episodios, id invertido
+  // para não confundir com filme de mesmo número).
   const { data: userData } = await supabaseServer.auth.getUser();
   const userId = userData.user?.id;
   if (!userId) return [];
 
-  const { data: progresso } = await supabaseServer
+  const limite = new Date(Date.now() - DIAS_CONTINUAR * 24 * 60 * 60 * 1000).toISOString();
+
+  // Limpeza automática dos registros com mais de 4 dias (só do próprio usuário).
+  await supabaseServer.from('view_progress').delete().eq('user_id', userId).lt('updated_at', limite);
+
+  let { data: progresso, error } = await supabaseServer
     .from('view_progress')
     .select('*')
     .eq('user_id', userId)
     .eq('is_finished', false)
+    .gte('updated_at', limite)
     .order('updated_at', { ascending: false })
-    .limit(8);
+    .limit(30);
+  if (error) {
+    // Sem a coluna updated_at: lista sem filtro de data (não perde a seção).
+    ({ data: progresso } = await supabaseServer
+      .from('view_progress')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('is_finished', false)
+      .limit(30));
+  }
 
   if (!progresso || progresso.length === 0) return [];
 
   const itens: ItemContinuar[] = [];
+  const seriesVistas = new Set<number>();
+
   for (const p of progresso) {
+    if (itens.length >= 8) break;
     const idNum = Number(p.content_id);
     if (Number.isNaN(idNum)) continue;
 
-    const { data: filme } = await supabaseServer.from('cinema').select('*').eq('id', idNum).maybeSingle();
-    if (filme) {
-      itens.push({
-        id: `c-${filme.id}`,
-        href: `/filmes/${filme.id}/assistir`,
-        poster: filme.poster || filme.banner,
-        titulo: filme.titulo,
-        ano: filme.year,
-        rating: filme.rating
-      });
+    if (idNum >= 0) {
+      const { data: filme } = await supabaseServer.from('cinema').select('*').eq('id', idNum).maybeSingle();
+      if (filme) {
+        itens.push({
+          id: `c-${filme.id}`,
+          href: `/filmes/${filme.id}/assistir`,
+          poster: filme.poster || filme.banner,
+          titulo: filme.titulo,
+          ano: filme.year,
+          rating: filme.rating,
+          tmdbId: filme.tmdb_id,
+          tipo: 'movie',
+          categoria: filme.category || filme.genre,
+          fundo: filme.backdrop || filme.banner,
+          descricao: filme.description,
+          trailer: filme.trailer
+        });
+      }
       continue;
     }
 
     const { data: episodio } = await supabaseServer
       .from('episodios')
-      .select('*, temporadas(serie_id)')
-      .eq('id_n', idNum)
+      .select('id_n, temporadas(serie_id)')
+      .eq('id_n', -idNum)
       .maybeSingle();
-    if (episodio) {
-      const serieId = (episodio as unknown as { temporadas?: { serie_id: number } }).temporadas?.serie_id;
-      itens.push({
-        id: `e-${episodio.id_n}`,
-        href: serieId ? `/series/${serieId}/assistir/${episodio.id_n}` : '#',
-        poster: episodio.imagem_342 || episodio.banner,
-        titulo: episodio.titulo || '',
-        ano: null,
-        rating: null
-      });
-    }
+    const serieId = (episodio as unknown as { temporadas?: { serie_id: number } } | null)?.temporadas?.serie_id;
+    if (!episodio || !serieId || seriesVistas.has(serieId)) continue;
+    seriesVistas.add(serieId);
+
+    const { data: serie } = await supabaseServer.from('series').select('*').eq('id_n', serieId).maybeSingle();
+    if (!serie) continue;
+    itens.push({
+      id: `s-${serieId}-${episodio.id_n}`,
+      href: `/series/${serieId}/assistir/${episodio.id_n}`,
+      poster: serie.poster || serie.capa || serie.banner,
+      titulo: serie.titulo || '',
+      ano: serie.ano,
+      rating: serie.rating,
+      tmdbId: serie.tmdb_id,
+      tipo: 'series',
+      categoria: serie.genero,
+      fundo: serie.banner,
+      descricao: serie.descricao,
+      trailer: serie.trailer
+    });
   }
   return itens;
 }
@@ -91,7 +138,8 @@ async function getSectionItems(section: HomeSection, jaUsados: Set<number>): Pro
   // seção. IDs já usados em outra seção desta mesma carga são
   // excluídos — nunca repete capa entre seções.
   return amostrarCinema(supabaseServer, {
-    quantidade: section.limite || 5,
+    // Home: sempre 8 capas por seção.
+    quantidade: 8,
     tipo: 'movie',
     categorias: section.categorias,
     excluirIds: jaUsados
@@ -135,24 +183,29 @@ export default async function HomePage() {
   // usou (jaUsadosNaHome) pra próxima seção nunca repetir a mesma capa.
   const jaUsadosNaHome = new Set<number>();
   async function resolverSecoesEmSequencia() {
-    const resultado: { section: HomeSection; items: Cinema[] }[] = [];
+    const resultado: { section: HomeSection; items: Cinema[]; total: number }[] = [];
     for (const s of secoesLinha) {
       const items = await getSectionItems(s, jaUsadosNaHome);
-      resultado.push({ section: s, items: infantil ? filtrarConteudoAdulto(items) : items });
+      const total = await contarFilmesDeCategorias(s.categorias);
+      resultado.push({ section: s, items: infantil ? filtrarConteudoAdulto(items) : items, total });
     }
     return resultado;
   }
 
-  const [heroesBase, sectionData, continuarAssistindo] = await Promise.all([
+  const [heroesBase, sectionData, continuarAssistindo, top10Bruto] = await Promise.all([
     getHeroes(secaoFeatured, infantil),
     resolverSecoesEmSequencia(),
-    getContinuarAssistindo()
+    getContinuarAssistindo(),
+    getTop10().catch(() => [])
   ]);
+  const top10 = infantil
+    ? top10Bruto.filter((t) => !contemTermoAdulto(t.categoria))
+    : top10Bruto;
 
   // Agente de indicações por IA: sempre a 4ª seção, restrita ao catálogo próprio.
   // Já filtra termos adultos por padrão (ver lib/recommendations.ts),
   // independente do modo infantil.
-  const recomendados = await getHomeRecommendations(null, 5);
+  const recomendados = await getHomeRecommendations(null, 8);
 
   const heroes = await enrichHeroes(heroesBase);
 
@@ -178,8 +231,20 @@ export default async function HomePage() {
         </section>
       )}
 
-      {beforeAI.map(({ section, items }) => (
-        <HomeSectionRow key={section.id} titulo={section.titulo} items={items} />
+      {top10.length > 0 && (
+        <section className="secao-tela-cheia py-4">
+          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3">
+            Top 10 do momento
+            <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">
+              nos grandes streamings
+            </span>
+          </h2>
+          <Top10Row items={top10} />
+        </section>
+      )}
+
+      {beforeAI.map(({ section, items, total }) => (
+        <HomeSectionRow key={section.id} titulo={section.titulo} items={items} total={total} />
       ))}
 
       {recomendados.length > 0 && (
@@ -211,8 +276,8 @@ export default async function HomePage() {
         </section>
       )}
 
-      {afterAI.map(({ section, items }) => (
-        <HomeSectionRow key={section.id} titulo={section.titulo} items={items} />
+      {afterAI.map(({ section, items, total }) => (
+        <HomeSectionRow key={section.id} titulo={section.titulo} items={items} total={total} />
       ))}
     </div>
   );

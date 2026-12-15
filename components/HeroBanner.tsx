@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { extrairIdYoutube } from '@/lib/videoHelpers';
+import { estaEmModoInfantilCliente } from '@/lib/kidsMode';
 import { useHeroPreview } from './HeroPreviewContext';
 import type { HeroData } from '@/lib/heroEnrichment';
 
@@ -137,7 +138,10 @@ export function HeroBanner({ heroes }: Props) {
       buscando.current = true;
       try {
         const excluir = vistos.current.slice(-300).join(',');
-        const res = await fetch(`/api/hero-aleatorio?excluir=${encodeURIComponent(excluir)}`);
+        const filtro =
+          (pathname.startsWith('/infantil') ? '&categoria=Infantil' : '') +
+          (estaEmModoInfantilCliente() ? '&infantil=1' : '');
+        const res = await fetch(`/api/hero-aleatorio?excluir=${encodeURIComponent(excluir)}${filtro}`);
         const data = await res.json();
         if (data.cicloEsgotado) {
           vistos.current = [];

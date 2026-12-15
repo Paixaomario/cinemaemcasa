@@ -1,4 +1,4 @@
-import { supabasePublic } from '@/lib/supabase/server';
+import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
 import type { Episodio } from '@/lib/types';
 import { notFound } from 'next/navigation';
@@ -19,6 +19,7 @@ export default async function AssistirEpisodioPage({
 }) {
   const episodio = await getEpisodio(params.episodioId);
   if (!episodio) notFound();
+  const { data: usuario } = await supabaseServer.auth.getUser();
 
   return (
     <Player
@@ -26,7 +27,11 @@ export default async function AssistirEpisodioPage({
       poster={episodio.banner || episodio.imagem_500}
       subtitles={episodio.subtitles}
       audioTracks={episodio.audio_tracks}
-      contentId={String(episodio.id_n)}
+      // Episódio = id NEGATIVO (filme = id positivo): os dois ids vêm de
+      // tabelas diferentes e podem coincidir, e assim "Continuar assistindo"
+      // sabe qual é qual sem mudar a estrutura do banco.
+      contentId={String(-episodio.id_n)}
+      userId={usuario.user?.id ?? null}
       nextEpisodeHref={
         searchParams.proximo ? `/series/${params.id}/assistir/${searchParams.proximo}` : null
       }

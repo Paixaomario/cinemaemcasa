@@ -1009,3 +1009,11 @@ atrás", me avise imediatamente que reaplico.
 
 ## 53. Busca de capas de reforço
 - `/api/poster` só é chamada para cartões perto da tela e no máximo 4 por vez (antes: centenas de chamadas simultâneas ao abrir a página).
+
+## 54. Navegação, Infantil, Top 10, Continuar assistindo, contadores
+- Cima/baixo no controle vai SEMPRE para a primeira capa da linha.
+- Infantil: banner hero só com conteúdo infantil (também no sorteio `/api/hero-aleatorio?categoria=Infantil`), Filmes e Séries separados, ordem A–Z.
+- Sem tetos: lista de gêneros de Séries e categorias de Filmes lidas em páginas (não cortam em 1000 linhas); a rolagem horizontal busca sem limite.
+- "Continuar assistindo": as páginas de assistir agora passam o usuário ao player (antes o progresso nunca era salvo). Filme = content_id positivo, episódio = negativo. Máx. 4 dias; registros mais antigos são apagados ao abrir a Home. Série aparece uma vez (último episódio).
+- Home: todas as seções com 8 capas. Nova seção "Top 10 do momento" (`lib/top10.ts`): ranking do TMDB (Netflix, Prime, Disney+, Max, Apple TV+, Globoplay, Paramount+ no Brasil + tendências) cruzado por `tmdb_id` com o seu banco; completa com os mais bem avaliados se faltar. Cache de 3h.
+- Contador ao lado do nome de cada categoria (`lib/contagens.ts`, cache 10 min). Variáveis: `TMDB_API_READ_TOKEN` (ou `NEXT_PUBLIC_TMDB_TOKEN`).

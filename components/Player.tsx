@@ -12,6 +12,7 @@ type VideoJsPlayer = {
   dispose: () => void;
   on: (evento: string, cb: (...args: unknown[]) => void) => void;
   currentTime: (segundos?: number) => number | undefined;
+  duration?: () => number | undefined;
 };
 
 interface Track {
@@ -168,6 +169,8 @@ export function PlayerVideoJS({
       });
 
       player.on('ended', () => {
+        // Terminou: marca como concluído (sai de "Continuar assistindo").
+        if (userId) saveProgress(player.currentTime() ?? 0, true);
         if (nextEpisodeHref) setCountdown(10);
       });
 
@@ -185,7 +188,9 @@ export function PlayerVideoJS({
         // cada 10 segundos de vídeo.
         if (typeof t === 'number' && Math.floor(t) % 10 === 0 && Math.floor(t) !== ultimoSegundoSalvo) {
           ultimoSegundoSalvo = Math.floor(t);
-          saveProgress(t);
+          const dur = player.duration?.();
+          // Passou de 95%: considera assistido.
+          saveProgress(t, typeof dur === 'number' && dur > 0 && t / dur > 0.95);
         }
       });
     })();
@@ -213,18 +218,23 @@ export function PlayerVideoJS({
     return () => clearTimeout(t);
   }, [countdown, nextEpisodeHref, router]);
 
-  const saveProgress = async (currentTime: number) => {
+  const saveProgress = async (currentTime: number, finalizado = false) => {
     if (!userId) return;
     const { supabaseBrowser } = await import('@/lib/supabase/client');
-    await supabaseBrowser.from('view_progress').upsert(
-      {
-        user_id: userId,
-        content_id: contentId,
-        last_position: Math.floor(currentTime),
-        is_finished: false
-      },
-      { onConflict: 'user_id,content_id' }
-    );
+    const base = {
+      user_id: userId,
+      content_id: contentId,
+      last_position: Math.floor(currentTime),
+      is_finished: finalizado
+    };
+    // updated_at explícito: o upsert não atualiza esse campo sozinho, e
+    // é ele que controla os 4 dias de "Continuar assistindo".
+    const { error } = await supabaseBrowser
+      .from('view_progress')
+      .upsert({ ...base, updated_at: new Date().toISOString() }, { onConflict: 'user_id,content_id' });
+    if (error) {
+      await supabaseBrowser.from('view_progress').upsert(base, { onConflict: 'user_id,content_id' });
+    }
   };
 
   return (

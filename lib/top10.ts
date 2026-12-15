@@ -1,0 +1,178 @@
+import { unstable_cache } from 'next/cache';
+import { tmdbFetch } from './tmdb';
+import { supabasePublic } from './supabase/server';
+import { contemTermoAdulto } from './kidsMode';
+import { limparTituloExibicao, tamanhoTMDB } from './exibicao';
+
+export interface ItemTop10 {
+  posicao: number;
+  id: number;
+  href: string;
+  titulo: string;
+  poster: string | null;
+  fundo: string | null;
+  ano: number | null;
+  rating: number | null;
+  trailer: string | null;
+  duracao: string | null;
+  descricao: string | null;
+  tmdbId: number | null;
+  tipo: 'movie' | 'series';
+  categoria: string | null;
+}
+
+// Serviços de streaming (IDs de "onde assistir" do TMDB, região Brasil).
+const PROVEDORES_BR = [
+  8, //   Netflix
+  119, // Amazon Prime Video
+  337, // Disney+
+  1899, // Max (HBO Max)
+  350, // Apple TV+
+  307, // Globoplay
+  531 //  Paramount+
+];
+
+type Lista = { id: number }[];
+
+async function listaPopular(tipo: 'movie' | 'tv', provedor: number, pagina: number): Promise<Lista> {
+  const dados = await tmdbFetch(
+    `/discover/${tipo}?language=pt-BR&watch_region=BR&with_watch_providers=${provedor}` +
+      `&with_watch_monetization_types=flatrate&sort_by=popularity.desc&page=${pagina}`
+  );
+  return dados?.results || [];
+}
+
+async function listaTendencia(tipo: 'movie' | 'tv', pagina: number): Promise<Lista> {
+  const dados = await tmdbFetch(`/trending/${tipo}/day?language=pt-BR&page=${pagina}`);
+  return dados?.results || [];
+}
+
+/**
+ * Pontua cada título pelo quanto ele aparece no topo dos grandes
+ * streamings (7 serviços, Brasil) e nas tendências do dia. Quanto mais
+ * alto e em mais serviços, maior a pontuação.
+ */
+async function pontuarTMDB(): Promise<{ filmes: Map<number, number>; series: Map<number, number> }> {
+  const filmes = new Map<number, number>();
+  const series = new Map<number, number>();
+  const somar = (mapa: Map<number, number>, lista: Lista, peso: number) =>
+    lista.forEach((item, i) => mapa.set(item.id, (mapa.get(item.id) || 0) + (40 - i) * peso));
+
+  const tarefas: Promise<void>[] = [];
+  for (const p of PROVEDORES_BR) {
+    for (const pagina of [1, 2]) {
+      tarefas.push(listaPopular('movie', p, pagina).then((l) => somar(filmes, l, 1)));
+      tarefas.push(listaPopular('tv', p, pagina).then((l) => somar(series, l, 1)));
+    }
+  }
+  for (const pagina of [1, 2, 3]) {
+    tarefas.push(listaTendencia('movie', pagina).then((l) => somar(filmes, l, 1.5)));
+    tarefas.push(listaTendencia('tv', pagina).then((l) => somar(series, l, 1.5)));
+  }
+  await Promise.all(tarefas);
+  return { filmes, series };
+}
+
+interface Candidato extends Omit<ItemTop10, 'posicao'> {
+  pontos: number;
+}
+
+async function montarTop10(): Promise<ItemTop10[]> {
+  const { filmes, series } = await pontuarTMDB();
+  const candidatos: Candidato[] = [];
+
+  const idsFilmes = Array.from(filmes.keys());
+  const idsSeries = Array.from(series.keys());
+
+  // Quais desses títulos existem no SEU banco (casamento por tmdb_id).
+  const [resFilmes, resSeries] = await Promise.all([
+    idsFilmes.length
+      ? supabasePublic.from('cinema').select('*').eq('type', 'movie').in('tmdb_id', idsFilmes)
+      : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+    idsSeries.length
+      ? supabasePublic.from('series').select('*').in('tmdb_id', idsSeries)
+      : Promise.resolve({ data: [] as Record<string, unknown>[] })
+  ]);
+
+  for (const f of (resFilmes.data || []) as Record<string, any>[]) {
+    if (contemTermoAdulto(f.category) || contemTermoAdulto(f.genre)) continue;
+    candidatos.push({
+      id: f.id,
+      href: `/filmes/${f.id}`,
+      titulo: limparTituloExibicao(f.titulo || ''),
+      poster: tamanhoTMDB(f.poster || f.banner, 'w500'),
+      fundo: tamanhoTMDB(f.backdrop || f.banner, 'w1280'),
+      ano: f.year ?? null,
+      rating: f.rating ?? null,
+      trailer: f.trailer ?? null,
+      duracao: f.duration ?? null,
+      descricao: f.description ?? null,
+      tmdbId: f.tmdb_id ?? null,
+      tipo: 'movie',
+      categoria: f.category || f.genre || null,
+      pontos: filmes.get(f.tmdb_id) || 0
+    });
+  }
+  for (const s of (resSeries.data || []) as Record<string, any>[]) {
+    if (contemTermoAdulto(s.genero)) continue;
+    candidatos.push({
+      id: s.id_n,
+      href: `/series/${s.id_n}`,
+      titulo: limparTituloExibicao(s.titulo || ''),
+      poster: tamanhoTMDB(s.poster || s.capa, 'w500'),
+      fundo: tamanhoTMDB(s.banner, 'w1280'),
+      ano: s.ano ?? null,
+      rating: s.rating ?? null,
+      trailer: s.trailer ?? null,
+      duracao: s.tmdb_runtime ?? null,
+      descricao: s.descricao ?? null,
+      tmdbId: s.tmdb_id ?? null,
+      tipo: 'series',
+      categoria: s.genero ?? null,
+      pontos: series.get(s.tmdb_id) || 0
+    });
+  }
+
+  candidatos.sort((a, b) => b.pontos - a.pontos);
+  let escolhidos = candidatos.slice(0, 10);
+
+  // Se o seu banco tem menos de 10 dos títulos em alta, completa com os
+  // filmes mais bem avaliados do catálogo, para a seção ficar sempre com 10.
+  if (escolhidos.length < 10) {
+    const jaTem = new Set(escolhidos.filter((c) => c.tipo === 'movie').map((c) => c.id));
+    const { data } = await supabasePublic
+      .from('cinema')
+      .select('*')
+      .eq('type', 'movie')
+      .not('rating', 'is', null)
+      .order('rating', { ascending: false })
+      .limit(60);
+    for (const f of (data || []) as Record<string, any>[]) {
+      if (escolhidos.length >= 10) break;
+      if (jaTem.has(f.id) || contemTermoAdulto(f.category) || contemTermoAdulto(f.genre)) continue;
+      escolhidos.push({
+        id: f.id,
+        href: `/filmes/${f.id}`,
+        titulo: limparTituloExibicao(f.titulo || ''),
+        poster: tamanhoTMDB(f.poster || f.banner, 'w500'),
+        fundo: tamanhoTMDB(f.backdrop || f.banner, 'w1280'),
+        ano: f.year ?? null,
+        rating: f.rating ?? null,
+        trailer: f.trailer ?? null,
+        duracao: f.duration ?? null,
+        descricao: f.description ?? null,
+        tmdbId: f.tmdb_id ?? null,
+        tipo: 'movie',
+        categoria: f.category || f.genre || null,
+        pontos: 0
+      });
+    }
+  }
+
+  escolhidos = escolhidos.slice(0, 10);
+  return escolhidos.map(({ pontos: _pontos, ...resto }, i) => ({ ...resto, posicao: i + 1 }));
+}
+
+// Top 10 em cache por 3 horas: o ranking dos streamings muda devagar e
+// isso evita dezenas de chamadas ao TMDB a cada visita.
+export const getTop10 = unstable_cache(montarTop10, ['top10-home'], { revalidate: 10800 });

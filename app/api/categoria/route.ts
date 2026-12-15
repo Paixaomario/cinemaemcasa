@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
   const tipo = searchParams.get('tipo');
   const categoria = searchParams.get('categoria');
   const offset = Number(searchParams.get('offset') || 0);
+  const ordem = searchParams.get('ordem') === 'titulo' ? 'titulo' : 'nota';
 
   if (!categoria || (tipo !== 'filme' && tipo !== 'serie')) {
     return NextResponse.json({ error: 'parâmetros inválidos' }, { status: 400 });
@@ -20,8 +21,8 @@ export async function GET(req: NextRequest) {
 
   const resultado =
     tipo === 'filme'
-      ? await buscarFilmesPorCategoria(categoria, offset)
-      : await buscarSeriesPorGenero(categoria, offset);
+      ? await buscarFilmesPorCategoria(categoria, offset, undefined, ordem)
+      : await buscarSeriesPorGenero(categoria, offset, undefined, ordem);
 
   return NextResponse.json(resultado);
 }

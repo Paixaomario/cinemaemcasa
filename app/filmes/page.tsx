@@ -6,6 +6,7 @@ import { enrichHeroes } from '@/lib/heroEnrichment';
 import { buscarFilmesPorCategoria } from '@/lib/catalogoPorCategoria';
 import { construirListaCategorias } from '@/lib/categorias';
 import { amostrarCinema } from '@/lib/amostraAleatoria';
+import { contarFilmesDaCategoria } from '@/lib/contagens';
 
 // ISR: a página fica em cache por 5 minutos em vez de bater no banco a
 // cada visita — essencial com um catálogo grande. (O banner hero busca
@@ -59,10 +60,13 @@ export default async function FilmesPage() {
   const [heroesBase, secoes] = await Promise.all([
     amostrarCinema(supabasePublic, { quantidade: 12, tipo: 'movie' }),
     Promise.all(
-      categorias.map(async (categoria) => ({
-        categoria,
-        ...(await buscarFilmesPorCategoria(categoria, 0))
-      }))
+      categorias.map(async (categoria) => {
+        const [lote, total] = await Promise.all([
+          buscarFilmesPorCategoria(categoria, 0),
+          contarFilmesDaCategoria(categoria)
+        ]);
+        return { categoria, total, ...lote };
+      })
     )
   ]);
 
@@ -76,13 +80,14 @@ export default async function FilmesPage() {
           <HeroBanner heroes={heroes} />
         </div>
       )}
-      {secoesComItens.map(({ categoria, items, fim }) => (
+      {secoesComItens.map(({ categoria, items, fim, total }) => (
         <CategoryCarousel
           key={categoria}
           titulo={categoria}
           itensIniciais={items}
           fimInicial={fim}
           categoria={categoria}
+          total={total}
           tipo="filme"
           basePath="filmes"
         />

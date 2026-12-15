@@ -15,6 +15,8 @@ interface Opcoes {
   tipo?: 'movie' | 'series';
   categorias?: string[] | null;
   excluirIds?: Set<number>;
+  /** Remove conteúdo adulto (category contendo "adulto"). */
+  semAdulto?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Opcoes {
  */
 export async function amostrarCinema(// eslint-disable-next-line @typescript-eslint/no-explicit-any
   cliente: SupabaseClient<any, any, any>, opcoes: Opcoes): Promise<Cinema[]> {
-  const { quantidade, tipo, categorias, excluirIds } = opcoes;
+  const { quantidade, tipo, categorias, excluirIds, semAdulto } = opcoes;
   const janela = Math.max(quantidade * 4, 24);
 
   const montar = (cabecalho: boolean) => {
@@ -34,7 +36,12 @@ export async function amostrarCinema(// eslint-disable-next-line @typescript-esl
       ? cliente.from('cinema').select('id', { count: 'exact', head: true })
       : cliente.from('cinema').select('*');
     if (tipo) q = q.eq('type', tipo);
-    if (categorias && categorias.length > 0) q = q.in('category', categorias);
+    // O campo `category` pode ter várias categorias juntas ("Ação, Marvel"),
+    // por isso busca por "contém" (ilike), não por igualdade exata.
+    if (categorias && categorias.length > 0) {
+      q = q.or(categorias.map((c) => `category.ilike.%${c.replace(/[,()]/g, ' ')}%`).join(','));
+    }
+    if (semAdulto) q = q.or('category.is.null,category.not.ilike.%adulto%');
     return q;
   };
 

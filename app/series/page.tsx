@@ -1,16 +1,40 @@
+import { unstable_cache } from 'next/cache';
 import { supabasePublic } from '@/lib/supabase/server';
 import { CategoryCarousel } from '@/components/CategoryCarousel';
 import { HeroBanner } from '@/components/HeroBanner';
 import { enrichHeroes } from '@/lib/heroEnrichment';
 import { buscarSeriesPorGenero } from '@/lib/catalogoPorCategoria';
-import type { Cinema } from '@/lib/types';
+import { contarSeriesDoGenero } from '@/lib/contagens';
 
-async function getGeneros(): Promise<string[]> {
-  const { data } = await supabasePublic.from('series').select('genero').not('genero', 'is', null);
-  const unicos = Array.from(new Set((data || []).map((d) => d.genero as string)));
+// Lê TODOS os gêneros distintos, em páginas de 1000 (o Supabase corta
+// em 1000 linhas por consulta — sem isso, com milhares de séries,
+// gêneros novos nunca apareceriam). Cache de 10 min.
+async function lerGeneros(): Promise<string[]> {
+  const TAMANHO = 1000;
+  const { count } = await supabasePublic
+    .from('series')
+    .select('id_n', { count: 'exact', head: true })
+    .not('genero', 'is', null);
+  const paginas = Math.ceil((count ?? 0) / TAMANHO);
+  const unicos = new Set<string>();
+  for (let ini = 0; ini < paginas; ini += 10) {
+    const lote = await Promise.all(
+      Array.from({ length: Math.min(10, paginas - ini) }, (_, k) =>
+        supabasePublic
+          .from('series')
+          .select('genero')
+          .not('genero', 'is', null)
+          .order('id_n', { ascending: true })
+          .range((ini + k) * TAMANHO, (ini + k) * TAMANHO + TAMANHO - 1)
+      )
+    );
+    lote.forEach(({ data }) => (data || []).forEach((d) => unicos.add(d.genero as string)));
+  }
   // Agente de Séries: categorias em ordem alfabética (pt-BR).
-  return unicos.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return Array.from(unicos).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
+
+const getGeneros = unstable_cache(lerGeneros, ['generos-series'], { revalidate: 600 });
 
 // ISR: cache de 5 minutos — evita bater no banco a cada visita.
 export const revalidate = 300;
@@ -22,7 +46,10 @@ export const revalidate = 300;
 export default async function SeriesPage() {
   const generos = await getGeneros();
   const grupos = await Promise.all(
-    generos.map(async (genero) => ({ genero, ...(await buscarSeriesPorGenero(genero, 0)) }))
+    generos.map(async (genero) => {
+      const [lote, total] = await Promise.all([buscarSeriesPorGenero(genero, 0), contarSeriesDoGenero(genero)]);
+      return { genero, total, ...lote };
+    })
   );
   const gruposComItens = grupos.filter((g) => g.items.length > 0);
 
@@ -47,13 +74,14 @@ export default async function SeriesPage() {
         </div>
       )}
       <div className="pt-4">
-        {gruposComItens.map(({ genero, items, fim }) => (
+        {gruposComItens.map(({ genero, items, fim, total }) => (
           <CategoryCarousel
             key={genero}
             titulo={genero}
             itensIniciais={items}
             fimInicial={fim}
             categoria={genero}
+            total={total}
             tipo="serie"
             basePath="series"
           />

@@ -1,4 +1,4 @@
-import { supabasePublic } from '@/lib/supabase/server';
+import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
 import type { Cinema } from '@/lib/types';
 import { notFound } from 'next/navigation';
@@ -15,6 +15,10 @@ export default async function AssistirFilmePage({ params }: { params: { id: stri
   const filme = await getFilme(params.id);
   if (!filme) notFound();
 
+  // Sem o usuário o player não salvava o progresso — era por isso que
+  // "Continuar assistindo" nunca aparecia.
+  const { data: usuario } = await supabaseServer.auth.getUser();
+
   return (
     <Player
       src={filme.url}
@@ -22,6 +26,7 @@ export default async function AssistirFilmePage({ params }: { params: { id: stri
       subtitles={filme.subtitles}
       audioTracks={filme.audio_tracks}
       contentId={String(filme.id)}
+      userId={usuario.user?.id ?? null}
       nextEpisodeHref={null}
       exitHref="/filmes"
     />

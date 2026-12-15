@@ -19,19 +19,24 @@ const TAMANHO_PAGINA = 24;
  * itens que realmente aparecerem sem imagem (ver TitleCard.tsx +
  * /api/poster), sem nunca travar o carregamento da página.
  */
+export type OrdemCatalogo = 'nota' | 'titulo';
+
 export async function buscarFilmesPorCategoria(
   categoria: string,
   offset: number,
-  limit: number = TAMANHO_PAGINA
+  limit: number = TAMANHO_PAGINA,
+  ordem: OrdemCatalogo = 'nota'
 ): Promise<{ items: Cinema[]; fim: boolean }> {
-  const { data } = await supabasePublic
+  let q = supabasePublic
     .from('cinema')
     .select('*')
     .eq('type', 'movie')
-    .ilike('category', `%${categoria}%`)
-    .order('rating', { ascending: false })
-    .order('id', { ascending: true })
-    .range(offset, offset + limit - 1);
+    .ilike('category', `%${categoria}%`);
+  q =
+    ordem === 'titulo'
+      ? q.order('titulo', { ascending: true }).order('id', { ascending: true })
+      : q.order('rating', { ascending: false }).order('id', { ascending: true });
+  const { data } = await q.range(offset, offset + limit - 1);
 
   const items = data || [];
   return { items: ajustarExibicao(removerPosterDeColecaoDuplicado(items)), fim: items.length < limit };
@@ -89,15 +94,15 @@ function removerPosterDeColecaoDuplicado(items: Cinema[]): Cinema[] {
 export async function buscarSeriesPorGenero(
   genero: string,
   offset: number,
-  limit: number = TAMANHO_PAGINA
+  limit: number = TAMANHO_PAGINA,
+  ordem: OrdemCatalogo = 'nota'
 ): Promise<{ items: Cinema[]; fim: boolean }> {
-  const { data } = await supabasePublic
-    .from('series')
-    .select('*')
-    .eq('genero', genero)
-    .order('rating', { ascending: false })
-    .order('id_n', { ascending: true })
-    .range(offset, offset + limit - 1);
+  let q = supabasePublic.from('series').select('*').eq('genero', genero);
+  q =
+    ordem === 'titulo'
+      ? q.order('titulo', { ascending: true }).order('id_n', { ascending: true })
+      : q.order('rating', { ascending: false }).order('id_n', { ascending: true });
+  const { data } = await q.range(offset, offset + limit - 1);
 
   const items: Cinema[] = (data || []).map((s) => ({
     id: s.id_n,

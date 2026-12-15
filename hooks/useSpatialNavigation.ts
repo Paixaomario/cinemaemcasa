@@ -5,7 +5,6 @@ import { useEffect, useRef } from 'react';
 type Direcao = 'up' | 'down' | 'left' | 'right';
 
 const INTERVALO_MINIMO_MS = 70;
-const GAP_PX = 4;
 
 function focavelDentro(el: Element | null | undefined): HTMLElement | null {
   if (!el) return null;
@@ -162,13 +161,10 @@ export function useSpatialNavigation() {
         return;
       }
 
-      const passo = card.offsetWidth + GAP_PX;
-      const colunaVisual = Math.max(0, Math.round((card.offsetLeft - linha.scrollLeft) / passo));
-      const cartoes = linhaAlvo.querySelectorAll('[data-carousel-card]').length;
-      let indice = Math.round(linhaAlvo.scrollLeft / passo) + colunaVisual;
-      indice = Math.min(Math.max(indice, 0), Math.max(cartoes - 1, 0));
-
-      const alvo = focavelDentro(linhaAlvo.children[indice]) || focavelDentro(linhaAlvo.firstElementChild);
+      // Sempre vai para a PRIMEIRA capa da linha de cima/baixo (e a
+      // linha volta ao início) — navegação previsível, como nos
+      // grandes streamings.
+      const alvo = focavelDentro(linhaAlvo.firstElementChild);
       if (alvo) {
         e.preventDefault();
         ultimoProcessadoRef.current = agora;

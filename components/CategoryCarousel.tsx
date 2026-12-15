@@ -12,6 +12,10 @@ interface Props {
   categoria: string;
   tipo: 'filme' | 'serie';
   basePath: 'filmes' | 'series';
+  /** Ordem das capas: nota (padrão) ou título (A–Z, usado no Infantil). */
+  ordem?: 'nota' | 'titulo';
+  /** Quantidade total de títulos na categoria (mostrada ao lado do nome). */
+  total?: number | null;
 }
 
 // Agente de Filmes/Séries: rolagem horizontal SEM LIMITE. A página
@@ -22,7 +26,16 @@ interface Props {
 // categoria. Só quando o banco realmente não tem mais nada pra aquela
 // categoria a rolagem reinicia do primeiro item de novo (nunca antes
 // de mostrar tudo que existe).
-export function CategoryCarousel({ titulo, itensIniciais, fimInicial, categoria, tipo, basePath }: Props) {
+export function CategoryCarousel({
+  titulo,
+  itensIniciais,
+  fimInicial,
+  categoria,
+  tipo,
+  basePath,
+  ordem = 'nota',
+  total
+}: Props) {
   // Modo infantil (Agente de Perfil): se o perfil ativo é infantil, a
   // categoria "Adulto" nem chega a renderizar, e qualquer item
   // marcado como adulto some das demais categorias — checado uma vez
@@ -55,7 +68,7 @@ export function CategoryCarousel({ titulo, itensIniciais, fimInicial, categoria,
 
     const proximoOffset = fimAlcancado ? 0 : offset;
     const res = await fetch(
-      `/api/categoria?tipo=${tipo}&categoria=${encodeURIComponent(categoria)}&offset=${proximoOffset}`
+      `/api/categoria?tipo=${tipo}&categoria=${encodeURIComponent(categoria)}&offset=${proximoOffset}&ordem=${ordem}`
     );
     const data = await res.json();
 
@@ -126,6 +139,11 @@ export function CategoryCarousel({ titulo, itensIniciais, fimInicial, categoria,
     <section className="secao-tela-cheia py-4">
       <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3">
         {titulo}
+        {typeof total === 'number' && total > 0 && (
+          <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">
+            {total.toLocaleString('pt-BR')}
+          </span>
+        )}
       </h2>
       <div
         ref={scrollRef}

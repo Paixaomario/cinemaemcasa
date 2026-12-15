@@ -7,7 +7,7 @@ const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/original';
 
 export async function tmdbFetch(path: string) {
-  const token = process.env.TMDB_API_READ_TOKEN;
+  const token = process.env.TMDB_API_READ_TOKEN || process.env.NEXT_PUBLIC_TMDB_TOKEN;
   if (!token) return null;
 
   const res = await fetch(`${TMDB_BASE}${path}`, {
