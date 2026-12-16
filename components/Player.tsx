@@ -61,9 +61,11 @@ export function PlayerVideoJS({
   const [subtitleTrack, setSubtitleTrack] = useState('off');
   const [menuAberto, setMenuAberto] = useState(false);
   const [controlesVisiveis, setControlesVisiveis] = useState(true);
-  const [erro, setErro] = useState<null | 'sem-arquivo' | 'falha' | 'lento'>(src ? null : 'sem-arquivo');
+  const [erro, setErro] = useState<null | 'sem-arquivo' | 'falha' | 'lento' | 'codec'>(src ? null : 'sem-arquivo');
   const [carregando, setCarregando] = useState(!!src);
   const [tentativa, setTentativa] = useState(0);
+  const [tempoAtual, setTempoAtual] = useState(0);
+  const ehEpisodio = Number(contentId) < 0;
   const timerInatividade = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const registrarAtividade = () => {
@@ -208,10 +210,19 @@ export function PlayerVideoJS({
         setErro((e) => (e === 'lento' ? null : e));
       };
       player.on('playing', iniciou);
+      // Só áudio, sem imagem: vídeo em H.265/HEVC (ou outro codec que o
+      // navegador não decodifica) toca o som mas não tem largura de vídeo.
+      player.on('playing', () => {
+        setTimeout(() => {
+          const v = videoElRef.current;
+          if (ativo && v && !v.paused && v.readyState >= 2 && v.videoWidth === 0) setErro('codec');
+        }, 3000);
+      });
       player.on('loadeddata', iniciou);
       player.on('waiting', () => setCarregando(true));
 
       player.on('timeupdate', () => {
+        setTempoAtual(Math.floor(player.currentTime() ?? 0));
         if (!userId) return;
         const t = player.currentTime();
         // CORREÇÃO DE PERFORMANCE: 'timeupdate' dispara várias vezes
@@ -293,7 +304,9 @@ export function PlayerVideoJS({
         <div className="absolute inset-0 bg-black flex flex-col items-center justify-center gap-4 z-50 px-6 text-center">
           <i className="ti ti-alert-triangle text-4xl text-gold" aria-hidden="true" />
           <p className="text-sm text-white max-w-[360px]">
-            {erro === 'sem-arquivo'
+            {erro === 'codec'
+              ? 'Este arquivo tem áudio, mas a imagem está em um formato (como H.265/HEVC) que este navegador não reproduz. O arquivo precisa ser convertido para H.264.'
+              : erro === 'sem-arquivo'
               ? 'Este título ainda não tem arquivo de vídeo cadastrado.'
               : erro === 'lento'
                 ? 'O vídeo está demorando para começar. Pode ser conexão lenta ou o arquivo estar indisponível.'
@@ -316,6 +329,17 @@ export function PlayerVideoJS({
             </button>
           </div>
         </div>
+      )}
+
+      {/* Pular abertura: o banco não guarda o minuto exato da abertura, então
+          avança 90s nos primeiros 3 minutos do episódio (ajuste em PULO_ABERTURA_S). */}
+      {ehEpisodio && !erro && tempoAtual >= 5 && tempoAtual < 180 && (
+        <button
+          onClick={() => pular(PULO_ABERTURA_S)}
+          className="focusable absolute right-5 bottom-[6.5em] z-30 bg-black/70 border border-white/60 text-white text-[14px] font-medium rounded-card px-5 py-2.5"
+        >
+          Pular abertura
+        </button>
       )}
 
       {/* Botão Voltar — volta para a listagem (Filmes ou Séries) */}
@@ -461,6 +485,8 @@ function normalizarUrlVideo(src: string): string {
   if (m) url = `https://archive.org/download/${m[1]}/${m[2]}`;
   return url;
 }
+
+const PULO_ABERTURA_S = 90;
 
 function guessType(src: string): string {
   if (src.endsWith('.m3u8')) return 'application/x-mpegURL';

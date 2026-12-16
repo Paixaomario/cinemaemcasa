@@ -11,7 +11,7 @@ interface Props {
 
 // Agente de Minha Lista: o botão existia só visualmente, sem nenhuma
 // ação — agora salva/remove de verdade na tabela `favorites`
-// (usando `legacy_id` + `content_type`, os campos que a leitura de
+// (usando `content_id` + `content_type`, os campos que a leitura de
 // /minha-lista já espera).
 export function BotaoMinhaLista({ contentId, contentType }: Props) {
   const [userId, setUserId] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function BotaoMinhaLista({ contentId, contentType }: Props) {
         .from('favorites')
         .select('id')
         .eq('user_id', uid)
-        .eq('legacy_id', contentId)
+        .eq('content_id', contentId)
         .eq('content_type', contentType)
         .maybeSingle();
       setSalvo(!!existente);
@@ -55,14 +55,14 @@ export function BotaoMinhaLista({ contentId, contentType }: Props) {
         .from('favorites')
         .delete()
         .eq('user_id', userId)
-        .eq('legacy_id', contentId)
+        .eq('content_id', contentId)
         .eq('content_type', contentType);
       if (error) setErro(true);
       else setSalvo(false);
     } else {
       const { error } = await supabaseBrowser.from('favorites').insert({
         user_id: userId,
-        legacy_id: contentId,
+        content_id: contentId,
         content_type: contentType
       });
       if (error) setErro(true);

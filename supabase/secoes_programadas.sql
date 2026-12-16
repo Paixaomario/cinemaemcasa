@@ -25,3 +25,11 @@ where not exists (select 1 from public.secoes_programadas where chave = 'natal')
 -- não tem data de cadastro. Isto adiciona uma coluna (só rode se autorizar
 -- mexer na estrutura); séries antigas ficam com a data de hoje.
 -- alter table public.series add column if not exists created_at timestamptz not null default now();
+
+-- Administradores (profiles.is_admin = true) podem criar/editar/apagar
+-- pela tela /admin/programacao.
+drop policy if exists "admin gerencia secoes_programadas" on public.secoes_programadas;
+create policy "admin gerencia secoes_programadas" on public.secoes_programadas
+  for all
+  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin = true))
+  with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_admin = true));

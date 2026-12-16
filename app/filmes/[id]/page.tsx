@@ -8,6 +8,7 @@ import { BackButton } from '@/components/BackButton';
 import { GuardaModoInfantil } from '@/components/GuardaModoInfantil';
 import { LinkAssistir } from '@/components/LinkAssistir';
 import { AssistirJuntoButton } from '@/components/AssistirJuntoButton';
+import { BotaoAvaliar } from '@/components/BotaoAvaliar';
 import { BotaoMinhaLista } from '@/components/BotaoMinhaLista';
 import { ElencoRow } from '@/components/ElencoRow';
 import type { Cinema } from '@/lib/types';
@@ -122,6 +123,7 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
               Assistir
             </LinkAssistir>
             <BotaoMinhaLista contentId={filme.id} contentType="movie" />
+            <BotaoAvaliar contentId={filme.id} contentType="movie" />
             <AssistirJuntoButton contentId={String(filme.id)} contentType="movie" titulo={titulo} />
           </div>
         </div>

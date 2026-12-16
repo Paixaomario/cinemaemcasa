@@ -7,6 +7,8 @@ import { PlatformProvider } from '@/components/PlatformProvider';
 import { HeroPreviewProvider } from '@/components/HeroPreviewContext';
 import { SplashScreen } from '@/components/SplashScreen';
 import { InstalarApp } from '@/components/InstalarApp';
+import { GuardaPerfil } from '@/components/GuardaPerfil';
+import { NovidadesSino } from '@/components/NovidadesSino';
 
 // Agente de layout: fontes oficiais do sistema. Inter para textos
 // corridos (legível em qualquer tamanho de tela) e Poppins (mais
@@ -69,6 +71,8 @@ export default function RootLayout({
             <main className="md:pl-[92px] pb-24 md:pb-0">{children}</main>
             <BottomNav />
             <InstalarApp />
+            <GuardaPerfil />
+            <NovidadesSino />
           </PlatformProvider>
         </HeroPreviewProvider>
       </body>

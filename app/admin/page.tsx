@@ -55,6 +55,10 @@ export default function AdminPage() {
   return (
     <div className="px-6 pt-10 pb-10">
       <h1 className="text-xl font-medium mb-2">Usuários autorizados</h1>
+      <Link href="/admin/programacao" className="text-[12px] text-white underline mb-2 inline-block">
+        Programar seções (data e hora)
+      </Link>
+      <br />
       <Link href="/admin/secoes" className="text-[12px] text-white underline mb-6 inline-block">
         Gerenciar seções da Home →
       </Link>

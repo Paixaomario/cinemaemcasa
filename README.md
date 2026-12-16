@@ -1075,3 +1075,11 @@ Com base no diagnóstico do seu Supabase: o progresso agora usa a tabela existen
 - **Títulos padronizados** ("Iniciais Maiúsculas", artigos em minúsculo) em todas as seções/categorias.
 - **Esqueci a senha:** link por e-mail + página `/redefinir-senha`. No Supabase: Authentication > URL Configuration > Redirect URLs, adicione `https://SEU-SITE/redefinir-senha`.
 - **Vídeos do Archive.org:** links `iaNNNN.us.archive.org/...` viram `archive.org/download/...` (endereço estável).
+
+## 62. Perfis, Top 10 diversificado, vídeos e sugestões
+- **Quem está assistindo?** (`/perfil`): até 5 perfis por conta, avatar, perfil infantil, PIN de 4 números (guardado só como hash; é barreira doméstica, não segurança forte). Tabela NOVA: rode `supabase/perfis_assistindo.sql`. Pergunta de novo a cada 12h. Minha Lista continua por conta.
+- **Top 10 diversificado:** no máximo 1 título por franquia (ex.: 1 filme de Harry Potter) e nenhum título repetido entre as listas Top 10 da Home.
+- **Minha Lista corrigida:** usava a coluna `legacy_id`, que não existe em `favorites`; agora usa `content_id`.
+- **Vídeo só com áudio:** o player detecta (codec H.265/HEVC) e avisa. `scripts/verificar-videos.mjs` gera o relatório de links/codecs; `scripts/converter-videos.sh` converte para H.264.
+- **Sugestões implementadas:** relatório de vídeos com problema, sino de Novidades (7 dias), Pular abertura (90s nos 3 primeiros minutos de episódios), Gostei/Não gostei (grava em `ratings`), PIN por perfil, painel `/admin/programacao` (datas das seções).
+- **Supabase > Authentication > URL Configuration:** Site URL = `https://cinemaemcasa.vercel.app`; Redirect URLs: `https://cinemaemcasa.vercel.app/**` e `http://localhost:3000/**`.

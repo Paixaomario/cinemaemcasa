@@ -6,6 +6,7 @@ import { getMetadadosDoTMDB } from '@/lib/tmdb';
 import { limparTituloExibicao, qualidadeMaximaTMDB } from '@/lib/exibicao';
 import { GuardaModoInfantil } from '@/components/GuardaModoInfantil';
 import { AssistirJuntoButton } from '@/components/AssistirJuntoButton';
+import { BotaoAvaliar } from '@/components/BotaoAvaliar';
 import { BotaoMinhaLista } from '@/components/BotaoMinhaLista';
 import { ElencoRow } from '@/components/ElencoRow';
 import { LinkAssistir } from '@/components/LinkAssistir';
@@ -124,6 +125,7 @@ export default async function SerieDetalhesPage({
 
           <div className="flex gap-3 flex-wrap mt-2">
             <BotaoMinhaLista contentId={serie.id_n} contentType="series" />
+            <BotaoAvaliar contentId={serie.id_n} contentType="series" />
             {episodios[0] && (
               <AssistirJuntoButton contentId={String(episodios[0].id_n)} contentType="series" titulo={titulo} />
             )}

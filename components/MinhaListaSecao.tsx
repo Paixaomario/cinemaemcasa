@@ -38,7 +38,7 @@ export function MinhaListaSecao({ titulo, itensIniciais }: Props) {
       .from('favorites')
       .delete()
       .eq('user_id', userData.user.id)
-      .eq('legacy_id', item.id)
+      .eq('content_id', item.id)
       .eq('content_type', item.contentType);
 
     if (!error) setItens((prev) => prev.filter((i) => i.id !== item.id));

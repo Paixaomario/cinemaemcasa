@@ -25,12 +25,12 @@ export default async function MinhaListaPage() {
 
   const filmesIds = (favoritos || [])
     .filter((f) => f.content_type === 'movie' || !f.content_type)
-    .map((f) => f.legacy_id)
+    .map((f) => f.content_id)
     .filter((id): id is number => typeof id === 'number');
 
   const seriesIds = (favoritos || [])
     .filter((f) => f.content_type === 'series')
-    .map((f) => f.legacy_id)
+    .map((f) => f.content_id)
     .filter((id): id is number => typeof id === 'number');
 
   const [filmes, series] = await Promise.all([

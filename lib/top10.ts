@@ -85,6 +85,37 @@ function maisPontuados(m: Map<number, number>): number[] {
     .map(([id]) => id);
 }
 
+const PALAVRAS_VAZIAS = new Set(['o', 'a', 'os', 'as', 'um', 'uma', 'e', 'de', 'da', 'do', 'the', 'of', 'and']);
+
+/**
+ * Chave de "franquia": Harry Potter e a Pedra Filosofal / Harry Potter e
+ * a Câmara Secreta → "harry potter". Serve para a lista não ter 5
+ * filmes da mesma saga.
+ */
+export function chaveFranquia(titulo: string): string {
+  const base = titulo
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\(.*?\)/g, ' ')
+    .split(/[:\u2013\u2014]| - /)[0]
+    .replace(/\b(\d+|i{1,3}|iv|v|vi{0,3}|ix|x)\b/g, ' ')
+    .replace(/[^a-z0-9\s-]/g, ' ');
+  const palavras = base.split(/\s+/).filter((p) => p && !PALAVRAS_VAZIAS.has(p));
+  return palavras.slice(0, 2).join(' ') || titulo.toLowerCase();
+}
+
+/** Mantém só o título mais bem pontuado de cada franquia (lista já ordenada). */
+function diversificar<T extends { titulo: string }>(lista: T[]): T[] {
+  const vistas = new Set<string>();
+  return lista.filter((item) => {
+    const k = chaveFranquia(item.titulo);
+    if (vistas.has(k)) return false;
+    vistas.add(k);
+    return true;
+  });
+}
+
 async function montarTop10(apenas?: 'series' | 'filmes'): Promise<ItemTop10[]> {
   const { filmes: todosFilmes, series: todasSeries } = await pontuarTMDB();
   const filmes = apenas === 'series' ? new Map<number, number>() : todosFilmes;
@@ -144,7 +175,8 @@ async function montarTop10(apenas?: 'series' | 'filmes'): Promise<ItemTop10[]> {
   }
 
   candidatos.sort((a, b) => b.pontos - a.pontos);
-  let escolhidos = candidatos.slice(0, 10);
+  // Reserva de 40 candidatos já diversificados (a Home escolhe 10 sem repetir entre as listas).
+  let escolhidos = diversificar(candidatos).slice(0, 40);
 
   // Se o seu banco tem menos de 10 dos títulos em alta, completa com os
   // filmes mais bem avaliados do catálogo, para a seção ficar sempre com 10.
@@ -207,7 +239,7 @@ async function montarTop10(apenas?: 'series' | 'filmes'): Promise<ItemTop10[]> {
     }
   }
 
-  escolhidos = escolhidos.slice(0, 10);
+  escolhidos = diversificar(escolhidos).slice(0, 40);
   return escolhidos.map(({ pontos: _pontos, ...resto }, i) => ({ ...resto, posicao: i + 1 }));
 }
 

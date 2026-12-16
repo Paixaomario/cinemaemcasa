@@ -3,62 +3,318 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
-import { COOKIE_PERFIL_INFANTIL } from '@/lib/kidsMode';
-import type { Profile } from '@/lib/types';
+import {
+  AVATARES,
+  definirPerfilAtivo,
+  hashPin,
+  limparPerfilAtivo,
+  type PerfilAssistindo
+} from '@/lib/perfilAtivo';
 
-// Agente de Perfil: seleção de perfil dentro da conta autorizada.
-// Perfis marcados como is_child gravam um cookie lido pelo SERVIDOR
-// (Home/Filmes/Séries) pra filtrar todo conteúdo adulto automaticamente
-// enquanto esse perfil estiver ativo — antes essa flag existia mas
-// nunca era usada em lugar nenhum.
+const MAX_PERFIS = 5;
+
+function Avatar({ perfil, tamanho = 112 }: { perfil: Pick<PerfilAssistindo, 'avatar' | 'nome'>; tamanho?: number }) {
+  const a = AVATARES[perfil.avatar] || AVATARES.azul;
+  return (
+    <div
+      className="rounded-md flex items-center justify-center shrink-0"
+      style={{ width: tamanho, height: tamanho, background: a.cor, fontSize: tamanho * 0.5 }}
+      aria-hidden="true"
+    >
+      {a.emoji}
+    </div>
+  );
+}
+
+// "Quem está assistindo?" (estilo Netflix): até 5 perfis por conta,
+// perfil infantil (só conteúdo livre) e PIN opcional por perfil.
 export default function PerfilPage() {
-  const [perfis, setPerfis] = useState<Profile[]>([]);
-  const [carregando, setCarregando] = useState(true);
   const router = useRouter();
+  const [userId, setUserId] = useState<string | null>(null);
+  const [perfis, setPerfis] = useState<PerfilAssistindo[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [gerenciando, setGerenciando] = useState(false);
+  const [editando, setEditando] = useState<Partial<PerfilAssistindo> | null>(null);
+  const [pinNovo, setPinNovo] = useState('');
+  const [pedirPin, setPedirPin] = useState<PerfilAssistindo | null>(null);
+  const [pinDigitado, setPinDigitado] = useState('');
+  const [erro, setErro] = useState('');
+  const [semTabela, setSemTabela] = useState(false);
+
+  const carregar = async (uid: string) => {
+    const { data, error } = await supabaseBrowser
+      .from('perfis_assistindo')
+      .select('*')
+      .eq('user_id', uid)
+      .order('criado_em', { ascending: true });
+    if (error) {
+      setSemTabela(true);
+      setCarregando(false);
+      return;
+    }
+    const lista = (data || []) as PerfilAssistindo[];
+    setPerfis(lista);
+    setCarregando(false);
+    if (lista.length === 0) setEditando({ nome: '', avatar: 'azul', infantil: false });
+  };
 
   useEffect(() => {
     (async () => {
-      const { data: userData } = await supabaseBrowser.auth.getUser();
-      if (!userData.user) {
+      const { data } = await supabaseBrowser.auth.getUser();
+      if (!data.user) {
         router.push('/login');
         return;
       }
-      const { data } = await supabaseBrowser.from('profiles').select('*');
-      setPerfis(data || []);
-      setCarregando(false);
+      setUserId(data.user.id);
+      carregar(data.user.id);
     })();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const escolherPerfil = (perfil: Profile) => {
-    sessionStorage.setItem('perfil_ativo', JSON.stringify(perfil));
-    // Cookie (não sessionStorage) porque precisa ser lido pelo
-    // SERVIDOR — Home/Filmes/Séries filtram conteúdo adulto direto na
-    // consulta ao banco, antes de qualquer coisa chegar no navegador.
-    document.cookie = `${COOKIE_PERFIL_INFANTIL}=${perfil.is_child};path=/;max-age=31536000`;
+  const entrar = (p: PerfilAssistindo) => {
+    definirPerfilAtivo(p);
     router.push('/');
+    router.refresh();
+  };
+
+  const escolher = (p: PerfilAssistindo) => {
+    if (gerenciando) {
+      setPinNovo('');
+      setEditando(p);
+      return;
+    }
+    if (p.pin_hash) {
+      setPinDigitado('');
+      setErro('');
+      setPedirPin(p);
+    } else entrar(p);
+  };
+
+  const conferirPin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pedirPin) return;
+    if ((await hashPin(pinDigitado, pedirPin.id)) === pedirPin.pin_hash) entrar(pedirPin);
+    else setErro('PIN incorreto.');
+  };
+
+  const salvar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userId || !editando) return;
+    const nome = (editando.nome || '').trim();
+    if (!nome) {
+      setErro('Digite um nome.');
+      return;
+    }
+    if (pinNovo && !/^\d{4}$/.test(pinNovo)) {
+      setErro('O PIN precisa ter 4 números.');
+      return;
+    }
+    setErro('');
+
+    if (editando.id) {
+      const campos: Record<string, unknown> = { nome, avatar: editando.avatar, infantil: !!editando.infantil };
+      if (pinNovo) campos.pin_hash = await hashPin(pinNovo, editando.id);
+      const { error } = await supabaseBrowser.from('perfis_assistindo').update(campos).eq('id', editando.id);
+      if (error) return setErro('Não foi possível salvar.');
+    } else {
+      if (perfis.length >= MAX_PERFIS) return setErro(`No máximo ${MAX_PERFIS} perfis por conta.`);
+      const { data, error } = await supabaseBrowser
+        .from('perfis_assistindo')
+        .insert({ user_id: userId, nome, avatar: editando.avatar || 'azul', infantil: !!editando.infantil })
+        .select('*')
+        .single();
+      if (error || !data) return setErro('Não foi possível criar o perfil.');
+      if (pinNovo) {
+        await supabaseBrowser.from('perfis_assistindo').update({ pin_hash: await hashPin(pinNovo, data.id) }).eq('id', data.id);
+      }
+    }
+    setEditando(null);
+    setPinNovo('');
+    await carregar(userId);
+  };
+
+  const apagar = async () => {
+    if (!editando?.id || !userId) return;
+    if (perfis.length <= 1) return setErro('A conta precisa ter pelo menos um perfil.');
+    await supabaseBrowser.from('perfis_assistindo').delete().eq('id', editando.id);
+    limparPerfilAtivo();
+    setEditando(null);
+    await carregar(userId);
+  };
+
+  const removerPin = async () => {
+    if (!editando?.id || !userId) return;
+    await supabaseBrowser.from('perfis_assistindo').update({ pin_hash: null }).eq('id', editando.id);
+    setEditando(null);
+    await carregar(userId);
+  };
+
+  const sair = async () => {
+    await supabaseBrowser.auth.signOut();
+    limparPerfilAtivo();
+    router.push('/login');
   };
 
   if (carregando) return null;
 
-  return (
-    <div className="min-h-screen flex items-center justify-center px-5">
-      <div className="w-full max-w-sm">
-        <h1 className="text-[16px] font-medium text-center mb-8">Quem está assistindo?</h1>
-        <div className="flex flex-wrap justify-center gap-5">
-          {perfis.map((p) => (
-            <button
-              key={p.id}
-              onClick={() => escolherPerfil(p)}
-              className="focusable flex flex-col items-center gap-2"
-            >
-              <span className="w-16 h-16 rounded-card bg-accent flex items-center justify-center text-lg font-medium text-white">
-                {(p.username || p.full_name || '?').slice(0, 2).toUpperCase()}
-              </span>
-              <span className="text-xs text-white/90">{p.username || p.full_name}</span>
-              {p.is_child && <span className="text-[10px] text-gold">Infantil</span>}
+  if (semTabela) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6 text-center">
+        <p className="text-sm text-white/80 max-w-[340px]">
+          Falta criar a tabela de perfis no Supabase. Rode o arquivo <b>supabase/perfis_assistindo.sql</b> no SQL
+          Editor e recarregue esta página.
+        </p>
+      </div>
+    );
+  }
+
+  // ---- formulário de criar/editar
+  if (editando) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-5 py-10">
+        <form onSubmit={salvar} className="w-full max-w-[340px] flex flex-col gap-4">
+          <h1 className="text-[24px] font-heading font-bold text-center">
+            {editando.id ? 'Editar perfil' : perfis.length === 0 ? 'Crie seu perfil' : 'Novo perfil'}
+          </h1>
+          <div className="flex justify-center">
+            <Avatar perfil={{ avatar: editando.avatar || 'azul', nome: editando.nome || '' }} />
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            {Object.keys(AVATARES).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setEditando({ ...editando, avatar: k })}
+                className={`focusable rounded-md ${editando.avatar === k ? 'ring-2 ring-gold' : ''}`}
+                aria-label={`Avatar ${k}`}
+              >
+                <Avatar perfil={{ avatar: k, nome: '' }} tamanho={44} />
+              </button>
+            ))}
+          </div>
+          <input
+            value={editando.nome || ''}
+            onChange={(e) => setEditando({ ...editando, nome: e.target.value })}
+            maxLength={20}
+            placeholder="Nome do perfil"
+            className="w-full bg-card border border-border rounded-card px-3 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          />
+          <label className="flex items-center justify-between text-[14px] bg-card border border-border rounded-card px-3 py-2.5">
+            Perfil infantil (só conteúdo livre)
+            <input
+              type="checkbox"
+              checked={!!editando.infantil}
+              onChange={(e) => setEditando({ ...editando, infantil: e.target.checked })}
+              className="w-5 h-5 accent-[#E8C97A]"
+            />
+          </label>
+          <input
+            value={pinNovo}
+            onChange={(e) => setPinNovo(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            inputMode="numeric"
+            placeholder={editando.pin_hash ? 'Novo PIN de 4 números (opcional)' : 'PIN de 4 números (opcional)'}
+            className="w-full bg-card border border-border rounded-card px-3 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          />
+          {erro && <p className="text-[12px] text-red-400 text-center">{erro}</p>}
+          <button type="submit" className="focusable bg-accent text-white text-sm font-medium rounded-card py-2.5">
+            Salvar
+          </button>
+          {editando.pin_hash && (
+            <button type="button" onClick={removerPin} className="focusable text-[13px] text-white/70">
+              Remover PIN
             </button>
-          ))}
-        </div>
+          )}
+          {editando.id && (
+            <button type="button" onClick={apagar} className="focusable text-[13px] text-red-400">
+              Excluir perfil
+            </button>
+          )}
+          {perfis.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditando(null);
+                setErro('');
+              }}
+              className="focusable text-[13px] text-white/70"
+            >
+              Cancelar
+            </button>
+          )}
+        </form>
+      </div>
+    );
+  }
+
+  // ---- PIN
+  if (pedirPin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-5">
+        <form onSubmit={conferirPin} className="w-full max-w-[260px] flex flex-col items-center gap-4">
+          <Avatar perfil={pedirPin} tamanho={88} />
+          <p className="text-[14px]">PIN de {pedirPin.nome}</p>
+          <input
+            autoFocus
+            type="password"
+            inputMode="numeric"
+            value={pinDigitado}
+            onChange={(e) => setPinDigitado(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            className="w-32 text-center tracking-[0.5em] bg-card border border-border rounded-card px-3 py-2.5 text-lg text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          />
+          {erro && <p className="text-[12px] text-red-400">{erro}</p>}
+          <button type="submit" className="focusable w-full bg-accent text-white text-sm font-medium rounded-card py-2.5">
+            Entrar
+          </button>
+          <button type="button" onClick={() => setPedirPin(null)} className="focusable text-[13px] text-white/70">
+            Voltar
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  // ---- Quem está assistindo?
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-5 py-10 gap-8">
+      <h1 className="text-[28px] md:text-[44px] font-heading font-bold text-center">
+        {gerenciando ? 'Gerenciar perfis' : 'Quem está assistindo?'}
+      </h1>
+      <div className="flex flex-wrap justify-center gap-5 md:gap-8 max-w-[900px]">
+        {perfis.map((p) => (
+          <button key={p.id} onClick={() => escolher(p)} className="focusable flex flex-col items-center gap-2 w-[112px]">
+            <div className="relative">
+              <Avatar perfil={p} />
+              {p.pin_hash && <span className="absolute bottom-1 right-1 text-[16px]">🔒</span>}
+              {gerenciando && (
+                <span className="absolute inset-0 rounded-md bg-black/55 flex items-center justify-center text-[28px]">✏️</span>
+              )}
+            </div>
+            <span className="text-[14px] text-white/90">{p.nome}</span>
+            {p.infantil && <span className="text-[11px] text-gold -mt-1">Infantil</span>}
+          </button>
+        ))}
+        {perfis.length < MAX_PERFIS && (
+          <button
+            onClick={() => {
+              setPinNovo('');
+              setEditando({ nome: '', avatar: 'azul', infantil: false });
+            }}
+            className="focusable flex flex-col items-center gap-2 w-[112px]"
+          >
+            <div className="w-[112px] h-[112px] rounded-md border-2 border-dashed border-white/40 flex items-center justify-center text-[44px] text-white/60">
+              +
+            </div>
+            <span className="text-[14px] text-white/70">Adicionar perfil</span>
+          </button>
+        )}
+      </div>
+      <div className="flex gap-6">
+        <button onClick={() => setGerenciando((v) => !v)} className="focusable border border-white/40 text-white/80 text-[14px] rounded-card px-6 py-2">
+          {gerenciando ? 'Concluído' : 'Gerenciar perfis'}
+        </button>
+        <button onClick={sair} className="focusable text-[14px] text-white/60">
+          Sair da conta
+        </button>
       </div>
     </div>
   );

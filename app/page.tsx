@@ -8,7 +8,7 @@ import { HomeSectionRow } from '@/components/HomeSectionRow';
 import { HeroBanner } from '@/components/HeroBanner';
 import { HorizontalRow } from '@/components/HorizontalRow';
 import { Top10Row } from '@/components/Top10Row';
-import { getTop10, getTop10Series, getTop10Filmes } from '@/lib/top10';
+import { getTop10, getTop10Series, getTop10Filmes, chaveFranquia, type ItemTop10 } from '@/lib/top10';
 import { getTop10Mensal, getRecemChegados, getProgramacoes, type Programacao } from '@/lib/homeExtras';
 import { formatarTituloSecao } from '@/lib/titulos';
 import { normalizar } from '@/lib/categorias';
@@ -271,23 +271,41 @@ export default async function HomePage() {
     getHeroes(secaoFeatured, infantil),
     resolverSecoesEmSequencia(),
     getContinuarAssistindo(),
-    getTop10().catch(() => []),
-    getTop10Series().catch(() => []),
-    getTop10Filmes().catch(() => []),
+    getTop10().catch(() => [] as ItemTop10[]),
+    getTop10Series().catch(() => [] as ItemTop10[]),
+    getTop10Filmes().catch(() => [] as ItemTop10[]),
     // Seções temáticas (livros, prisão, prêmios...) não aparecem no modo infantil.
     infantil ? Promise.resolve([]) : getColecoes().catch(() => []),
-    getTop10Mensal().catch(() => []),
+    getTop10Mensal().catch(() => [] as ItemTop10[]),
     getRecemChegados().catch(() => []),
     getProgramacoes().catch(() => [] as Programacao[])
   ]);
-  const top10Series = infantil ? [] : top10SeriesBruto;
-  const top10Filmes = infantil ? [] : top10FilmesBruto;
   const colecoes = colecoesBrutas;
   const colecaoBuscas = colecoes.find((c) => c.id === 'principais-buscas');
   const outrasColecoes = colecoes.filter((c) => c.id !== 'principais-buscas');
-  const top10 = infantil
-    ? top10Bruto.filter((t) => !contemTermoAdulto(t.categoria))
-    : top10Bruto;
+  // Todas as listas Top 10 são DIVERSIFICADAS: nenhum título (nem saga/franquia)
+  // aparece em mais de uma lista, e cada lista fica com 10 diferentes.
+  const usadosTop10 = new Set<string>();
+  const franquiasTop10 = new Set<string>();
+  const compor = (lista: ItemTop10[]): ItemTop10[] => {
+    const escolhidos: ItemTop10[] = [];
+    for (const item of lista) {
+      if (escolhidos.length >= 10) break;
+      const chaveItem = `${item.tipo}-${item.id}`;
+      const franquia = chaveFranquia(item.titulo);
+      if (usadosTop10.has(chaveItem) || franquiasTop10.has(franquia)) continue;
+      escolhidos.push(item);
+    }
+    escolhidos.forEach((item) => {
+      usadosTop10.add(`${item.tipo}-${item.id}`);
+      franquiasTop10.add(chaveFranquia(item.titulo));
+    });
+    return escolhidos.map((item, idx) => ({ ...item, posicao: idx + 1 }));
+  };
+  const top10 = compor(infantil ? top10Bruto.filter((t) => !contemTermoAdulto(t.categoria)) : top10Bruto);
+  const top10Series = compor(infantil ? [] : top10SeriesBruto);
+  const top10Filmes = compor(infantil ? [] : top10FilmesBruto);
+  const top10Cinema = compor(top10Mensal);
 
   // Agente de indicações por IA: sempre a 4ª seção, restrita ao catálogo próprio.
   // Já filtra termos adultos por padrão (ver lib/recommendations.ts),
@@ -314,7 +332,7 @@ export default async function HomePage() {
 
   type Bloco = { chave: string; titulo: string; node: React.ReactNode };
   const blocos: Bloco[] = [];
-  const secaoTop10 = (chave: string, titulo: string, itens: typeof top10, extra?: string) =>
+  const secaoTop10 = (chave: string, titulo: string, itens: ItemTop10[], extra?: string) =>
     itens.length > 0 ? (
       <section key={chave} className="secao-tela-cheia py-6 md:py-4">
         <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
@@ -400,7 +418,7 @@ export default async function HomePage() {
   if (!infantil) {
     inserirDepois('dinheiro importa', novoBloco('top10-series', 'Top 10 Séries', secaoTop10('top10-series', 'Top 10 Séries', top10Series, 'nos grandes streamings')));
     inserirDepois('celebrando o natal', colecaoBuscas ? novoBloco('buscas', colecaoBuscas.titulo, <SecaoColecao key="buscas" titulo={colecaoBuscas.titulo} itens={colecaoBuscas.itens} />) : null);
-    inserirDepois('romances inspiradores', novoBloco('top10-cinema', 'Top 10 Filmes do Cinema em Casa', secaoTop10('top10-cinema', 'Top 10 Filmes do Cinema em Casa', top10Mensal, 'do mês')));
+    inserirDepois('romances inspiradores', novoBloco('top10-cinema', 'Top 10 Filmes do Cinema em Casa', secaoTop10('top10-cinema', 'Top 10 Filmes do Cinema em Casa', top10Cinema, 'do mês')));
     inserirDepois(null, novoBloco('top10-filmes', 'Top 10 Filmes', secaoTop10('top10-filmes', 'Top 10 Filmes', top10Filmes, 'nos grandes streamings')));
   }
   inserirDepois(
