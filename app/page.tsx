@@ -8,7 +8,10 @@ import { HomeSectionRow } from '@/components/HomeSectionRow';
 import { HeroBanner } from '@/components/HeroBanner';
 import { HorizontalRow } from '@/components/HorizontalRow';
 import { Top10Row } from '@/components/Top10Row';
-import { getTop10, getTop10Series } from '@/lib/top10';
+import { getTop10, getTop10Series, getTop10Filmes } from '@/lib/top10';
+import { getTop10Mensal, getRecemChegados, getProgramacoes, type Programacao } from '@/lib/homeExtras';
+import { formatarTituloSecao } from '@/lib/titulos';
+import { normalizar } from '@/lib/categorias';
 import { getColecoes, type ItemColecao } from '@/lib/colecoes';
 import { Fragment } from 'react';
 import { contarFilmesDeCategorias } from '@/lib/contagens';
@@ -232,7 +235,7 @@ function SecaoColecao({ titulo, itens }: { titulo: string; itens: ItemColecao[] 
   return (
     <section className="secao-tela-cheia py-6 md:py-4">
       <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
-        {titulo}
+        {formatarTituloSecao(titulo)}
       </h2>
       <HorizontalRow items={itens.slice(0, 16)} />
     </section>
@@ -264,16 +267,21 @@ export default async function HomePage() {
     return resultado;
   }
 
-  const [heroesBase, sectionData, continuarAssistindo, top10Bruto, top10SeriesBruto, colecoesBrutas] = await Promise.all([
+  const [heroesBase, sectionData, continuarAssistindo, top10Bruto, top10SeriesBruto, top10FilmesBruto, colecoesBrutas, top10Mensal, recemChegados, programacoes] = await Promise.all([
     getHeroes(secaoFeatured, infantil),
     resolverSecoesEmSequencia(),
     getContinuarAssistindo(),
     getTop10().catch(() => []),
     getTop10Series().catch(() => []),
+    getTop10Filmes().catch(() => []),
     // Seções temáticas (livros, prisão, prêmios...) não aparecem no modo infantil.
-    infantil ? Promise.resolve([]) : getColecoes().catch(() => [])
+    infantil ? Promise.resolve([]) : getColecoes().catch(() => []),
+    getTop10Mensal().catch(() => []),
+    getRecemChegados().catch(() => []),
+    getProgramacoes().catch(() => [] as Programacao[])
   ]);
   const top10Series = infantil ? [] : top10SeriesBruto;
+  const top10Filmes = infantil ? [] : top10FilmesBruto;
   const colecoes = colecoesBrutas;
   const colecaoBuscas = colecoes.find((c) => c.id === 'principais-buscas');
   const outrasColecoes = colecoes.filter((c) => c.id !== 'principais-buscas');
@@ -289,9 +297,132 @@ export default async function HomePage() {
   const heroes = await enrichHeroes(heroesBase);
 
   const rows = [...sectionData];
-  const heroSectionIndex = 3;
-  const beforeAI = rows.slice(0, heroSectionIndex);
-  const afterAI = rows.slice(heroSectionIndex);
+  const agora = Date.now();
+
+  // Programação (tabela secoes_programadas): aparece/some na data e hora
+  // definidas no Supabase e pode ganhar destaque.
+  const regraDa = (titulo: string) => {
+    const regras = programacoes.filter((r) => normalizar(titulo).includes(normalizar(r.chave)));
+    if (regras.length === 0) return { visivel: true, destaque: null as string | null };
+    const visivel = regras.some(
+      (r) =>
+        (!r.exibir_de || agora >= new Date(r.exibir_de).getTime()) &&
+        (!r.exibir_ate || agora < new Date(r.exibir_ate).getTime())
+    );
+    return { visivel, destaque: regras.find((r) => r.destaque)?.destaque ?? null };
+  };
+
+  type Bloco = { chave: string; titulo: string; node: React.ReactNode };
+  const blocos: Bloco[] = [];
+  const secaoTop10 = (chave: string, titulo: string, itens: typeof top10, extra?: string) =>
+    itens.length > 0 ? (
+      <section key={chave} className="secao-tela-cheia py-6 md:py-4">
+        <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+          {titulo}
+          {extra && <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">{extra}</span>}
+        </h2>
+        <Top10Row items={itens} />
+      </section>
+    ) : null;
+
+  rows.forEach(({ section, items, total }, i) => {
+    const regra = regraDa(section.titulo);
+    if (regra.visivel) {
+      blocos.push({
+        chave: section.id,
+        titulo: section.titulo,
+        node: <HomeSectionRow key={section.id} titulo={section.titulo} items={items} total={total} destaque={regra.destaque} />
+      });
+    }
+    if (i === 2 && recomendados.length > 0) {
+      blocos.push({
+        chave: 'ia',
+        titulo: 'Escolhido para você',
+        node: (
+          <section key="ia" className="secao-tela-cheia py-6 md:py-4">
+            <div className="flex items-center gap-2 mb-4 px-3 relative z-[101] pointer-events-none">
+              <i className="ti ti-sparkles text-gold text-base" aria-hidden="true" />
+              <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white">Escolhido para Você</h2>
+            </div>
+            <HorizontalRow
+              items={recomendados.map((item) => ({
+                id: item.id,
+                href: `/filmes/${item.id}`,
+                poster: item.poster || item.banner,
+                titulo: item.titulo,
+                ano: item.year,
+                rating: item.rating,
+                trailer: item.trailer,
+                duracao: item.duration,
+                descricao: item.description,
+                tmdbId: item.tmdb_id,
+                tipo: 'movie',
+                categoria: item.category || item.genre,
+                fundo: item.backdrop || item.banner
+              }))}
+            />
+            <p className="text-[10px] text-textmuted mt-2 px-3">Indicações geradas apenas com títulos do seu catálogo.</p>
+          </section>
+        )
+      });
+    }
+  });
+
+  // Seções temáticas (TMDB × seu banco): uma a cada 3 blocos.
+  if (!infantil) {
+    outrasColecoes.forEach((c, i) => {
+      const pos = Math.min(blocos.length, 3 + i * 4);
+      blocos.splice(pos, 0, {
+        chave: c.id,
+        titulo: c.titulo,
+        node: <SecaoColecao key={c.id} titulo={c.titulo} itens={c.itens} />
+      });
+    });
+  }
+
+  // Inserções com posição pedida: logo ABAIXO da seção cujo nome contém
+  // o trecho. Se a seção não existir, a nova entra no fim.
+  const contagemPorAncora: Record<string, number> = {};
+  const inserirDepois = (ancora: string | null, bloco: Bloco | null) => {
+    if (!bloco) return;
+    const idx = ancora ? blocos.findIndex((b) => normalizar(b.titulo).includes(normalizar(ancora))) : -1;
+    if (idx < 0) {
+      blocos.push(bloco);
+      return;
+    }
+    const extras = (contagemPorAncora[ancora!] = (contagemPorAncora[ancora!] || 0) + 1);
+    blocos.splice(idx + extras, 0, bloco);
+  };
+
+  const novoBloco = (chave: string, titulo: string, node: React.ReactNode | null): Bloco | null =>
+    node ? { chave, titulo, node } : null;
+
+  if (!infantil) {
+    inserirDepois('dinheiro importa', novoBloco('top10-series', 'Top 10 Séries', secaoTop10('top10-series', 'Top 10 Séries', top10Series, 'nos grandes streamings')));
+    inserirDepois('celebrando o natal', colecaoBuscas ? novoBloco('buscas', colecaoBuscas.titulo, <SecaoColecao key="buscas" titulo={colecaoBuscas.titulo} itens={colecaoBuscas.itens} />) : null);
+    inserirDepois('romances inspiradores', novoBloco('top10-cinema', 'Top 10 Filmes do Cinema em Casa', secaoTop10('top10-cinema', 'Top 10 Filmes do Cinema em Casa', top10Mensal, 'do mês')));
+    inserirDepois(null, novoBloco('top10-filmes', 'Top 10 Filmes', secaoTop10('top10-filmes', 'Top 10 Filmes', top10Filmes, 'nos grandes streamings')));
+  }
+  inserirDepois(
+    'como e bom ser crianca',
+    recemChegados.length > 0
+      ? novoBloco(
+          'recem-chegados',
+          'Recém Chegados',
+          (
+            <section key="recem-chegados" className="secao-tela-cheia py-6 md:py-4">
+              <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+                Recém Chegados
+                <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">últimos 7 dias</span>
+              </h2>
+              <HorizontalRow
+                items={recemChegados.map((r) => ({ ...r, tipo: r.tipo as 'movie' | 'series' }))}
+              />
+            </section>
+          )
+        )
+      : null
+  );
 
   return (
     <div className="pagina-com-hero">
@@ -304,76 +435,16 @@ export default async function HomePage() {
       {continuarAssistindo.length > 0 && (
         <section className="secao-tela-cheia py-6 md:py-4">
           <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
-            Continuar assistindo
+            Continuar Assistindo
           </h2>
           <HorizontalRow items={continuarAssistindo} />
         </section>
       )}
 
-      {top10.length > 0 && (
-        <section className="secao-tela-cheia py-6 md:py-4">
-          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
-            Top 10 do momento
-            <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">
-              nos grandes streamings
-            </span>
-          </h2>
-          <Top10Row items={top10} />
-        </section>
-      )}
+      {secaoTop10('top10-momento', 'Top 10 do Momento', top10, 'nos grandes streamings')}
 
-      {top10Series.length > 0 && (
-        <section className="secao-tela-cheia py-6 md:py-4">
-          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
-            Top 10 Séries
-          </h2>
-          <Top10Row items={top10Series} />
-        </section>
-      )}
-
-      {colecaoBuscas && <SecaoColecao titulo={colecaoBuscas.titulo} itens={colecaoBuscas.itens} />}
-
-      {beforeAI.map(({ section, items, total }) => (
-        <HomeSectionRow key={section.id} titulo={section.titulo} items={items} total={total} />
-      ))}
-
-      {recomendados.length > 0 && (
-        <section className="secao-tela-cheia py-6 md:py-4">
-          <div className="flex items-center gap-2 mb-3 px-3 relative z-[101] pointer-events-none">
-            <i className="ti ti-sparkles text-gold text-base" aria-hidden="true" />
-            <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white">Escolhido para você</h2>
-          </div>
-          <HorizontalRow
-            items={recomendados.map((item) => ({
-              id: item.id,
-              href: `/filmes/${item.id}`,
-              poster: item.poster || item.banner,
-              titulo: item.titulo,
-              ano: item.year,
-              rating: item.rating,
-              trailer: item.trailer,
-              duracao: item.duration,
-              descricao: item.description,
-              tmdbId: item.tmdb_id,
-              tipo: 'movie',
-              categoria: item.category || item.genre,
-              fundo: item.backdrop || item.banner
-            }))}
-          />
-          <p className="text-[10px] text-textmuted mt-2 px-3">
-            Indicações geradas apenas com títulos do seu catálogo.
-          </p>
-        </section>
-      )}
-
-      {afterAI.map(({ section, items, total }, i) => (
-        <Fragment key={section.id}>
-          <HomeSectionRow titulo={section.titulo} items={items} total={total} />
-          {/* Uma seção temática a cada 2 categorias, como nos streamings. */}
-          {i % 2 === 0 && outrasColecoes[i / 2] && (
-            <SecaoColecao titulo={outrasColecoes[i / 2].titulo} itens={outrasColecoes[i / 2].itens} />
-          )}
-        </Fragment>
+      {blocos.map((b) => (
+        <Fragment key={b.chave}>{b.node}</Fragment>
       ))}
     </div>
   );

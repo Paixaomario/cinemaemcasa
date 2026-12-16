@@ -1066,3 +1066,12 @@ Com base no diagnóstico do seu Supabase: o progresso agora usa a tabela existen
 - **Instalar app:** convite com logo (Android abre o instalador; iPhone mostra o passo a passo).
 - **Capas:** brilho claro suave + borda fina; cadeia de imagens (capa → TMDB → fundo → cartão com o nome) no lugar do quadrado cinza. Seções com mais respiro vertical.
 - **Seções novas na Home** (`lib/colecoes.ts`, cache 12h): Top 10 Séries, Principais buscas, Baseados em livros, Contra o sistema, Mexem com a gente, Top sobre prisão, Emmy e Oscar (lista curada em `data/premiados.json`). Só aparecem títulos que existem no seu banco (cruzamento por `tmdb_id`); não aparecem no modo infantil.
+
+## 61. Top 10 por tipo, Recém Chegados, Natal programado e senha
+- **Top 10:** "Top 10 do Momento" (filmes+séries dos grandes streamings), "Top 10 Séries" (abaixo de "O Dinheiro Importa"), "Top 10 Filmes" (streamings) e "Top 10 Filmes do Cinema em Casa" (só seu banco; sorteio entre os 300 mais bem avaliados com semente = mês; muda 1x por mês; abaixo de "Romances Inspiradores").
+- **Posições:** as seções entram logo abaixo da seção cujo nome contém o trecho pedido (ignora acento/maiúsculas); se a seção não existir, entram no fim.
+- **Recém Chegados:** filmes cadastrados nos últimos 7 dias (máx. 8, mais novo primeiro), abaixo de "Como é Bom Ser Criança". Séries só entram se a tabela `series` ganhar `created_at` (SQL opcional em `supabase/secoes_programadas.sql`).
+- **Programação de seções:** tabela NOVA `secoes_programadas` (rode `supabase/secoes_programadas.sql`): `chave` (ex.: natal), `exibir_de`, `exibir_ate`, `destaque` ('neon'). A seção some sozinha fora do período.
+- **Títulos padronizados** ("Iniciais Maiúsculas", artigos em minúsculo) em todas as seções/categorias.
+- **Esqueci a senha:** link por e-mail + página `/redefinir-senha`. No Supabase: Authentication > URL Configuration > Redirect URLs, adicione `https://SEU-SITE/redefinir-senha`.
+- **Vídeos do Archive.org:** links `iaNNNN.us.archive.org/...` viram `archive.org/download/...` (endereço estável).

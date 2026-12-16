@@ -1,0 +1,148 @@
+import { unstable_cache } from 'next/cache';
+import { supabasePublic } from './supabase/server';
+import { contemTermoAdulto } from './kidsMode';
+import { limparTituloExibicao, tamanhoTMDB } from './exibicao';
+import type { ItemTop10 } from './top10';
+
+type Linha = Record<string, any>;
+
+function mesAtualBrasilia(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(0, 7); // AAAA-MM
+}
+
+function semente(texto: string): () => number {
+  let h = 1779033703;
+  for (let i = 0; i < texto.length; i++) {
+    h = Math.imul(h ^ texto.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  return () => {
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+}
+
+function filmeParaItem(f: Linha) {
+  return {
+    id: f.id as number,
+    href: `/filmes/${f.id}`,
+    titulo: limparTituloExibicao(f.titulo || ''),
+    poster: tamanhoTMDB(f.poster || f.banner, 'w500'),
+    fundo: tamanhoTMDB(f.backdrop || f.banner, 'w1280'),
+    ano: (f.year ?? null) as number | null,
+    rating: (f.rating ?? null) as number | null,
+    trailer: (f.trailer ?? null) as string | null,
+    duracao: (f.duration ?? null) as string | null,
+    descricao: (f.description ?? null) as string | null,
+    tmdbId: (f.tmdb_id ?? null) as number | null,
+    tipo: 'movie' as const,
+    categoria: (f.category || f.genre || null) as string | null
+  };
+}
+
+/**
+ * Top 10 Filmes do Cinema em Casa: só filmes do SEU banco. Sorteia 10
+ * entre os 300 mais bem avaliados, com semente = mês (AAAA-MM): o
+ * resultado é o mesmo o mês inteiro e muda sozinho no mês seguinte.
+ */
+async function montarTop10Mensal(mes: string): Promise<ItemTop10[]> {
+  const { data } = await supabasePublic
+    .from('cinema')
+    .select('*')
+    .eq('type', 'movie')
+    .not('rating', 'is', null)
+    .not('poster', 'is', null)
+    .order('rating', { ascending: false })
+    .limit(300);
+  const pool = ((data || []) as Linha[]).filter((f) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre));
+  const rand = semente(`cinema-em-casa-${mes}`);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool
+    .slice(0, 10)
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+    .map((f, i) => ({ ...filmeParaItem(f), posicao: i + 1 }));
+}
+
+export function getTop10Mensal(): Promise<ItemTop10[]> {
+  const mes = mesAtualBrasilia();
+  return unstable_cache(() => montarTop10Mensal(mes), ['top10-cinema-mensal', mes], {
+    revalidate: 60 * 60 * 24 * 32
+  })();
+}
+
+/**
+ * Recém chegados: filmes (e séries, se a tabela tiver created_at)
+ * cadastrados nos últimos 7 dias, do mais novo para o mais velho,
+ * no máximo 8 — quando entra um novo, o mais velho sai.
+ */
+async function montarRecemChegados() {
+  const limite = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const [rf, rs] = await Promise.all([
+    supabasePublic
+      .from('cinema')
+      .select('*')
+      .eq('type', 'movie')
+      .gte('created_at', limite)
+      .order('created_at', { ascending: false })
+      .limit(8),
+    // A tabela series do seu banco não tem data de cadastro: a consulta
+    // abaixo só passa a valer se você criar a coluna created_at.
+    supabasePublic.from('series').select('*').gte('created_at', limite).order('created_at', { ascending: false }).limit(8)
+  ]);
+
+  const itens = ((rf.data || []) as Linha[])
+    .filter((f) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
+    .map((f) => ({ quando: String(f.created_at), item: filmeParaItem(f) }));
+
+  if (!rs.error) {
+    for (const s of (rs.data || []) as Linha[]) {
+      if (contemTermoAdulto(s.genero)) continue;
+      itens.push({
+        quando: String(s.created_at),
+        item: {
+          id: s.id_n,
+          href: `/series/${s.id_n}`,
+          titulo: limparTituloExibicao(s.titulo || ''),
+          poster: tamanhoTMDB(s.poster || s.capa, 'w500'),
+          fundo: tamanhoTMDB(s.banner, 'w1280'),
+          ano: s.ano ?? null,
+          rating: s.rating ?? null,
+          trailer: s.trailer ?? null,
+          duracao: s.tmdb_runtime ?? null,
+          descricao: s.descricao ?? null,
+          tmdbId: s.tmdb_id ?? null,
+          tipo: 'series' as unknown as 'movie',
+          categoria: s.genero ?? null
+        }
+      });
+    }
+  }
+  return itens
+    .sort((a, b) => b.quando.localeCompare(a.quando))
+    .slice(0, 8)
+    .map((x) => x.item);
+}
+
+export const getRecemChegados = unstable_cache(montarRecemChegados, ['recem-chegados'], { revalidate: 600 });
+
+export interface Programacao {
+  chave: string;
+  exibir_de: string | null;
+  exibir_ate: string | null;
+  destaque: string | null;
+}
+
+/** Programação de seções (tabela nova `secoes_programadas`; veja supabase/secoes_programadas.sql). */
+async function lerProgramacoes(): Promise<Programacao[]> {
+  const { data, error } = await supabasePublic
+    .from('secoes_programadas')
+    .select('chave,exibir_de,exibir_ate,destaque')
+    .eq('ativo', true);
+  return error ? [] : ((data || []) as Programacao[]);
+}
+export const getProgramacoes = unstable_cache(lerProgramacoes, ['secoes-programadas'], { revalidate: 120 });

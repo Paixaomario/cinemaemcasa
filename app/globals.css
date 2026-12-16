@@ -210,3 +210,16 @@ body {
 .cinema-player-skin .vjs-modal-dialog {
   display: none !important;
 }
+
+/* Destaque "neon" de seção programada (ex.: Celebrando o Natal) — título
+   brilhante e fundo com um leve clarão, sem mudar tamanho de nada. */
+.secao-neon {
+  background: radial-gradient(ellipse at 20% 0%, rgba(232, 201, 122, 0.12), transparent 60%),
+    radial-gradient(ellipse at 90% 100%, rgba(180, 30, 30, 0.12), transparent 55%);
+  border-top: 1px solid rgba(232, 201, 122, 0.35);
+  border-bottom: 1px solid rgba(232, 201, 122, 0.35);
+}
+.secao-neon h2 {
+  color: #fff;
+  text-shadow: 0 0 6px #fff, 0 0 16px #e8c97a, 0 0 32px #e8c97a !important;
+}

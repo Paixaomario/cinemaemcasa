@@ -14,6 +14,22 @@ export default function LoginPage() {
   const [criando, setCriando] = useState(false);
   const router = useRouter();
 
+  const [aviso, setAviso] = useState('');
+
+  const esqueciSenha = async () => {
+    setErro('');
+    setAviso('');
+    if (!email) {
+      setErro('Digite seu e-mail acima e toque em "Esqueci a senha".');
+      return;
+    }
+    const { error } = await supabaseBrowser.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/redefinir-senha`
+    });
+    if (error) setErro('Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.');
+    else setAviso('Enviamos um link para redefinir a senha. Confira seu e-mail (e o spam).');
+  };
+
   const entrar = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro('');
@@ -77,6 +93,7 @@ export default function LoginPage() {
         />
 
         {erro && <p className="text-[12px] text-red-400 mb-3">{erro}</p>}
+        {aviso && <p className="text-[12px] text-gold mb-3 text-center">{aviso}</p>}
 
         <button
           type="submit"
@@ -85,6 +102,11 @@ export default function LoginPage() {
         >
           {carregando ? 'Aguarde...' : criando ? 'Criar conta' : 'Entrar'}
         </button>
+        {!criando && (
+          <button type="button" onClick={esqueciSenha} className="focusable mt-3 text-[12px] text-white/70">
+            Esqueci a senha
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {

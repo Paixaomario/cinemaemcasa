@@ -115,7 +115,7 @@ export function PlayerVideoJS({
     setCarregando(true);
     // Site é https: arquivo http:// seria BLOQUEADO pelo navegador
     // (carregava para sempre). Sobe para https quando possível.
-    const srcSeguro = src.replace(/^http:\/\//i, 'https://');
+    const srcSeguro = normalizarUrlVideo(src);
     // Se em 25s o vídeo não começou, avisa e oferece tentar de novo/voltar.
     const limite = setTimeout(() => {
       if (ativo) setErro((e) => e ?? 'lento');
@@ -446,6 +446,20 @@ export function PlayerVideoJS({
       )}
     </div>
   );
+}
+
+/**
+ * Links diretos do Archive.org (https://ia801706.us.archive.org/11/items/ID/ARQUIVO)
+ * apontam para UM servidor específico — quando o Archive muda o arquivo
+ * de servidor, o link para de funcionar. O endereço estável
+ * https://archive.org/download/ID/ARQUIVO redireciona sempre para o
+ * servidor certo. Também sobe http:// para https://.
+ */
+function normalizarUrlVideo(src: string): string {
+  let url = src.trim().replace(/^http:\/\//i, 'https://');
+  const m = url.match(/^https:\/\/ia\d+\.[a-z]+\.archive\.org\/\d+\/items\/([^/]+)\/(.+)$/i);
+  if (m) url = `https://archive.org/download/${m[1]}/${m[2]}`;
+  return url;
 }
 
 function guessType(src: string): string {

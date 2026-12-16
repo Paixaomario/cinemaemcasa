@@ -85,9 +85,10 @@ function maisPontuados(m: Map<number, number>): number[] {
     .map(([id]) => id);
 }
 
-async function montarTop10(apenas?: 'series'): Promise<ItemTop10[]> {
-  const { filmes: todosFilmes, series } = await pontuarTMDB();
+async function montarTop10(apenas?: 'series' | 'filmes'): Promise<ItemTop10[]> {
+  const { filmes: todosFilmes, series: todasSeries } = await pontuarTMDB();
   const filmes = apenas === 'series' ? new Map<number, number>() : todosFilmes;
+  const series = apenas === 'filmes' ? new Map<number, number>() : todasSeries;
   const candidatos: Candidato[] = [];
 
   const idsFilmes = maisPontuados(filmes);
@@ -213,4 +214,5 @@ async function montarTop10(apenas?: 'series'): Promise<ItemTop10[]> {
 // Top 10 em cache por 3 horas: o ranking dos streamings muda devagar e
 // isso evita dezenas de chamadas ao TMDB a cada visita.
 export const getTop10 = unstable_cache(() => montarTop10(), ['top10-home'], { revalidate: 10800 });
+export const getTop10Filmes = unstable_cache(() => montarTop10('filmes'), ['top10-filmes-home'], { revalidate: 10800 });
 export const getTop10Series = unstable_cache(() => montarTop10('series'), ['top10-series-home'], { revalidate: 10800 });
