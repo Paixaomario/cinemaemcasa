@@ -8,6 +8,7 @@ import { GuardaModoInfantil } from '@/components/GuardaModoInfantil';
 import { AssistirJuntoButton } from '@/components/AssistirJuntoButton';
 import { BotaoMinhaLista } from '@/components/BotaoMinhaLista';
 import { ElencoRow } from '@/components/ElencoRow';
+import { LinkAssistir } from '@/components/LinkAssistir';
 import { MarcadorAssistidos } from '@/components/MarcadorAssistidos';
 import type { Serie, Temporada, Episodio } from '@/lib/types';
 import { notFound } from 'next/navigation';
@@ -153,10 +154,9 @@ export default async function SerieDetalhesPage({
           const next = episodios[idx + 1];
           const capaEp = qualidadeMaximaTMDB(ep.imagem_342 || ep.imagem_500 || ep.capa || ep.banner);
           return (
-            <Link
+            <LinkAssistir
               key={ep.id_n}
               data-episodio={ep.id_n}
-              prefetch={false}
               href={`/series/${serie.id_n}/assistir/${ep.id_n}${next ? `?proximo=${next.id_n}` : ''}`}
               className="focusable flex gap-4 items-center bg-panel rounded-card p-3 shadow-card"
             >
@@ -180,7 +180,7 @@ export default async function SerieDetalhesPage({
                   </span>
                 </p>
               </div>
-            </Link>
+            </LinkAssistir>
           );
         })}
       </div>

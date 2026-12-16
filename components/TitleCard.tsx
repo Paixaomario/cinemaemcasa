@@ -109,9 +109,14 @@ export function TitleCard({
     return () => obs.disconnect();
   }, []);
 
-  const posterFinal = posterReforcadoTambemQuebrado
+  // Cadeia de capas: a do banco → a do TMDB (sob demanda) → o fundo/banner
+  // do título. Só depois de TODAS falharem aparece o cartão com o nome
+  // (em vez de um quadrado cinza vazio).
+  const [fundoQuebrado, setFundoQuebrado] = useState(false);
+  const principal = posterReforcadoTambemQuebrado
     ? null
     : (!posterOriginalQuebrado && poster) || posterReforcado;
+  const posterFinal = principal || (!fundoQuebrado && fundo ? fundo : null);
 
   // Busca no TMDB sob demanda, direto no navegador, em DOIS casos: (1)
   // a capa está vazia no banco, OU (2) a capa TEM uma URL, mas ela
@@ -163,7 +168,7 @@ export function TitleCard({
       ref={raizRef}
       href={href}
       prefetch={false}
-      className={`focusable relative block overflow-hidden bg-card rounded-[4px] w-full shadow-card ${
+      className={`focusable relative block overflow-hidden bg-card rounded-[4px] w-full shadow-card ring-1 ring-white/10 ${
         tall ? 'aspect-[2/3]' : 'aspect-video'
       }`}
       onMouseEnter={aoFocar}
@@ -180,12 +185,17 @@ export function TitleCard({
           decoding="async"
           className="w-full h-full object-cover"
           onError={() => {
-            if (posterFinal === poster) setPosterOriginalQuebrado(true);
+            if (!principal) setFundoQuebrado(true);
+            else if (posterFinal === poster) setPosterOriginalQuebrado(true);
             else setPosterReforcadoTambemQuebrado(true);
           }}
         />
       ) : (
-        <div className="w-full h-full bg-card" />
+        <div className="w-full h-full bg-gradient-to-br from-accent to-card flex items-center justify-center p-2 text-center">
+          <span className="text-[12px] md:text-[14px] font-heading font-bold text-white/90 leading-tight line-clamp-4">
+            {titulo}
+          </span>
+        </div>
       )}
 
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2 pt-9 pb-2 flex items-center justify-between">

@@ -1057,3 +1057,12 @@ Com base no diagnóstico do seu Supabase: o progresso agora usa a tabela existen
 - Service worker v2: só guarda arquivos estáticos do próprio site; páginas, APIs, vídeos e outros domínios passam direto (nada de HTML velho). Apaga o cache antigo automaticamente.
 - Tela de abertura nunca prende por mais de 15s e deixa de bloquear toques ao sair.
 - Se ainda falhar: limpe os dados do site no celular (ou remova e adicione de novo o atalho) para o service worker antigo sair.
+
+## 60. Player, celular e novas seções
+- **Player:** tela "Carregando…" com botão Voltar sempre visível; erro próprio (sem arquivo / lento / formato) com "Tentar de novo" e "Voltar"; links http:// do vídeo sobem para https:// (conteúdo misto bloqueado travava o carregamento); aviso em 25s se o vídeo não começar.
+- **Assistir já em tela cheia:** o botão Assistir (filmes e episódios) entra em tela cheia + paisagem no mesmo toque (Android/Chrome; iPhone não permite).
+- **Banner no celular:** trailer em vídeo só no Wi-Fi (dados móveis = imagem; iPhone não informa o tipo de rede, então usa imagem); ao rolar uma linha na horizontal ou tirar o banner da tela, o som muta e só volta quando o banner reaparece.
+- **Cadastro** sem confirmação de e-mail (`/api/cadastro`, usa `SUPABASE_SERVICE_ROLE_KEY` só no servidor).
+- **Instalar app:** convite com logo (Android abre o instalador; iPhone mostra o passo a passo).
+- **Capas:** brilho claro suave + borda fina; cadeia de imagens (capa → TMDB → fundo → cartão com o nome) no lugar do quadrado cinza. Seções com mais respiro vertical.
+- **Seções novas na Home** (`lib/colecoes.ts`, cache 12h): Top 10 Séries, Principais buscas, Baseados em livros, Contra o sistema, Mexem com a gente, Top sobre prisão, Emmy e Oscar (lista curada em `data/premiados.json`). Só aparecem títulos que existem no seu banco (cruzamento por `tmdb_id`); não aparecem no modo infantil.

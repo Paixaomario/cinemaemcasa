@@ -177,7 +177,7 @@ body {
      por baixo dele. */
   .pagina-com-hero {
     --hero-h: 55vh;
-    --sec-h: calc(var(--card-w) * 1.5 + 4.75rem);
+    --sec-h: calc(var(--card-w) * 1.5 + 6.5rem);
   }
   .pagina-com-hero::after {
     content: '';
@@ -202,4 +202,11 @@ body {
 }
 [data-assistido='1'] {
   opacity: 0.75;
+}
+
+/* O aviso de erro nativo do Video.js não tem botão de sair — usamos o
+   nosso (com "Tentar de novo" e "Voltar"). */
+.cinema-player-skin .vjs-error-display,
+.cinema-player-skin .vjs-modal-dialog {
+  display: none !important;
 }

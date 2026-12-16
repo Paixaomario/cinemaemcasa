@@ -72,6 +72,9 @@ export function HeroBanner({ heroes }: Props) {
   const [trailerPrevia, setTrailerPrevia] = useState<string | null>(null);
   const [mostrandoTrailerPrevia, setMostrandoTrailerPrevia] = useState(false);
   const [somLigado, setSomLigado] = useState(true);
+  const [silenciadoAuto, setSilenciadoAuto] = useState(false);
+  const [podeVideo, setPodeVideo] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const vistos = useRef<string[]>([]);
@@ -103,6 +106,61 @@ export function HeroBanner({ heroes }: Props) {
     const eventos = ['keydown', 'pointerdown', 'touchstart'] as const;
     eventos.forEach((ev) => window.addEventListener(ev, liberar, { once: true, passive: true }));
     return () => eventos.forEach((ev) => window.removeEventListener(ev, liberar));
+  }, []);
+
+  // Celular: trailer em VÍDEO só no Wi-Fi (economiza dados móveis);
+  // em dados móveis fica só a imagem. Computador/TV: sempre vídeo.
+  // Navegadores que não informam o tipo de rede (iPhone/Safari) são
+  // tratados como dados móveis, por segurança.
+  useEffect(() => {
+    const avaliar = () => {
+      const pc = window.matchMedia('(min-width: 768px)').matches;
+      if (pc) return setPodeVideo(true);
+      const c = (navigator as Navigator & {
+        connection?: { type?: string; saveData?: boolean };
+      }).connection;
+      setPodeVideo(!!c && !c.saveData && (c.type === 'wifi' || c.type === 'ethernet'));
+    };
+    avaliar();
+    const c = (navigator as Navigator & { connection?: EventTarget }).connection;
+    c?.addEventListener?.('change', avaliar);
+    return () => c?.removeEventListener?.('change', avaliar);
+  }, []);
+
+  // Celular: ao começar a rolar uma linha na horizontal, o som do banner
+  // muta sozinho; só volta quando o banner reaparecer na tela.
+  useEffect(() => {
+    const celular = () => window.matchMedia('(max-width: 767px)').matches;
+    const aoRolar = (e: Event) => {
+      const alvo = e.target as HTMLElement | null;
+      if (celular() && alvo && alvo !== (document as unknown) && alvo.scrollWidth > alvo.clientWidth + 4) {
+        setSilenciadoAuto(true);
+      }
+    };
+    document.addEventListener('scroll', aoRolar, { capture: true, passive: true });
+
+    let io: IntersectionObserver | null = null;
+    if (rootRef.current && 'IntersectionObserver' in window) {
+      let jaSaiu = false;
+      io = new IntersectionObserver(
+        ([entrada]) => {
+          if (!celular()) return;
+          if (!entrada.isIntersecting) {
+            jaSaiu = true;
+            setSilenciadoAuto(true);
+          } else if (jaSaiu) {
+            jaSaiu = false;
+            setSilenciadoAuto(false);
+          }
+        },
+        { threshold: 0.35 }
+      );
+      io.observe(rootRef.current);
+    }
+    return () => {
+      document.removeEventListener('scroll', aoRolar, { capture: true } as EventListenerOptions);
+      io?.disconnect();
+    };
   }, []);
 
   // Primeiro título: aleatório e fora do histórico (muda a cada
@@ -166,7 +224,7 @@ export function HeroBanner({ heroes }: Props) {
   const [trailerBuscado, setTrailerBuscado] = useState<{ id: string; key: string } | null>(null);
   useEffect(() => {
     const h = heroRotativo;
-    if (!h || h.trailer || h.trailerYoutube || !h.tmdb_id) return;
+    if (!podeVideo || !h || h.trailer || h.trailerYoutube || !h.tmdb_id) return;
     let ativo = true;
     fetch(`/api/trailer?tmdbId=${h.tmdb_id}&tipo=${h.type === 'series' ? 'series' : 'movie'}`)
       .then((r) => r.json())
@@ -175,7 +233,7 @@ export function HeroBanner({ heroes }: Props) {
     return () => {
       ativo = false;
     };
-  }, [heroRotativo?.id]);
+  }, [heroRotativo?.id, podeVideo]);
 
   const idYoutubeProprio = extrairIdYoutube(heroRotativo?.trailer);
   const idYoutubeRotativo =
@@ -188,14 +246,14 @@ export function HeroBanner({ heroes }: Props) {
   useEffect(() => {
     setMostrandoTrailer(false);
     if (!heroRotativo || previa) return;
-    if (!ehVideoDiretoRotativo && !idYoutubeRotativo) {
-      const t = setTimeout(() => avancar(), TEMPO_SEM_TRAILER_MS);
+    if (!podeVideo || (!ehVideoDiretoRotativo && !idYoutubeRotativo)) {
+      const t = setTimeout(() => avancar(), podeVideo ? TEMPO_SEM_TRAILER_MS : TEMPO_CAPA_MS + 5000);
       return () => clearTimeout(t);
     }
     const t = setTimeout(() => setMostrandoTrailer(true), TEMPO_CAPA_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [heroRotativo?.id, previa?.id]);
+  }, [heroRotativo?.id, previa?.id, podeVideo]);
 
   useEffect(() => {
     if (!mostrandoTrailer || !idYoutubeRotativo || ehVideoDiretoRotativo || previa) return;
@@ -262,11 +320,12 @@ export function HeroBanner({ heroes }: Props) {
       '*'
     );
   };
+  const somEfetivo = somLigado && !silenciadoAuto;
   useEffect(() => {
     const v = videoRef.current;
     if (v) {
-      v.muted = !somLigado;
-      if (somLigado) {
+      v.muted = !somEfetivo;
+      if (somEfetivo) {
         v.play().catch(() => {
           v.muted = true;
           v.play().catch(() => {});
@@ -274,7 +333,7 @@ export function HeroBanner({ heroes }: Props) {
       }
     }
     if (youtubeVisivel) {
-      const cmd = somLigado ? 'unMute' : 'mute';
+      const cmd = somEfetivo ? 'unMute' : 'mute';
       enviarComandoYoutube(cmd);
       const t1 = setTimeout(() => enviarComandoYoutube(cmd), 300);
       const t2 = setTimeout(() => enviarComandoYoutube(cmd), 1200);
@@ -283,12 +342,12 @@ export function HeroBanner({ heroes }: Props) {
         clearTimeout(t2);
       };
     }
-  }, [somLigado, youtubeVisivel, videoDireto, idYoutube]);
+  }, [somEfetivo, youtubeVisivel, videoDireto, idYoutube]);
 
   if (!emPrevia && !heroRotativo) return null;
 
   return (
-    <div className="relative w-full h-[68vh] md:h-full overflow-hidden bg-accent-soft md:-ml-[92px] md:w-[calc(100%+92px)] [--hh:68vh] md:[--hh:var(--hero-h)]">
+    <div ref={rootRef} className="relative w-full h-[68vh] md:h-full overflow-hidden bg-accent-soft md:-ml-[92px] md:w-[calc(100%+92px)] [--hh:68vh] md:[--hh:var(--hero-h)]">
       {videoDireto ? (
         <video
           ref={videoRef}
@@ -300,7 +359,7 @@ export function HeroBanner({ heroes }: Props) {
           onEnded={emPrevia ? undefined : avancar}
           onLoadedData={(e) => {
             const v = e.currentTarget;
-            v.muted = !somLigado;
+            v.muted = !somEfetivo;
             v.play().catch(() => {
               v.muted = true;
               v.play().catch(() => {});
@@ -313,7 +372,7 @@ export function HeroBanner({ heroes }: Props) {
           ref={iframeRef}
           key={`yt-${chaveAtual}-${idYoutube}`}
           src={`https://www.youtube.com/embed/${idYoutube}?autoplay=1&mute=1&controls=0&loop=1&playlist=${idYoutube}&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&origin=${typeof window !== 'undefined' ? window.location.origin : ''}`}
-          onLoad={() => enviarComandoYoutube(somLigado ? 'unMute' : 'mute')}
+          onLoad={() => enviarComandoYoutube(somEfetivo ? 'unMute' : 'mute')}
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 aspect-video pointer-events-none"
           style={{ border: 0, width: 'max(100%, calc(var(--hh) * 1.7778))' }}
           allow="autoplay; encrypted-media"
@@ -351,7 +410,7 @@ export function HeroBanner({ heroes }: Props) {
           aria-label={somLigado ? 'Desativar som' : 'Ativar som'}
           className="focusable absolute right-4 md:right-8 bottom-4 md:bottom-8 z-10 w-11 h-11 rounded-full border border-white/50 bg-black/55 backdrop-blur flex items-center justify-center text-white"
         >
-          <IconeSom ligado={somLigado} />
+          <IconeSom ligado={somEfetivo} />
         </button>
       )}
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import 'video.js/dist/video-js.css';
+import { sairTelaCheia } from '@/lib/telaCheia';
 
 // Tipagem do player mantida solta (sem importar um caminho interno do
 // pacote video.js) — caminhos internos como 'video.js/dist/types/...'
@@ -60,7 +61,9 @@ export function PlayerVideoJS({
   const [subtitleTrack, setSubtitleTrack] = useState('off');
   const [menuAberto, setMenuAberto] = useState(false);
   const [controlesVisiveis, setControlesVisiveis] = useState(true);
-  const [erro, setErro] = useState(false);
+  const [erro, setErro] = useState<null | 'sem-arquivo' | 'falha' | 'lento'>(src ? null : 'sem-arquivo');
+  const [carregando, setCarregando] = useState(!!src);
+  const [tentativa, setTentativa] = useState(0);
   const timerInatividade = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const registrarAtividade = () => {
@@ -108,6 +111,15 @@ export function PlayerVideoJS({
 
     let ativo = true;
     let ultimoSegundoSalvo = -1;
+    setErro(null);
+    setCarregando(true);
+    // Site é https: arquivo http:// seria BLOQUEADO pelo navegador
+    // (carregava para sempre). Sobe para https quando possível.
+    const srcSeguro = src.replace(/^http:\/\//i, 'https://');
+    // Se em 25s o vídeo não começou, avisa e oferece tentar de novo/voltar.
+    const limite = setTimeout(() => {
+      if (ativo) setErro((e) => e ?? 'lento');
+    }, 25_000);
 
     (async () => {
       const videojs = (await import('video.js')).default;
@@ -121,7 +133,7 @@ export function PlayerVideoJS({
         fill: true,
         preload: 'auto',
         playbackRates: [0.5, 1, 1.25, 1.5, 2],
-        sources: [{ src, type: guessType(src) }],
+        sources: [{ src: srcSeguro, type: guessType(srcSeguro) }],
         poster: poster || undefined
       });
 
@@ -187,8 +199,17 @@ export function PlayerVideoJS({
       });
 
       player.on('error', () => {
-        setErro(true);
+        setErro('falha');
+        setCarregando(false);
       });
+      const iniciou = () => {
+        clearTimeout(limite);
+        setCarregando(false);
+        setErro((e) => (e === 'lento' ? null : e));
+      };
+      player.on('playing', iniciou);
+      player.on('loadeddata', iniciou);
+      player.on('waiting', () => setCarregando(true));
 
       player.on('timeupdate', () => {
         if (!userId) return;
@@ -209,16 +230,15 @@ export function PlayerVideoJS({
 
     return () => {
       ativo = false;
-      try {
-        screen.orientation?.unlock?.();
-      } catch {
-        // ignora
-      }
+      clearTimeout(limite);
       playerRef.current?.dispose();
       playerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src]);
+  }, [src, tentativa]);
+
+  // Ao sair da tela de exibição, devolve a tela ao normal.
+  useEffect(() => () => sairTelaCheia(), []);
 
   useEffect(() => {
     if (countdown === null) return;
@@ -262,19 +282,39 @@ export function PlayerVideoJS({
         <video ref={videoElRef} className="video-js w-full h-full" playsInline />
       </div>
 
+      {carregando && !erro && (
+        <div className="absolute inset-0 z-[25] flex flex-col items-center justify-center gap-3 pointer-events-none bg-black/40">
+          <i className="ti ti-loader-2 animate-spin text-5xl text-gold" aria-hidden="true" />
+          <p className="text-sm text-white/80">Carregando…</p>
+        </div>
+      )}
+
       {erro && (
         <div className="absolute inset-0 bg-black flex flex-col items-center justify-center gap-4 z-50 px-6 text-center">
           <i className="ti ti-alert-triangle text-4xl text-gold" aria-hidden="true" />
-          <p className="text-sm text-white">
-            Não foi possível carregar este vídeo. O arquivo pode estar indisponível ou num
-            formato não suportado pelo navegador.
+          <p className="text-sm text-white max-w-[360px]">
+            {erro === 'sem-arquivo'
+              ? 'Este título ainda não tem arquivo de vídeo cadastrado.'
+              : erro === 'lento'
+                ? 'O vídeo está demorando para começar. Pode ser conexão lenta ou o arquivo estar indisponível.'
+                : 'Não foi possível exibir este vídeo. O arquivo pode estar indisponível ou em um formato que o navegador não reproduz.'}
           </p>
-          <button
-            onClick={() => router.push(exitHref)}
-            className="focusable bg-accent text-white text-[13px] font-medium rounded-card px-5 py-2.5"
-          >
-            Voltar
-          </button>
+          <div className="flex gap-3">
+            {erro !== 'sem-arquivo' && (
+              <button
+                onClick={() => setTentativa((n) => n + 1)}
+                className="focusable bg-white/10 border border-border text-white text-[13px] rounded-card px-5 py-2.5"
+              >
+                Tentar de novo
+              </button>
+            )}
+            <button
+              onClick={() => router.push(exitHref)}
+              className="focusable bg-accent text-white text-[13px] font-medium rounded-card px-5 py-2.5"
+            >
+              Voltar
+            </button>
+          </div>
         </div>
       )}
 
@@ -283,7 +323,7 @@ export function PlayerVideoJS({
         onClick={() => router.push(exitHref)}
         aria-label="Voltar"
         className={`focusable absolute top-5 left-5 z-30 w-11 h-11 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white transition-opacity duration-300 ${
-          controlesVisiveis ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          (controlesVisiveis || carregando || erro) ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
         <i className="ti ti-arrow-left text-xl" aria-hidden="true" />

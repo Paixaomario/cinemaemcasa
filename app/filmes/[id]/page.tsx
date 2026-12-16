@@ -6,6 +6,7 @@ import { limparTituloExibicao, qualidadeMaximaTMDB } from '@/lib/exibicao';
 import { HorizontalRow } from '@/components/HorizontalRow';
 import { BackButton } from '@/components/BackButton';
 import { GuardaModoInfantil } from '@/components/GuardaModoInfantil';
+import { LinkAssistir } from '@/components/LinkAssistir';
 import { AssistirJuntoButton } from '@/components/AssistirJuntoButton';
 import { BotaoMinhaLista } from '@/components/BotaoMinhaLista';
 import { ElencoRow } from '@/components/ElencoRow';
@@ -113,13 +114,13 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
           {elenco.length > 0 && <ElencoRow elenco={elenco} />}
 
           <div className="flex gap-3 flex-wrap mt-2">
-            <Link
+            <LinkAssistir
               href={`/filmes/${filme.id}/assistir`}
               className="focusable bg-accent text-white text-[15px] md:text-[17px] font-medium rounded-card px-7 py-3"
             >
               <i className="ti ti-player-play mr-2" aria-hidden="true" />
               Assistir
-            </Link>
+            </LinkAssistir>
             <BotaoMinhaLista contentId={filme.id} contentType="movie" />
             <AssistirJuntoButton contentId={String(filme.id)} contentType="movie" titulo={titulo} />
           </div>

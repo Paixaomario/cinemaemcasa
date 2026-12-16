@@ -8,7 +8,9 @@ import { HomeSectionRow } from '@/components/HomeSectionRow';
 import { HeroBanner } from '@/components/HeroBanner';
 import { HorizontalRow } from '@/components/HorizontalRow';
 import { Top10Row } from '@/components/Top10Row';
-import { getTop10 } from '@/lib/top10';
+import { getTop10, getTop10Series } from '@/lib/top10';
+import { getColecoes, type ItemColecao } from '@/lib/colecoes';
+import { Fragment } from 'react';
 import { contarFilmesDeCategorias } from '@/lib/contagens';
 import type { Cinema, HomeSection } from '@/lib/types';
 
@@ -226,6 +228,17 @@ async function getHeroes(featuredSection: HomeSection | undefined, infantil: boo
 
 export const dynamic = 'force-dynamic';
 
+function SecaoColecao({ titulo, itens }: { titulo: string; itens: ItemColecao[] }) {
+  return (
+    <section className="secao-tela-cheia py-6 md:py-4">
+      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+        {titulo}
+      </h2>
+      <HorizontalRow items={itens.slice(0, 16)} />
+    </section>
+  );
+}
+
 export default async function HomePage() {
   const infantil = cookies().get(COOKIE_PERFIL_INFANTIL)?.value === 'true';
 
@@ -251,12 +264,19 @@ export default async function HomePage() {
     return resultado;
   }
 
-  const [heroesBase, sectionData, continuarAssistindo, top10Bruto] = await Promise.all([
+  const [heroesBase, sectionData, continuarAssistindo, top10Bruto, top10SeriesBruto, colecoesBrutas] = await Promise.all([
     getHeroes(secaoFeatured, infantil),
     resolverSecoesEmSequencia(),
     getContinuarAssistindo(),
-    getTop10().catch(() => [])
+    getTop10().catch(() => []),
+    getTop10Series().catch(() => []),
+    // Seções temáticas (livros, prisão, prêmios...) não aparecem no modo infantil.
+    infantil ? Promise.resolve([]) : getColecoes().catch(() => [])
   ]);
+  const top10Series = infantil ? [] : top10SeriesBruto;
+  const colecoes = colecoesBrutas;
+  const colecaoBuscas = colecoes.find((c) => c.id === 'principais-buscas');
+  const outrasColecoes = colecoes.filter((c) => c.id !== 'principais-buscas');
   const top10 = infantil
     ? top10Bruto.filter((t) => !contemTermoAdulto(t.categoria))
     : top10Bruto;
@@ -282,8 +302,8 @@ export default async function HomePage() {
       )}
 
       {continuarAssistindo.length > 0 && (
-        <section className="secao-tela-cheia py-4">
-          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+        <section className="secao-tela-cheia py-6 md:py-4">
+          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
             Continuar assistindo
           </h2>
           <HorizontalRow items={continuarAssistindo} />
@@ -291,8 +311,8 @@ export default async function HomePage() {
       )}
 
       {top10.length > 0 && (
-        <section className="secao-tela-cheia py-4">
-          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+        <section className="secao-tela-cheia py-6 md:py-4">
+          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
             Top 10 do momento
             <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">
               nos grandes streamings
@@ -302,12 +322,23 @@ export default async function HomePage() {
         </section>
       )}
 
+      {top10Series.length > 0 && (
+        <section className="secao-tela-cheia py-6 md:py-4">
+          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+            Top 10 Séries
+          </h2>
+          <Top10Row items={top10Series} />
+        </section>
+      )}
+
+      {colecaoBuscas && <SecaoColecao titulo={colecaoBuscas.titulo} itens={colecaoBuscas.itens} />}
+
       {beforeAI.map(({ section, items, total }) => (
         <HomeSectionRow key={section.id} titulo={section.titulo} items={items} total={total} />
       ))}
 
       {recomendados.length > 0 && (
-        <section className="secao-tela-cheia py-4">
+        <section className="secao-tela-cheia py-6 md:py-4">
           <div className="flex items-center gap-2 mb-3 px-3 relative z-[101] pointer-events-none">
             <i className="ti ti-sparkles text-gold text-base" aria-hidden="true" />
             <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white">Escolhido para você</h2>
@@ -335,8 +366,14 @@ export default async function HomePage() {
         </section>
       )}
 
-      {afterAI.map(({ section, items, total }) => (
-        <HomeSectionRow key={section.id} titulo={section.titulo} items={items} total={total} />
+      {afterAI.map(({ section, items, total }, i) => (
+        <Fragment key={section.id}>
+          <HomeSectionRow titulo={section.titulo} items={items} total={total} />
+          {/* Uma seção temática a cada 2 categorias, como nos streamings. */}
+          {i % 2 === 0 && outrasColecoes[i / 2] && (
+            <SecaoColecao titulo={outrasColecoes[i / 2].titulo} itens={outrasColecoes[i / 2].itens} />
+          )}
+        </Fragment>
       ))}
     </div>
   );

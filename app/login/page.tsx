@@ -5,20 +5,41 @@ import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { Logo } from '@/components/Logo';
 
-// Agente de Usuário: tela simples de acesso. Não há cadastro público —
-// usuários autorizados são criados por você (admin) via Supabase Auth
-// ou pelo painel de administração.
+// Agente de Usuário: entrar ou criar conta (sem confirmação de e-mail).
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
+  const [criando, setCriando] = useState(false);
   const router = useRouter();
 
   const entrar = async (e: React.FormEvent) => {
     e.preventDefault();
     setErro('');
     setCarregando(true);
+
+    if (criando) {
+      // Cria a conta já confirmada (sem e-mail de confirmação).
+      try {
+        const res = await fetch('/api/cadastro', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, senha })
+        });
+        const dados = await res.json();
+        if (!res.ok) {
+          setErro(dados.erro || 'Não foi possível criar a conta.');
+          setCarregando(false);
+          return;
+        }
+      } catch {
+        setErro('Sem conexão. Tente de novo.');
+        setCarregando(false);
+        return;
+      }
+    }
+
     const { error } = await supabaseBrowser.auth.signInWithPassword({
       email,
       password: senha
@@ -35,7 +56,7 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center px-5">
       <form onSubmit={entrar} className="w-full max-w-[280px] flex flex-col items-center">
         <Logo width={160} className="mb-6" />
-        <p className="text-[11px] text-textmuted tracking-widest mb-4">ACESSO RESTRITO</p>
+        <p className="text-[11px] text-textmuted tracking-widest mb-4">{criando ? 'CRIAR CONTA' : 'ENTRAR'}</p>
 
         <input
           type="email"
@@ -48,7 +69,8 @@ export default function LoginPage() {
         <input
           type="password"
           required
-          placeholder="senha"
+          placeholder={criando ? 'senha (mín. 6 caracteres)' : 'senha'}
+          minLength={criando ? 6 : undefined}
           value={senha}
           onChange={(e) => setSenha(e.target.value)}
           className="w-full bg-card border border-border rounded-card px-3 py-2.5 text-sm text-white mb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
@@ -61,7 +83,17 @@ export default function LoginPage() {
           disabled={carregando}
           className="focusable w-full bg-accent text-white text-sm font-medium rounded-card py-2.5 disabled:opacity-60"
         >
-          {carregando ? 'Entrando...' : 'Entrar'}
+          {carregando ? 'Aguarde...' : criando ? 'Criar conta' : 'Entrar'}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCriando((v) => !v);
+            setErro('');
+          }}
+          className="focusable mt-4 text-[13px] text-gold"
+        >
+          {criando ? 'Já tenho conta — entrar' : 'Não tenho conta — criar'}
         </button>
       </form>
     </div>

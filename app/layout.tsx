@@ -6,6 +6,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { PlatformProvider } from '@/components/PlatformProvider';
 import { HeroPreviewProvider } from '@/components/HeroPreviewContext';
 import { SplashScreen } from '@/components/SplashScreen';
+import { InstalarApp } from '@/components/InstalarApp';
 
 // Agente de layout: fontes oficiais do sistema. Inter para textos
 // corridos (legível em qualquer tamanho de tela) e Poppins (mais
@@ -51,6 +52,7 @@ export default function RootLayout({
           href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"
         />
         <link rel="manifest" href="/manifest.json" />
+        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
         {/* iOS ignora boa parte do manifest.json — sem essas tags, o
             "Adicionar à Tela de Início" no Safari não fica em modo
             app (aparece a barra do navegador por cima). */}
@@ -66,6 +68,7 @@ export default function RootLayout({
             <Sidebar />
             <main className="md:pl-[92px] pb-24 md:pb-0">{children}</main>
             <BottomNav />
+            <InstalarApp />
           </PlatformProvider>
         </HeroPreviewProvider>
       </body>

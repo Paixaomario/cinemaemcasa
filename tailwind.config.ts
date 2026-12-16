@@ -36,7 +36,8 @@ const config: Config = {
       },
       boxShadow: {
         // Sombra leve para as capas não ficarem "sem borda" no fundo preto.
-        card: '0 3px 12px rgba(0,0,0,0.6)'
+        // Brilho claro e suave atrás da capa (destaca do fundo preto).
+        card: '0 0 16px rgba(255,255,255,0.13), 0 4px 10px rgba(0,0,0,0.5)'
       }
     }
   },

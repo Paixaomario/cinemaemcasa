@@ -85,8 +85,9 @@ function maisPontuados(m: Map<number, number>): number[] {
     .map(([id]) => id);
 }
 
-async function montarTop10(): Promise<ItemTop10[]> {
-  const { filmes, series } = await pontuarTMDB();
+async function montarTop10(apenas?: 'series'): Promise<ItemTop10[]> {
+  const { filmes: todosFilmes, series } = await pontuarTMDB();
+  const filmes = apenas === 'series' ? new Map<number, number>() : todosFilmes;
   const candidatos: Candidato[] = [];
 
   const idsFilmes = maisPontuados(filmes);
@@ -146,7 +147,35 @@ async function montarTop10(): Promise<ItemTop10[]> {
 
   // Se o seu banco tem menos de 10 dos títulos em alta, completa com os
   // filmes mais bem avaliados do catálogo, para a seção ficar sempre com 10.
-  if (escolhidos.length < 10) {
+  if (escolhidos.length < 10 && apenas === 'series') {
+    const jaTem = new Set(escolhidos.map((c) => c.id));
+    const { data } = await supabasePublic
+      .from('series')
+      .select('*')
+      .not('rating', 'is', null)
+      .order('rating', { ascending: false })
+      .limit(60);
+    for (const sr of (data || []) as Record<string, any>[]) {
+      if (escolhidos.length >= 10) break;
+      if (jaTem.has(sr.id_n) || contemTermoAdulto(sr.genero)) continue;
+      escolhidos.push({
+        id: sr.id_n,
+        href: `/series/${sr.id_n}`,
+        titulo: limparTituloExibicao(sr.titulo || ''),
+        poster: tamanhoTMDB(sr.poster || sr.capa, 'w500'),
+        fundo: tamanhoTMDB(sr.banner, 'w1280'),
+        ano: sr.ano ?? null,
+        rating: sr.rating ?? null,
+        trailer: sr.trailer ?? null,
+        duracao: sr.tmdb_runtime ?? null,
+        descricao: sr.descricao ?? null,
+        tmdbId: sr.tmdb_id ?? null,
+        tipo: 'series',
+        categoria: sr.genero ?? null,
+        pontos: 0
+      });
+    }
+  } else if (escolhidos.length < 10) {
     const jaTem = new Set(escolhidos.filter((c) => c.tipo === 'movie').map((c) => c.id));
     const { data } = await supabasePublic
       .from('cinema')
@@ -183,4 +212,5 @@ async function montarTop10(): Promise<ItemTop10[]> {
 
 // Top 10 em cache por 3 horas: o ranking dos streamings muda devagar e
 // isso evita dezenas de chamadas ao TMDB a cada visita.
-export const getTop10 = unstable_cache(montarTop10, ['top10-home'], { revalidate: 10800 });
+export const getTop10 = unstable_cache(() => montarTop10(), ['top10-home'], { revalidate: 10800 });
+export const getTop10Series = unstable_cache(() => montarTop10('series'), ['top10-series-home'], { revalidate: 10800 });
