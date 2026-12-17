@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 
 export default async function AssistirJuntoPage({ params }: { params: { roomId: string } }) {
   const { data: salaBruta } = await supabaseServer
-    .from('watch_party_rooms')
+    .from('party_rooms')
     .select('*')
     .eq('id', params.roomId)
     .maybeSingle();
@@ -13,8 +13,8 @@ export default async function AssistirJuntoPage({ params }: { params: { roomId: 
   // Adapta a tabela real (is_playing) ao formato usado pela tela.
   const room = {
     ...salaBruta,
-    is_active: true,
-    started_at: salaBruta.is_playing ? salaBruta.last_activity || salaBruta.created_at : null
+    is_active: salaBruta.is_active !== false,
+    started_at: salaBruta.started_at || null
   };
 
   let videoSrc: string | null = null;

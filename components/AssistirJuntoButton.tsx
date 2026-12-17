@@ -37,13 +37,15 @@ export function AssistirJuntoButton({ contentId, contentType, titulo }: Props) {
     }
 
     // Tabela real do banco: watch_party_rooms (id uuid gerado pelo banco).
+    const salaId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/-/g, '').slice(0, 12);
     const { data: sala, error } = await supabaseBrowser
-      .from('watch_party_rooms')
+      .from('party_rooms')
       .insert({
-        content_id: contentId,
+        id: salaId,
+        content_id: String(contentId),
         content_type: contentType,
         host_id: userData.user.id,
-        is_playing: false
+        is_active: true
       })
       .select('id')
       .single();

@@ -33,7 +33,7 @@ export function PartyChat({ roomId, nome }: Props) {
 
     (async () => {
       const { data } = await supabaseBrowser
-        .from('watch_party_messages')
+        .from('party_messages')
         .select('*')
         .eq('room_id', roomId)
         .order('created_at', { ascending: true })
@@ -42,10 +42,10 @@ export function PartyChat({ roomId, nome }: Props) {
     })();
 
     const channel = supabaseBrowser
-      .channel(`watch_party_messages:${roomId}`)
+      .channel(`party_messages:${roomId}`)
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'watch_party_messages', filter: `room_id=eq.${roomId}` },
+        { event: 'INSERT', schema: 'public', table: 'party_messages', filter: `room_id=eq.${roomId}` },
         (payload) => {
           setMensagens((prev) => [...prev, adaptar(payload.new)]);
         }
@@ -66,10 +66,9 @@ export function PartyChat({ roomId, nome }: Props) {
     const mensagem = conteudo.trim().slice(0, MAX_CHARS);
     if (!mensagem) return;
     const { data: u } = await supabaseBrowser.auth.getUser();
-    await supabaseBrowser.from('watch_party_messages').insert({
+    await supabaseBrowser.from('party_messages').insert({
       room_id: roomId,
-      user_id: u.user?.id ?? null,
-      user_name: nome,
+      sender_name: nome,
       message: mensagem
     });
     setTexto('');

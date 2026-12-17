@@ -40,6 +40,7 @@ export default function PerfilPage() {
   const [pinDigitado, setPinDigitado] = useState('');
   const [erro, setErro] = useState('');
   const [semTabela, setSemTabela] = useState(false);
+  const [detalheErro, setDetalheErro] = useState('');
 
   const carregar = async (uid: string) => {
     const { data, error } = await supabaseBrowser
@@ -48,6 +49,7 @@ export default function PerfilPage() {
       .eq('user_id', uid)
       .order('criado_em', { ascending: true });
     if (error) {
+      setDetalheErro(`${error.code || ''} ${error.message || ''}`.trim());
       setSemTabela(true);
       setCarregando(false);
       return;
@@ -159,11 +161,12 @@ export default function PerfilPage() {
 
   if (semTabela) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6 text-center">
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center">
         <p className="text-sm text-white/80 max-w-[340px]">
-          Falta criar a tabela de perfis no Supabase. Rode o arquivo <b>supabase/perfis_assistindo.sql</b> no SQL
-          Editor e recarregue esta página.
+          Não foi possível carregar os perfis. Rode <b>supabase/corrigir-permissoes.sql</b> no SQL Editor e
+          recarregue.
         </p>
+        {detalheErro && <p className="text-[11px] text-white/50 mt-3 break-words">Erro: {detalheErro}</p>}
       </div>
     );
   }

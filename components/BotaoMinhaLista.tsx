@@ -31,7 +31,7 @@ export function BotaoMinhaLista({ contentId, contentType }: Props) {
         .from('favorites')
         .select('id')
         .eq('user_id', uid)
-        .eq('content_id', contentId)
+        .eq('legacy_id', contentId)
         .eq('content_type', contentType)
         .maybeSingle();
       setSalvo(!!existente);
@@ -55,14 +55,14 @@ export function BotaoMinhaLista({ contentId, contentType }: Props) {
         .from('favorites')
         .delete()
         .eq('user_id', userId)
-        .eq('content_id', contentId)
+        .eq('legacy_id', contentId)
         .eq('content_type', contentType);
       if (error) setErro(true);
       else setSalvo(false);
     } else {
       const { error } = await supabaseBrowser.from('favorites').insert({
         user_id: userId,
-        content_id: contentId,
+        legacy_id: contentId,
         content_type: contentType
       });
       if (error) setErro(true);

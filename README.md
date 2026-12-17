@@ -1091,3 +1091,6 @@ Com base no diagnóstico do seu Supabase: o progresso agora usa a tabela existen
 - **Estatísticas** (`/admin/estatisticas`): rode `supabase/estatisticas.sql` (função só para admins).
 - **Modo descanso**: tela preta com a marca após 30 min parado (não no player).
 - **Séries**: seção "Mais como este".
+
+## 64. Projeto Supabase correto
+Banco real: `favorites.legacy_id` (filmes/séries), `party_rooms`/`party_messages` (Assistir Juntos), `home_sections` com data/hora. Rode só `supabase/TUDO-EM-UM.sql`.
