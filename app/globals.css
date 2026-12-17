@@ -223,3 +223,62 @@ body {
   color: #fff;
   text-shadow: 0 0 6px #fff, 0 0 16px #e8c97a, 0 0 32px #e8c97a !important;
 }
+
+/* Layout NATALINO (seção programada "Celebrando o Natal"): fundo vermelho/
+   verde, luzes piscando no topo e neve caindo atrás das capas. Só nesta
+   seção; respeita "reduzir movimento". */
+.secao-natal {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(180deg, rgba(140, 18, 28, 0.55) 0%, rgba(12, 54, 34, 0.6) 100%);
+  border-top: 2px solid rgba(232, 201, 122, 0.7);
+  border-bottom: 2px solid rgba(232, 201, 122, 0.7);
+  box-shadow: inset 0 0 60px rgba(255, 215, 120, 0.12);
+}
+.secao-natal h2 {
+  text-shadow: 0 0 6px #fff, 0 0 18px #ff5a5a, 0 0 34px #e8c97a !important;
+}
+.secao-natal::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 10px;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 12px 5px, #ff3b3b 0 4px, transparent 5px) 0 0 / 48px 10px repeat-x,
+    radial-gradient(circle at 36px 5px, #5dff8a 0 4px, transparent 5px) 0 0 / 48px 10px repeat-x,
+    radial-gradient(circle at 24px 5px, #ffd96a 0 4px, transparent 5px) 0 0 / 48px 10px repeat-x;
+  animation: luzes-natal 1.6s steps(2, jump-none) infinite;
+}
+.secao-natal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+    radial-gradient(3px 3px at 90px 80px, #fff, transparent),
+    radial-gradient(2px 2px at 160px 20px, #fff, transparent),
+    radial-gradient(3px 3px at 230px 120px, #fff, transparent),
+    radial-gradient(2px 2px at 60px 150px, #fff, transparent);
+  background-size: 260px 180px;
+  opacity: 0.8;
+  animation: neve-natal 9s linear infinite;
+}
+@keyframes luzes-natal {
+  0% { opacity: 1; filter: hue-rotate(0deg); }
+  100% { opacity: 0.45; filter: hue-rotate(120deg); }
+}
+@keyframes neve-natal {
+  from { background-position: 0 0; }
+  to { background-position: 40px 180px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .secao-natal::before,
+  .secao-natal::after {
+    animation: none;
+  }
+}

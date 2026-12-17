@@ -1083,3 +1083,11 @@ Com base no diagnóstico do seu Supabase: o progresso agora usa a tabela existen
 - **Vídeo só com áudio:** o player detecta (codec H.265/HEVC) e avisa. `scripts/verificar-videos.mjs` gera o relatório de links/codecs; `scripts/converter-videos.sh` converte para H.264.
 - **Sugestões implementadas:** relatório de vídeos com problema, sino de Novidades (7 dias), Pular abertura (90s nos 3 primeiros minutos de episódios), Gostei/Não gostei (grava em `ratings`), PIN por perfil, painel `/admin/programacao` (datas das seções).
 - **Supabase > Authentication > URL Configuration:** Site URL = `https://cinemaemcasa.vercel.app`; Redirect URLs: `https://cinemaemcasa.vercel.app/**` e `http://localhost:3000/**`.
+
+## 63. Natal, busca com filtros, estatísticas e modo descanso
+- **Natal**: seção com "natal" no título ganha layout festivo (luzes, neve, fundo vermelho/verde, selo "ESPECIAL DE NATAL"). Rode de novo `supabase/secoes_programadas.sql` (define `destaque='natal'`). Admin: `/admin/programacao`.
+- **Busca**: filtros por tipo, ano, nota e gênero.
+- **`supabase/diagnostico-completo.sql`**: somente leitura; cole o resultado da coluna `diagnostico` para análise.
+- **Estatísticas** (`/admin/estatisticas`): rode `supabase/estatisticas.sql` (função só para admins).
+- **Modo descanso**: tela preta com a marca após 30 min parado (não no player).
+- **Séries**: seção "Mais como este".

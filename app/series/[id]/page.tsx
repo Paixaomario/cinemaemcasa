@@ -12,6 +12,7 @@ import { ElencoRow } from '@/components/ElencoRow';
 import { LinkAssistir } from '@/components/LinkAssistir';
 import { MarcadorAssistidos } from '@/components/MarcadorAssistidos';
 import type { Serie, Temporada, Episodio } from '@/lib/types';
+import { HorizontalRow } from '@/components/HorizontalRow';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 
@@ -56,6 +57,20 @@ export default async function SerieDetalhesPage({
     temporadas.find((t) => String(t.numero_temporada) === searchParams.temporada) ||
     temporadas[0];
   const episodios = temporadaAtual ? await getEpisodios(temporadaAtual.id_n) : [];
+
+  // "Mais como este": outras séries com o primeiro gênero em comum
+  const primeiroGenero = (serie.genero || '').split(/[,/]/)[0]?.trim();
+  let parecidas: any[] = [];
+  if (primeiroGenero) {
+    const { data } = await supabasePublic
+      .from('series')
+      .select('id_n,titulo,poster,capa,ano,rating,trailer,tmdb_id')
+      .ilike('genero', `%${primeiroGenero}%`)
+      .neq('id_n', serie.id_n)
+      .order('rating', { ascending: false, nullsFirst: false })
+      .limit(16);
+    parecidas = data || [];
+  }
 
   const reforco = serie.tmdb_id ? await getMetadadosDoTMDB(serie.tmdb_id, 'series') : null;
 
@@ -186,6 +201,27 @@ export default async function SerieDetalhesPage({
           );
         })}
       </div>
+
+      {parecidas.length > 0 && (
+        <div className="relative z-10 bg-black pb-10">
+          <h2 className="px-6 md:px-10 text-[20px] md:text-[32px] lg:text-[40px] font-heading font-bold mb-3">
+            Mais como este
+          </h2>
+          <HorizontalRow
+            items={parecidas.map((r) => ({
+              id: r.id_n,
+              href: `/series/${r.id_n}`,
+              poster: r.poster || r.capa,
+              titulo: r.titulo,
+              ano: r.ano,
+              rating: r.rating,
+              trailer: r.trailer,
+              tmdbId: r.tmdb_id,
+              tipo: 'series' as const
+            }))}
+          />
+        </div>
+      )}
     </div>
   );
 }

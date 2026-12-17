@@ -16,6 +16,11 @@ export function LiveSearch() {
   const [buscando, setBuscando] = useState(false);
   const [ouvindo, setOuvindo] = useState(false);
   const [temVoz, setTemVoz] = useState(false);
+  const [tipo, setTipo] = useState<'todos' | 'movie' | 'series'>('todos');
+  const [anoMin, setAnoMin] = useState('');
+  const [notaMin, setNotaMin] = useState('');
+  const [genero, setGenero] = useState('');
+  const temFiltro = tipo !== 'todos' || !!anoMin || !!notaMin || !!genero.trim();
 
   // Busca por voz (Web Speech API) — só aparece onde o navegador suporta
   // (Chrome/Edge/Android; a maioria das TVs LG não tem: lá use o botão de
@@ -46,7 +51,7 @@ export function LiveSearch() {
 
   useEffect(() => {
     const termoAtual = termo.trim();
-    if (!termoAtual) {
+    if (!termoAtual && !temFiltro) {
       setResultados([]);
       return;
     }
@@ -56,18 +61,40 @@ export function LiveSearch() {
       // search_catalog não existe no banco: busca direto em filmes e séries
       // (2 consultas leves, 15 resultados de cada).
       const padrao = `%${termoAtual.replace(/[%,()]/g, ' ')}%`;
+      const generoPadrao = `%${genero.trim().replace(/[%,()]/g, ' ')}%`;
+
+      let qf = supabaseBrowser
+        .from('cinema')
+        .select('id,titulo,description,category,year,poster,banner,url,rating')
+        .eq('type', 'movie');
+      let qs = supabaseBrowser
+        .from('series')
+        .select('id_n,titulo,descricao,genero,ano,poster,capa,banner,rating');
+      if (termoAtual) {
+        qf = qf.ilike('titulo', padrao);
+        qs = qs.ilike('titulo', padrao);
+      }
+      if (anoMin) {
+        qf = qf.gte('year', Number(anoMin));
+        qs = qs.gte('ano', Number(anoMin));
+      }
+      if (notaMin) {
+        qf = qf.gte('rating', Number(notaMin));
+        qs = qs.gte('rating', Number(notaMin));
+      }
+      if (genero.trim()) {
+        qf = qf.ilike('category', generoPadrao);
+        qs = qs.ilike('genero', generoPadrao);
+      }
+      // Sem texto digitado, mostra os mais bem avaliados dentro dos filtros.
+      if (!termoAtual) {
+        qf = qf.order('rating', { ascending: false, nullsFirst: false });
+        qs = qs.order('rating', { ascending: false, nullsFirst: false });
+      }
+      const vazio = Promise.resolve({ data: [] as any[] });
       const [f, sr] = await Promise.all([
-        supabaseBrowser
-          .from('cinema')
-          .select('id,titulo,description,category,year,poster,banner,url')
-          .eq('type', 'movie')
-          .ilike('titulo', padrao)
-          .limit(15),
-        supabaseBrowser
-          .from('series')
-          .select('id_n,titulo,descricao,genero,ano,poster,capa,banner')
-          .ilike('titulo', padrao)
-          .limit(15)
+        tipo === 'series' ? vazio : qf.limit(15),
+        tipo === 'movie' ? vazio : qs.limit(15)
       ]);
       const data: SearchCatalogItem[] = [
         ...(f.data || []).map((x: any) => ({
@@ -89,7 +116,7 @@ export function LiveSearch() {
     }, 300);
 
     return () => clearTimeout(t);
-  }, [termo]);
+  }, [termo, tipo, anoMin, notaMin, genero, temFiltro]);
 
   return (
     <div className="px-5 pt-6 pb-10">
@@ -118,7 +145,61 @@ export function LiveSearch() {
         )}
       </div>
 
-      {termo.trim() && !buscando && resultados.length === 0 && (
+      <div className="flex flex-wrap items-center gap-2 mb-6 max-w-2xl text-[13px]">
+        {([['todos', 'Tudo'], ['movie', 'Filmes'], ['series', 'Séries']] as const).map(([valor, rotulo]) => (
+          <button
+            key={valor}
+            type="button"
+            onClick={() => setTipo(valor)}
+            aria-pressed={tipo === valor}
+            className={`focusable rounded-full px-4 py-1.5 border ${
+              tipo === valor ? 'bg-gold text-black border-gold' : 'bg-white/10 text-white border-border'
+            }`}
+          >
+            {rotulo}
+          </button>
+        ))}
+        <input
+          value={anoMin}
+          onChange={(e) => setAnoMin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+          inputMode="numeric"
+          placeholder="Ano a partir de"
+          className="w-[130px] bg-card border border-border rounded-full px-3 py-1.5 text-white placeholder:text-textmuted"
+        />
+        <select
+          value={notaMin}
+          onChange={(e) => setNotaMin(e.target.value)}
+          className="bg-card border border-border rounded-full px-3 py-1.5 text-white"
+          aria-label="Nota mínima"
+        >
+          <option value="">Qualquer nota</option>
+          <option value="6">Nota 6+</option>
+          <option value="7">Nota 7+</option>
+          <option value="8">Nota 8+</option>
+        </select>
+        <input
+          value={genero}
+          onChange={(e) => setGenero(e.target.value)}
+          placeholder="Gênero (ex.: Ação)"
+          className="w-[150px] bg-card border border-border rounded-full px-3 py-1.5 text-white placeholder:text-textmuted"
+        />
+        {temFiltro && (
+          <button
+            type="button"
+            onClick={() => {
+              setTipo('todos');
+              setAnoMin('');
+              setNotaMin('');
+              setGenero('');
+            }}
+            className="focusable text-gold underline"
+          >
+            Limpar filtros
+          </button>
+        )}
+      </div>
+
+      {(termo.trim() || temFiltro) && !buscando && resultados.length === 0 && (
         <p className="text-sm text-textmuted">Nenhum título encontrado para &ldquo;{termo}&rdquo;.</p>
       )}
 

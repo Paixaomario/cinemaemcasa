@@ -59,6 +59,10 @@ export default function AdminPage() {
         Programar seções (data e hora)
       </Link>
       <br />
+      <Link href="/admin/estatisticas" className="text-[12px] text-white underline mb-2 inline-block">
+        Mais assistidos (estatísticas)
+      </Link>
+      <br />
       <Link href="/admin/secoes" className="text-[12px] text-white underline mb-6 inline-block">
         Gerenciar seções da Home →
       </Link>

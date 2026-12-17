@@ -30,7 +30,7 @@ export default function AdminProgramacaoPage() {
   const [autorizado, setAutorizado] = useState<boolean | null>(null);
   const [regras, setRegras] = useState<Regra[]>([]);
   const [erro, setErro] = useState('');
-  const [nova, setNova] = useState({ chave: '', de: '', ate: '', neon: false });
+  const [nova, setNova] = useState({ chave: '', de: '', ate: '', destaque: '' });
 
   const carregar = async () => {
     const { data, error } = await supabaseBrowser.from('secoes_programadas').select('*').order('criado_em', { ascending: false });
@@ -56,10 +56,10 @@ export default function AdminProgramacaoPage() {
       chave: nova.chave.trim(),
       exibir_de: paraIso(nova.de),
       exibir_ate: paraIso(nova.ate),
-      destaque: nova.neon ? 'neon' : null
+      destaque: nova.destaque || null
     });
     if (error) return setErro('Não foi possível salvar (você é administrador?).');
-    setNova({ chave: '', de: '', ate: '', neon: false });
+    setNova({ chave: '', de: '', ate: '', destaque: '' });
     carregar();
   };
 
@@ -91,9 +91,12 @@ export default function AdminProgramacaoPage() {
         <label className="text-[12px] text-textmuted">Some em
           <input type="datetime-local" value={nova.ate} onChange={(e) => setNova({ ...nova, ate: e.target.value })} className="block mt-1 bg-card border border-border rounded-card px-3 py-2 text-sm text-white" />
         </label>
-        <label className="flex items-center gap-2 text-[13px]">
-          <input type="checkbox" checked={nova.neon} onChange={(e) => setNova({ ...nova, neon: e.target.checked })} className="accent-[#E8C97A]" />
-          Destaque neon
+        <label className="text-[12px] text-textmuted">Destaque
+          <select value={nova.destaque} onChange={(e) => setNova({ ...nova, destaque: e.target.value })} className="block mt-1 bg-card border border-border rounded-card px-3 py-2 text-sm text-white">
+            <option value="">Normal</option>
+            <option value="neon">Neon (título brilhante)</option>
+            <option value="natal">Natalino (luzes, neve, fundo vermelho e verde)</option>
+          </select>
         </label>
         {erro && <p className="text-[12px] text-red-400">{erro}</p>}
         <button type="submit" className="focusable bg-accent text-white text-sm rounded-card py-2.5">Adicionar</button>
@@ -103,7 +106,7 @@ export default function AdminProgramacaoPage() {
         {regras.map((r) => (
           <li key={r.id} className="bg-panel border border-border rounded-card p-3 flex items-center gap-3">
             <div className="flex-1 text-[13px]">
-              <p className="font-medium">“{r.chave}” {r.destaque === 'neon' && <span className="text-gold">· neon</span>} {!r.ativo && <span className="text-textmuted">· desligada</span>}</p>
+              <p className="font-medium">“{r.chave}” {r.destaque && <span className="text-gold">· {r.destaque}</span>} {!r.ativo && <span className="text-textmuted">· desligada</span>}</p>
               <p className="text-textmuted">
                 {r.exibir_de ? new Date(r.exibir_de).toLocaleString('pt-BR') : 'já visível'} → {r.exibir_ate ? new Date(r.exibir_ate).toLocaleString('pt-BR') : 'sem data para sumir'}
               </p>
