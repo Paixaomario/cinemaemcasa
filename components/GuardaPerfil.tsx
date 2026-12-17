@@ -1,26 +1,41 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { lerPerfilAtivo } from '@/lib/perfilAtivo';
 
-const LIVRES = ['/login', '/perfil', '/redefinir-senha', '/assistir', '/admin'];
+const LIVRES = ['/login', '/redefinir-senha'];
 
-// Quem está logado e ainda não escolheu o perfil (ou escolheu há mais
-// de 12h) vê "Quem está assistindo?" primeiro, como na Netflix.
-// Visitantes sem login continuam navegando normalmente.
+// Como nos grandes streamings: sem login não se vê nada; logado, mas sem
+// perfil escolhido (ou escolhido há mais de 12h), vai para "Quem está
+// assistindo?". Enquanto confere, uma tela preta cobre o conteúdo.
 export function GuardaPerfil() {
-  const pathname = usePathname();
+  const pathname = usePathname() || '';
   const router = useRouter();
+  const livre = LIVRES.some((p) => pathname === p || pathname.startsWith(p + '/'));
+  const [liberado, setLiberado] = useState(false);
 
   useEffect(() => {
-    if (LIVRES.some((p) => pathname.startsWith(p) || pathname.includes('/assistir'))) return;
-    if (lerPerfilAtivo()) return;
+    if (livre) return;
+    let ativo = true;
     supabaseBrowser.auth.getSession().then(({ data }) => {
-      if (data.session) router.replace('/perfil');
+      if (!ativo) return;
+      if (!data.session) {
+        router.replace('/login');
+        return;
+      }
+      if (pathname.startsWith('/perfil') || lerPerfilAtivo()) {
+        setLiberado(true);
+        return;
+      }
+      router.replace('/perfil');
     });
-  }, [pathname, router]);
+    return () => {
+      ativo = false;
+    };
+  }, [pathname, livre, router]);
 
-  return null;
+  if (livre || liberado) return null;
+  return <div className="fixed inset-0 z-[500] bg-black" aria-hidden="true" />;
 }

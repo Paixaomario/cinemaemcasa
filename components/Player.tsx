@@ -1,5 +1,6 @@
 'use client';
 
+import { normalizarFaixas } from '@/lib/faixas';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import 'video.js/dist/video-js.css';
@@ -25,8 +26,8 @@ interface Track {
 interface Props {
   src: string | null;
   poster?: string | null;
-  subtitles?: Track[] | null;
-  audioTracks?: Track[] | null;
+  subtitles?: unknown;
+  audioTracks?: unknown;
   nextEpisodeHref?: string | null;
   contentId: string;
   userId?: string | null;
@@ -45,14 +46,16 @@ interface Props {
 export function PlayerVideoJS({
   src,
   poster,
-  subtitles,
-  audioTracks,
+  subtitles: subtitlesBruto,
+  audioTracks: audioTracksBruto,
   nextEpisodeHref,
   contentId,
   userId,
   startAt,
   exitHref
 }: Props) {
+  const subtitles = normalizarFaixas(subtitlesBruto);
+  const audioTracks = normalizarFaixas(audioTracksBruto);
   const videoElRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<VideoJsPlayer | null>(null);
   const router = useRouter();
@@ -60,6 +63,26 @@ export function PlayerVideoJS({
   const [audioTrack, setAudioTrack] = useState(audioTracks?.[0]?.lang || '');
   const [subtitleTrack, setSubtitleTrack] = useState('off');
   const [menuAberto, setMenuAberto] = useState(false);
+
+  // Legenda escolhida no menu: liga o arquivo .vtt correspondente.
+  useEffect(() => {
+    const player = playerRef.current as any;
+    if (!player) return;
+    const lista = player.remoteTextTracks?.();
+    if (lista) {
+      for (let i = lista.length - 1; i >= 0; i--) player.removeRemoteTextTrack(lista[i]);
+    }
+    if (subtitleTrack === 'off') return;
+    const faixa = subtitles.find((x) => x.lang === subtitleTrack);
+    if (!faixa?.url) return;
+    player.addRemoteTextTrack(
+      { kind: 'subtitles', src: faixa.url.replace(/^http:/, 'https:'), srclang: 'pt', label: faixa.lang, default: true },
+      false
+    );
+    const t = player.textTracks?.();
+    if (t) setTimeout(() => { for (let i = 0; i < t.length; i++) if (t[i].label === faixa.lang) t[i].mode = 'showing'; }, 200);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtitleTrack]);
   const [controlesVisiveis, setControlesVisiveis] = useState(true);
   const [erro, setErro] = useState<null | 'sem-arquivo' | 'falha' | 'lento' | 'codec'>(src ? null : 'sem-arquivo');
   const [carregando, setCarregando] = useState(!!src);

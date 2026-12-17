@@ -1095,3 +1095,10 @@ Com base no diagnóstico do seu Supabase: o progresso agora usa a tabela existen
 ## 64. Projeto Supabase correto
 Banco real: `favorites.legacy_id` (filmes/séries), `party_rooms`/`party_messages` (Assistir Juntos), `home_sections` com data/hora. Rode só `supabase/TUDO-EM-UM.sql`.
 - Sino de novidades agora inclui episódios novos (7 dias, agrupados por série).
+
+## 65. Acesso fechado, login com capas, legendas
+- `middleware.ts` + `GuardaPerfil`: sem login nada abre; depois do login vem "Quem está assistindo?".
+- Login com mosaico de capas aleatórias (`LoginFundo`).
+- Legendas: aceita `{"pt":"url.vtt"}`; o player agora liga a legenda escolhida (`lib/faixas.ts`).
+- Cadastro: sem `SUPABASE_SERVICE_ROLE_KEY` cai no `signUp` do Supabase (desligue "Confirm email").
+- Home: `hora_inicio/hora_fim` de `home_sections` são só a hora das datas, não janela diária.

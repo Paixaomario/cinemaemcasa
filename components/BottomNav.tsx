@@ -21,7 +21,7 @@ export function BottomNav() {
 
   // Some invisível na página de exibição (player) — precisa ser tela
   // cheia, sem elementos de navegação por cima do vídeo.
-  if (pathname.includes('/assistir')) return null;
+  if (pathname.includes('/assistir') || ['/login', '/perfil', '/redefinir-senha'].some((p) => pathname.startsWith(p))) return null;
 
   return (
     <nav

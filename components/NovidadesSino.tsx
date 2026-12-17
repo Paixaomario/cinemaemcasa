@@ -23,7 +23,10 @@ export function NovidadesSino() {
   const [aberto, setAberto] = useState(false);
   const [vistoEm, setVistoEm] = useState(0);
 
+  const oculto = pathname.includes('/assistir') || pathname.startsWith('/login') || pathname.startsWith('/perfil') || pathname.startsWith('/redefinir');
+
   useEffect(() => {
+    if (oculto) return;
     try {
       setVistoEm(Number(localStorage.getItem(VISTO) || 0));
       const cache = sessionStorage.getItem('novidades_cache');
@@ -91,9 +94,9 @@ export function NovidadesSino() {
         }
       }
     })();
-  }, []);
+  }, [oculto]);
 
-  if (pathname.includes('/assistir') || pathname.startsWith('/login') || pathname.startsWith('/perfil')) return null;
+  if (oculto) return null;
 
   const novos = itens.filter((i) => new Date(i.created_at).getTime() > vistoEm).length;
 

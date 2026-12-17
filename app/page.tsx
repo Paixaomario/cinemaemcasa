@@ -192,16 +192,9 @@ async function getSections(): Promise<HomeSection[]> {
     .eq('ativo', true)
     .order('posicao', { ascending: true });
   const agora = new Date();
-  // hora atual em Brasília (HH:MM:SS) para a janela diária hora_inicio/hora_fim
-  const horaBR = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(agora);
   const naJanela = (x: any) => {
     if (x.data_inicio && new Date(x.data_inicio) > agora) return false;
     if (x.data_fim && new Date(x.data_fim) < agora) return false;
-    if (x.hora_inicio && x.hora_fim) {
-      const ini = String(x.hora_inicio), fim = String(x.hora_fim);
-      const dentro = ini <= fim ? horaBR >= ini && horaBR <= fim : horaBR >= ini || horaBR <= fim;
-      if (!dentro) return false;
-    }
     return true;
   };
   const validas = (data || []).filter((x: HomeSection) => x && x.titulo && Array.isArray(x.categorias) && naJanela(x));

@@ -1,3 +1,4 @@
+import { normalizarFaixas } from '@/lib/faixas';
 export const revalidate = 300;
 
 import { supabasePublic } from '@/lib/supabase/server';
@@ -46,8 +47,9 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
   const duracao = filme.duration || reforco?.duracao;
   const classificacao = reforco?.classificacao;
   const bandeira = reforco?.bandeira;
-  const idiomasAudio = (filme.audio_tracks?.map((a) => a.lang) || reforco?.idiomasAudio || []).filter(Boolean);
-  const idiomasLegenda = (filme.subtitles?.map((s) => s.lang) || []).filter(Boolean);
+  const faixasAudio = normalizarFaixas(filme.audio_tracks).map((a) => a.lang);
+  const idiomasAudio = (faixasAudio.length ? faixasAudio : reforco?.idiomasAudio || []).filter(Boolean);
+  const idiomasLegenda = normalizarFaixas(filme.subtitles).map((s) => s.lang).filter(Boolean);
 
   const relacionados = await getRelacionados(filme.relacionados);
 

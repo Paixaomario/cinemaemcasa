@@ -28,7 +28,7 @@ export function Sidebar() {
     setForcarFechado(false);
   }, [pathname]);
 
-  if (pathname.includes('/assistir')) return null;
+  if (pathname.includes('/assistir') || ['/login', '/perfil', '/redefinir-senha'].some((p) => pathname.startsWith(p))) return null;
 
   const aoClicarItem = (e: React.MouseEvent<HTMLAnchorElement>) => {
     setForcarFechado(true);

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { Logo } from '@/components/Logo';
+import { LoginFundo } from '@/components/LoginFundo';
 
 // Agente de Usuário: entrar ou criar conta (sem confirmação de e-mail).
 export default function LoginPage() {
@@ -44,7 +45,21 @@ export default function LoginPage() {
           body: JSON.stringify({ email, senha })
         });
         const dados = await res.json();
-        if (!res.ok) {
+        if (res.status === 503) {
+          // Sem a chave de servidor: cria pelo próprio Supabase (funciona sem
+          // e-mail de confirmação se "Confirm email" estiver desligado lá).
+          const { data: novo, error: erroNovo } = await supabaseBrowser.auth.signUp({ email, password: senha });
+          if (erroNovo) {
+            setErro(/registered|already/i.test(erroNovo.message) ? 'Este e-mail já tem conta. Use "Entrar".' : 'Não foi possível criar a conta.');
+            setCarregando(false);
+            return;
+          }
+          if (!novo.session) {
+            setAviso('Conta criada. Confirme pelo e-mail enviado para poder entrar.');
+            setCarregando(false);
+            return;
+          }
+        } else if (!res.ok) {
           setErro(dados.erro || 'Não foi possível criar a conta.');
           setCarregando(false);
           return;
@@ -69,8 +84,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-5">
-      <form onSubmit={entrar} className="w-full max-w-[280px] flex flex-col items-center">
+    <div className="relative min-h-screen flex items-center justify-center px-5">
+      <LoginFundo />
+      <form onSubmit={entrar} className="relative z-10 w-full max-w-[320px] flex flex-col items-center bg-black/70 backdrop-blur-sm rounded-card px-6 py-8">
         <Logo width={160} className="mb-6" />
         <p className="text-[11px] text-textmuted tracking-widest mb-4">{criando ? 'CRIAR CONTA' : 'ENTRAR'}</p>
 
