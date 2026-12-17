@@ -1094,3 +1094,4 @@ Com base no diagnóstico do seu Supabase: o progresso agora usa a tabela existen
 
 ## 64. Projeto Supabase correto
 Banco real: `favorites.legacy_id` (filmes/séries), `party_rooms`/`party_messages` (Assistir Juntos), `home_sections` com data/hora. Rode só `supabase/TUDO-EM-UM.sql`.
+- Sino de novidades agora inclui episódios novos (7 dias, agrupados por série).

@@ -9,6 +9,7 @@ interface Novo {
   id: number;
   titulo: string;
   created_at: string;
+  href?: string;
 }
 
 const VISTO = 'novidades_visto_em';
@@ -34,22 +35,62 @@ export function NovidadesSino() {
       // segue sem cache
     }
     const limite = new Date(Date.now() - 7 * 86_400_000).toISOString();
-    supabaseBrowser
-      .from('cinema')
-      .select('id,titulo,created_at')
-      .eq('type', 'movie')
-      .gte('created_at', limite)
-      .order('created_at', { ascending: false })
-      .limit(10)
-      .then(({ data }) => {
-        const lista = (data || []) as Novo[];
+    (async () => {
+      const { data: filmes } = await supabaseBrowser
+        .from('cinema')
+        .select('id,titulo,created_at')
+        .eq('type', 'movie')
+        .gte('created_at', limite)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      const lista: Novo[] = ((filmes || []) as Novo[]).map((f) => ({ ...f, href: `/filmes/${f.id}` }));
+
+      // Episódios novos (agrupados por série) e séries novas
+      try {
+        const { data: eps } = await supabaseBrowser
+          .from('episodios')
+          .select('temporada_id,created_at')
+          .gte('created_at', limite)
+          .order('created_at', { ascending: false })
+          .limit(60);
+        const tempIds = Array.from(new Set((eps || []).map((e: any) => e.temporada_id).filter(Boolean)));
+        if (tempIds.length) {
+          const { data: temps } = await supabaseBrowser.from('temporadas').select('id_n,serie_id').in('id_n', tempIds.slice(0, 40));
+          const serieDaTemp = new Map((temps || []).map((t: any) => [t.id_n, t.serie_id]));
+          const porSerie = new Map<number, { n: number; em: string }>();
+          (eps || []).forEach((e: any) => {
+            const sid = serieDaTemp.get(e.temporada_id);
+            if (!sid) return;
+            const atual = porSerie.get(sid);
+            porSerie.set(sid, { n: (atual?.n || 0) + 1, em: atual?.em || e.created_at });
+          });
+          const ids = Array.from(porSerie.keys()).slice(0, 8);
+          if (ids.length) {
+            const { data: series } = await supabaseBrowser.from('series').select('id_n,titulo').in('id_n', ids);
+            (series || []).forEach((sr: any) => {
+              const info = porSerie.get(sr.id_n)!;
+              lista.push({
+                id: 100000 + sr.id_n,
+                titulo: `${sr.titulo} — ${info.n} ${info.n === 1 ? 'episódio novo' : 'episódios novos'}`,
+                created_at: info.em,
+                href: `/series/${sr.id_n}`
+              });
+            });
+          }
+        }
+      } catch {
+        // sem episódios novos
+      }
+      lista.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+      {
         setItens(lista);
         try {
           sessionStorage.setItem('novidades_cache', JSON.stringify({ ate: Date.now() + 600_000, lista }));
         } catch {
           // ignora
         }
-      });
+      }
+    })();
   }, []);
 
   if (pathname.includes('/assistir') || pathname.startsWith('/login') || pathname.startsWith('/perfil')) return null;
@@ -88,7 +129,7 @@ export function NovidadesSino() {
           <p className="text-[12px] text-textmuted px-2 py-1">Chegou nos últimos 7 dias</p>
           {itens.length === 0 && <p className="text-[13px] px-2 py-2 text-white/70">Nada novo por enquanto.</p>}
           {itens.map((i) => (
-            <Link key={i.id} href={`/filmes/${i.id}`} onClick={() => setAberto(false)} className="focusable block px-2 py-2 text-[13px] text-white rounded hover:bg-white/10">
+            <Link key={i.id} href={i.href || `/filmes/${i.id}`} onClick={() => setAberto(false)} className="focusable block px-2 py-2 text-[13px] text-white rounded hover:bg-white/10">
               {i.titulo}
             </Link>
           ))}
