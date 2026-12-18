@@ -16,6 +16,7 @@ export default function LoginPage() {
   const router = useRouter();
 
   const [aviso, setAviso] = useState('');
+  const [manter, setManter] = useState(true);
 
   const esqueciSenha = async () => {
     setErro('');
@@ -80,6 +81,13 @@ export default function LoginPage() {
       setErro('Usuário ou senha incorretos.');
       return;
     }
+    try {
+      // "Manter conectado": marcado = a sessão dura meses; desmarcado = termina ao fechar o navegador
+      localStorage.setItem('manter_logado', manter ? '1' : '0');
+      sessionStorage.setItem('sessao_ativa', '1');
+    } catch {
+      // ignora
+    }
     router.push('/perfil');
   };
 
@@ -94,12 +102,14 @@ export default function LoginPage() {
           type="email"
           required
           placeholder="e-mail"
+          autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="w-full bg-card border border-border rounded-card px-3 py-2.5 text-sm text-white mb-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         />
         <input
           type="password"
+          autoComplete={criando ? 'new-password' : 'current-password'}
           required
           placeholder={criando ? 'senha (mín. 6 caracteres)' : 'senha'}
           minLength={criando ? 6 : undefined}
@@ -107,6 +117,16 @@ export default function LoginPage() {
           onChange={(e) => setSenha(e.target.value)}
           className="w-full bg-card border border-border rounded-card px-3 py-2.5 text-sm text-white mb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         />
+
+        <label className="flex items-center gap-2 self-start mb-4 text-[13px] text-white/80 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={manter}
+            onChange={(e) => setManter(e.target.checked)}
+            className="w-4 h-4 accent-[#E8C97A]"
+          />
+          Manter conectado
+        </label>
 
         {erro && <p className="text-[12px] text-red-400 mb-3">{erro}</p>}
         {aviso && <p className="text-[12px] text-gold mb-3 text-center">{aviso}</p>}

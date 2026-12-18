@@ -19,8 +19,18 @@ export function GuardaPerfil() {
   useEffect(() => {
     if (livre) return;
     let ativo = true;
-    supabaseBrowser.auth.getSession().then(({ data }) => {
+    supabaseBrowser.auth.getSession().then(async ({ data }) => {
       if (!ativo) return;
+      // Sem "Manter conectado": ao abrir o navegador de novo, pede login outra vez.
+      try {
+        if (data.session && localStorage.getItem('manter_logado') === '0' && !sessionStorage.getItem('sessao_ativa')) {
+          await supabaseBrowser.auth.signOut();
+          router.replace('/login');
+          return;
+        }
+      } catch {
+        // ignora
+      }
       if (!data.session) {
         router.replace('/login');
         return;

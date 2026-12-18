@@ -1108,3 +1108,4 @@ Banco real: `favorites.legacy_id` (filmes/séries), `party_rooms`/`party_message
 - Player próprio estilo Netflix: barra de progresso com prévia, ±10s, volume, velocidade, tela cheia, legendas, áudio, próximo episódio, atalhos de teclado, toque duplo no celular.
 - Assistir Juntos: vídeo pré-carregado para todos + comandos por Realtime Broadcast (play/pause/pular em milissegundos).
 - Natal com visual limpo (pisca-pisca e neve, título legível).
+- Login: opção 'Manter conectado' (marcada por padrão).
