@@ -27,7 +27,7 @@ export function LoginTV() {
       }
       const cod = String(data);
       setCodigo(cod);
-      setQr(await QRCode.toDataURL(`${location.origin}/vincular?c=${cod}`, { margin: 1, width: 220 }));
+      setQr(await QRCode.toDataURL(`${(process.env.NEXT_PUBLIC_SITE_URL || location.origin).replace(/\/$/, '')}/vincular?c=${cod}`, { margin: 1, width: 220 }));
       const fim = Date.now() + 10 * 60_000;
       timer = setInterval(async () => {
         if (Date.now() > fim) {

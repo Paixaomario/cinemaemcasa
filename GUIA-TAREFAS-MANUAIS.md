@@ -25,7 +25,7 @@ Painel **/admin/catalogo** → "Filmes sem legenda" lista os títulos. Para cada
 
 ## 6. Avisos push no celular (opcional)
 1. No computador: `npx web-push generate-vapid-keys`.
-2. Vercel → variáveis: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (chave pública), `VAPID_PRIVATE_KEY` (privada, secreta) e `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Settings → API → service_role; nunca cole em chat ou código).
+2. Vercel → variáveis: `NEXT_PUBLIC_AVISOS_PUBLICA` (chave pública) e `AVISOS_PRIVADA` (chave privada, secreta) e `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Settings → API → service_role; nunca cole em chat ou código).
 3. Redeploy. No sino de novidades aparecerá "Avisar neste aparelho…". No iPhone só funciona com o app instalado na tela inicial (iOS 16.4+).
 
 ## 7. Login da TV por QR code

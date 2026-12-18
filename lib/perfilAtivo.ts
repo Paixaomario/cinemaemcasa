@@ -6,6 +6,7 @@ export interface PerfilAssistindo {
   avatar: string;
   infantil: boolean;
   pin_hash?: string | null;
+  foto?: string | null; // foto da galeria (JPEG 192x192 em base64)
 }
 
 export const AVATARES: Record<string, { emoji: string; cor: string }> = {

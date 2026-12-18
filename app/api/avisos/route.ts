@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
 // Roda 1x por dia (cron da Vercel): se entraram filmes nas últimas 24h, envia um
-// aviso aos aparelhos cadastrados. Precisa de: NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-// VAPID_PRIVATE_KEY e SUPABASE_SERVICE_ROLE_KEY (só no servidor).
+// aviso aos aparelhos cadastrados. Precisa de: NEXT_PUBLIC_AVISOS_PUBLICA,
+// AVISOS_PRIVADA e SUPABASE_SERVICE_ROLE_KEY (só no servidor).
 export async function GET(req: Request) {
   const segredo = process.env.CRON_SECRET;
   if (segredo && req.headers.get('authorization') !== `Bearer ${segredo}`) {
@@ -15,8 +15,8 @@ export async function GET(req: Request) {
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const servico = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const priv = process.env.VAPID_PRIVATE_KEY;
+  const pub = process.env.NEXT_PUBLIC_AVISOS_PUBLICA;
+  const priv = process.env.AVISOS_PRIVADA;
   if (!url || !servico || !pub || !priv) return NextResponse.json({ ignorado: 'chaves não configuradas' });
 
   const admin = createClient(url, servico, { auth: { persistSession: false } });

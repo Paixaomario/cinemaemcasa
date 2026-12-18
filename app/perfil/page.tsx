@@ -13,8 +13,30 @@ import {
 
 const MAX_PERFIS = 5;
 
-function Avatar({ perfil, tamanho = 112 }: { perfil: Pick<PerfilAssistindo, 'avatar' | 'nome'>; tamanho?: number }) {
+function Avatar({ perfil, tamanho = 112 }: { perfil: Pick<PerfilAssistindo, 'avatar' | 'nome'> & { foto?: string | null }; tamanho?: number }) {
+  if (perfil.foto) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={perfil.foto} alt="" width={tamanho} height={tamanho} className="rounded-md object-cover shrink-0" style={{ width: tamanho, height: tamanho }} />;
+  }
   return <AvatarHumano chave={perfil.avatar} tamanho={tamanho} />;
+}
+
+// Recorta o centro da foto em quadrado e reduz para 192x192 (≈10 KB): cabe no banco sem gastar armazenamento.
+function fotoParaPerfil(arquivo: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(arquivo);
+    const img = new Image();
+    img.onload = () => {
+      const lado = Math.min(img.width, img.height);
+      const c = document.createElement('canvas');
+      c.width = c.height = 192;
+      c.getContext('2d')!.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 192, 192);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => reject(new Error('imagem'));
+    img.src = url;
+  });
 }
 
 // "Quem está assistindo?" (estilo Netflix): até 5 perfis por conta,
@@ -113,15 +135,15 @@ export default function PerfilPage() {
     setErro('');
 
     if (editando.id) {
-      const campos: Record<string, unknown> = { nome, avatar: editando.avatar, infantil: !!editando.infantil };
+      const campos: Record<string, unknown> = { nome, avatar: editando.avatar, infantil: !!editando.infantil, foto: editando.foto || null };
       if (pinNovo) campos.pin_hash = await hashPin(pinNovo, editando.id);
       const { error } = await supabaseBrowser.from('perfis_assistindo').update(campos).eq('id', editando.id);
-      if (error) return setErro('Não foi possível salvar.');
+      if (error) return setErro(/foto/i.test(error.message) ? 'Rode o arquivo supabase/PERFIL-FOTO.sql no Supabase para usar fotos.' : 'Não foi possível salvar.');
     } else {
       if (perfis.length >= MAX_PERFIS) return setErro(`No máximo ${MAX_PERFIS} perfis por conta.`);
       const { data, error } = await supabaseBrowser
         .from('perfis_assistindo')
-        .insert({ user_id: userId, nome, avatar: editando.avatar || 'p1', infantil: !!editando.infantil })
+        .insert({ user_id: userId, nome, avatar: editando.avatar || 'p1', infantil: !!editando.infantil, ...(editando.foto ? { foto: editando.foto } : {}) })
         .select('*')
         .single();
       if (error || !data) return setErro('Não foi possível criar o perfil.');
@@ -191,15 +213,40 @@ export default function PerfilPage() {
             {editando.id ? 'Editar perfil' : perfis.length === 0 ? 'Crie seu perfil' : 'Novo perfil'}
           </h1>
           <div className="flex justify-center">
-            <Avatar perfil={{ avatar: editando.avatar || 'p1', nome: editando.nome || '' }} />
+            <Avatar perfil={{ avatar: editando.avatar || 'p1', nome: editando.nome || '', foto: editando.foto }} />
+          </div>
+          <div className="flex justify-center gap-3">
+            <label className="focusable cursor-pointer bg-white/10 border border-border rounded-card px-4 py-2 text-[13px]">
+              <i className="ti ti-photo mr-1.5" aria-hidden="true" />
+              Escolher foto da galeria
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  try {
+                    setEditando({ ...editando, foto: await fotoParaPerfil(f) });
+                  } catch {
+                    setErro('Não foi possível ler essa imagem.');
+                  }
+                }}
+              />
+            </label>
+            {editando.foto && (
+              <button type="button" onClick={() => setEditando({ ...editando, foto: null })} className="focusable text-[13px] text-white/70 underline">
+                Remover foto
+              </button>
+            )}
           </div>
           <div className="flex flex-wrap justify-center gap-2">
             {CHAVES_AVATAR.map((k) => (
               <button
                 key={k}
                 type="button"
-                onClick={() => setEditando({ ...editando, avatar: k })}
-                className={`focusable rounded-md ${editando.avatar === k ? 'ring-2 ring-gold' : ''}`}
+                onClick={() => setEditando({ ...editando, avatar: k, foto: null })}
+                className={`focusable rounded-md ${!editando.foto && editando.avatar === k ? 'ring-2 ring-gold' : ''}`}
                 aria-label={`Avatar ${k}`}
               >
                 <Avatar perfil={{ avatar: k, nome: '' }} tamanho={44} />
@@ -297,7 +344,7 @@ export default function PerfilPage() {
         {perfis.map((p) => (
           <button key={p.id} onClick={() => escolher(p)} className="focusable flex flex-col items-center gap-2 w-[112px]">
             <div className="relative">
-              <Avatar perfil={p} />
+              <Avatar perfil={p as any} />
               {p.pin_hash && <span className="absolute bottom-1 right-1 text-[16px]">🔒</span>}
               {gerenciando && (
                 <span className="absolute inset-0 rounded-md bg-black/55 flex items-center justify-center text-[28px]">✏️</span>

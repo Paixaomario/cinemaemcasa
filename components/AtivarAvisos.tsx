@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
-const CHAVE_PUBLICA = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
+const CHAVE_PUBLICA = process.env.NEXT_PUBLIC_AVISOS_PUBLICA || '';
 
 function chaveParaBytes(b64: string) {
   const pad = '='.repeat((4 - (b64.length % 4)) % 4);
