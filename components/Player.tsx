@@ -1,5 +1,6 @@
 'use client';
 
+import { perfilIdAtual } from '@/lib/perfilAtivo';
 import { normalizarFaixas } from '@/lib/faixas';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -299,13 +300,14 @@ export function PlayerVideoJS({
     await supabaseBrowser.from('user_progress').upsert(
       {
         user_id: userId,
+        perfil_id: perfilIdAtual(),
         content_id: contentId,
         content_type: Number(contentId) < 0 ? 'episode' : 'movie',
         watched_time: tempo,
         duration: dur,
         last_watched: new Date().toISOString()
       },
-      { onConflict: 'user_id,content_id' }
+      { onConflict: 'user_id,perfil_id,content_id' }
     );
   };
 
@@ -416,7 +418,7 @@ export function PlayerVideoJS({
       else if (k === 'm') alternarMudo();
       else if (k === 'f') alternarTelaCheia();
       else if (k === 'c') setSubtitleTrack((t) => (t === 'off' && subtitles[0] ? subtitles[0].lang : 'off'));
-      else if (k === 'escape' && !document.fullscreenElement) router.push(exitHref);
+      else if ((k === 'escape' && !document.fullscreenElement) || e.keyCode === 461 || e.keyCode === 10009 || k === 'goback') { e.preventDefault(); router.push(exitHref); }
     };
     window.addEventListener('keydown', aoTeclar);
     return () => window.removeEventListener('keydown', aoTeclar);
@@ -726,6 +728,16 @@ export function PlayerVideoJS({
           )}
         </div>
       </div>
+
+      {nextEpisodeHref && countdown === null && duracao > 60 && duracao - tempo <= 25 && duracao - tempo > 0 && !erro && (
+        <button
+          onClick={() => router.push(nextEpisodeHref)}
+          className="focusable absolute right-5 bottom-[8em] z-30 bg-white text-black text-[15px] font-bold rounded-card px-6 py-3 flex items-center gap-2"
+        >
+          <i className="ti ti-player-skip-forward-filled text-xl" aria-hidden="true" />
+          Próximo episódio
+        </button>
+      )}
 
       {countdown !== null && nextEpisodeHref && (
         <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center gap-3 z-40">

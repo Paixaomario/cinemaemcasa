@@ -35,7 +35,7 @@ export function GuardaPerfil() {
         router.replace('/login');
         return;
       }
-      if (pathname.startsWith('/perfil') || lerPerfilAtivo()) {
+      if (pathname.startsWith('/perfil') || pathname.startsWith('/vincular') || lerPerfilAtivo()) {
         setLiberado(true);
         return;
       }

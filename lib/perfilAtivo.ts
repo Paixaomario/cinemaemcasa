@@ -20,7 +20,21 @@ export const AVATARES: Record<string, { emoji: string; cor: string }> = {
 };
 
 const CHAVE = 'perfil_ativo_v2';
-const VALIDADE_MS = 12 * 60 * 60 * 1000; // volta a perguntar "Quem está assistindo?" depois de 12h
+const VALIDADE_CURTA_MS = 12 * 60 * 60 * 1000; // sem "Manter conectado": pergunta de novo após 12h
+const VALIDADE_LONGA_MS = 60 * 24 * 60 * 60 * 1000; // com "Manter conectado": lembra o perfil por 60 dias
+
+function validadeMs() {
+  try {
+    return localStorage.getItem('manter_logado') === '0' ? VALIDADE_CURTA_MS : VALIDADE_LONGA_MS;
+  } catch {
+    return VALIDADE_CURTA_MS;
+  }
+}
+
+/** Id do perfil ativo no navegador ('conta' se nenhum). */
+export function perfilIdAtual(): string {
+  return lerPerfilAtivo()?.id || 'conta';
+}
 
 export function lerPerfilAtivo(): PerfilAssistindo | null {
   try {
@@ -37,12 +51,13 @@ export function lerPerfilAtivo(): PerfilAssistindo | null {
 export function definirPerfilAtivo(perfil: PerfilAssistindo) {
   const { pin_hash: _pin, ...semPin } = perfil;
   try {
-    localStorage.setItem(CHAVE, JSON.stringify({ perfil: semPin, ate: Date.now() + VALIDADE_MS }));
+    localStorage.setItem(CHAVE, JSON.stringify({ perfil: semPin, ate: Date.now() + validadeMs() }));
   } catch {
     // sem armazenamento — o modo infantil continua pelo cookie
   }
   // O cookie é lido pelo SERVIDOR (Home filtra conteúdo adulto no modo infantil).
   document.cookie = `${COOKIE_PERFIL_INFANTIL}=${perfil.infantil};path=/;max-age=31536000`;
+  document.cookie = `perfil_ativo_id=${perfil.id};path=/;max-age=31536000`;
 }
 
 export function limparPerfilAtivo() {

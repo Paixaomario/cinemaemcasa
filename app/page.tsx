@@ -2,6 +2,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { getHomeRecommendations } from '@/lib/recommendations';
 import { enrichHeroes } from '@/lib/heroEnrichment';
 import { amostrarCinema } from '@/lib/amostraAleatoria';
+import { perfilIdServidor } from '@/lib/perfilServidor';
 import { filtrarConteudoAdulto, contemTermoAdulto, COOKIE_PERFIL_INFANTIL } from '@/lib/kidsMode';
 import { cookies } from 'next/headers';
 import { HomeSectionRow } from '@/components/HomeSectionRow';
@@ -9,7 +10,7 @@ import { HeroBanner } from '@/components/HeroBanner';
 import { HorizontalRow } from '@/components/HorizontalRow';
 import { Top10Row } from '@/components/Top10Row';
 import { getTop10, getTop10Series, getTop10Filmes, chaveFranquia, type ItemTop10 } from '@/lib/top10';
-import { getTop10Mensal, getRecemChegados, getProgramacoes, type Programacao } from '@/lib/homeExtras';
+import { getTop10Mensal, getRecemChegados, getPorqueAssistiu, getProgramacoes, type Programacao } from '@/lib/homeExtras';
 import { formatarTituloSecao } from '@/lib/titulos';
 import { normalizar } from '@/lib/categorias';
 import { getColecoes, type ItemColecao } from '@/lib/colecoes';
@@ -50,12 +51,14 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
   const limite = new Date(Date.now() - DIAS_CONTINUAR * 24 * 60 * 60 * 1000).toISOString();
 
   // Limpeza automática dos registros com mais de 4 dias (só do próprio usuário).
+  const perfilId = perfilIdServidor();
   await supabaseServer.from('user_progress').delete().eq('user_id', userId).lt('last_watched', limite);
 
   const { data: bruto } = await supabaseServer
     .from('user_progress')
     .select('content_id,watched_time,duration,last_watched')
     .eq('user_id', userId)
+    .eq('perfil_id', perfilId)
     .gte('last_watched', limite)
     .order('last_watched', { ascending: false })
     .limit(24);
@@ -317,6 +320,7 @@ export default async function HomePage() {
   // Já filtra termos adultos por padrão (ver lib/recommendations.ts),
   // independente do modo infantil.
   const recomendados = await getHomeRecommendations(null, 8);
+  const porqueAssistiu = await getPorqueAssistiu(perfilIdServidor());
 
   const heroes = await enrichHeroes(heroesBase);
 
@@ -391,6 +395,21 @@ export default async function HomePage() {
       });
     }
   });
+
+  if (porqueAssistiu) {
+    blocos.splice(Math.min(1, blocos.length), 0, {
+      chave: 'porque-assistiu',
+      titulo: porqueAssistiu.titulo,
+      node: (
+        <section key="porque-assistiu" className="secao-tela-cheia py-6 md:py-4">
+          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+            {porqueAssistiu.titulo}
+          </h2>
+          <HorizontalRow items={porqueAssistiu.itens} />
+        </section>
+      )
+    });
+  }
 
   // Seções temáticas (TMDB × seu banco): uma a cada 3 blocos.
   if (!infantil) {

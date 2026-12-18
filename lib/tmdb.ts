@@ -79,6 +79,7 @@ export interface MetadadosTMDB {
   poster: string | null;
   descricao: string | null;
   elenco: { nome: string; personagem?: string; foto?: string }[];
+  diretor: string | null;
   trailerYoutube: string | null;
   classificacao: string | null;
   duracao: string | null;
@@ -163,6 +164,14 @@ export async function getMetadadosDoTMDB(
     poster: detalhes?.poster_path ? `${TMDB_IMG_BASE}${detalhes.poster_path}` : null,
     descricao: detalhes?.overview || null,
     elenco,
+    diretor:
+      tipo === 'series'
+        ? (detalhes?.created_by || []).map((c: { name: string }) => c.name).slice(0, 3).join(', ') || null
+        : (creditos?.crew || [])
+            .filter((c: { job: string }) => c.job === 'Director')
+            .map((c: { name: string }) => c.name)
+            .slice(0, 2)
+            .join(', ') || null,
     trailerYoutube: trailer?.key || null,
     classificacao,
     duracao: runtimeMinutos ? `${runtimeMinutos} min` : null,

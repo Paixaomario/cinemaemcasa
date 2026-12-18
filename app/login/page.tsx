@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { Logo } from '@/components/Logo';
+import { LoginTV } from '@/components/LoginTV';
 import { LoginFundo } from '@/components/LoginFundo';
 
 // Agente de Usuário: entrar ou criar conta (sem confirmação de e-mail).
@@ -88,7 +89,8 @@ export default function LoginPage() {
     } catch {
       // ignora
     }
-    router.push('/perfil');
+    const prox = new URLSearchParams(window.location.search).get('proximo');
+    router.push(prox && prox.startsWith('/vincular') ? prox : '/perfil');
   };
 
   return (
@@ -138,6 +140,7 @@ export default function LoginPage() {
         >
           {carregando ? 'Aguarde...' : criando ? 'Criar conta' : 'Entrar'}
         </button>
+        {!criando && <LoginTV />}
         {!criando && (
           <button type="button" onClick={esqueciSenha} className="focusable mt-3 text-[12px] text-white/70">
             Esqueci a senha

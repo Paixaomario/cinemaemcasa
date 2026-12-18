@@ -5,7 +5,7 @@ export const COOKIE_PERFIL_INFANTIL = 'perfil_infantil';
 // Termos usados tanto aqui quanto em lib/recommendations.ts para
 // identificar conteúdo adulto pelo campo category/genre/genero — sem
 // depender de nenhuma coluna nova no banco.
-export const TERMOS_ADULTOS = ['adulto', '+18', 'adult'];
+export const TERMOS_ADULTOS = ['adulto', '+18', 'adult', 'terror', 'crime', 'policial'];
 
 export function contemTermoAdulto(texto: string | null | undefined): boolean {
   if (!texto) return false;

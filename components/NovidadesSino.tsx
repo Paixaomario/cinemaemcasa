@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AtivarAvisos } from './AtivarAvisos';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -136,6 +137,7 @@ export function NovidadesSino() {
               {i.titulo}
             </Link>
           ))}
+          <AtivarAvisos />
         </div>
       )}
     </div>

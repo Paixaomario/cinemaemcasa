@@ -84,6 +84,11 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
           {generos.length > 0 && (
             <p className="text-[14px] md:text-[16px] text-white/70">{generos.join(' · ')}</p>
           )}
+          {reforco?.diretor && (
+            <p className="text-[14px] md:text-[16px] text-white/70">
+              Direção: <span className="text-white/90">{reforco.diretor}</span>
+            </p>
+          )}
 
           <div className="flex items-center gap-2.5 flex-wrap text-[13px] md:text-[15px]">
             {classificacao && (

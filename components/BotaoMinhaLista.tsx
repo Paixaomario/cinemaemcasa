@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { perfilIdAtual } from '@/lib/perfilAtivo';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
 interface Props {
@@ -28,10 +29,11 @@ export function BotaoMinhaLista({ contentId, contentType }: Props) {
       if (!uid) return;
 
       const { data: existente } = await supabaseBrowser
-        .from('favorites')
+        .from('lista_perfil')
         .select('id')
         .eq('user_id', uid)
-        .eq('legacy_id', contentId)
+        .eq('perfil_id', perfilIdAtual())
+        .eq('content_id', contentId)
         .eq('content_type', contentType)
         .maybeSingle();
       setSalvo(!!existente);
@@ -52,17 +54,19 @@ export function BotaoMinhaLista({ contentId, contentType }: Props) {
     // parecer que funcionou quando na verdade não gravou nada.
     if (salvo) {
       const { error } = await supabaseBrowser
-        .from('favorites')
+        .from('lista_perfil')
         .delete()
         .eq('user_id', userId)
-        .eq('legacy_id', contentId)
+        .eq('perfil_id', perfilIdAtual())
+        .eq('content_id', contentId)
         .eq('content_type', contentType);
       if (error) setErro(true);
       else setSalvo(false);
     } else {
-      const { error } = await supabaseBrowser.from('favorites').insert({
+      const { error } = await supabaseBrowser.from('lista_perfil').insert({
         user_id: userId,
-        legacy_id: contentId,
+        perfil_id: perfilIdAtual(),
+        content_id: contentId,
         content_type: contentType
       });
       if (error) setErro(true);

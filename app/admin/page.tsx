@@ -59,6 +59,14 @@ export default function AdminPage() {
         Programar seções (data e hora)
       </Link>
       <br />
+      <Link href="/admin/catalogo" className="text-[12px] text-white underline mb-2 inline-block">
+        Saúde do catálogo (capas, links, duplicados)
+      </Link>
+      <br />
+      <Link href="/admin/importar" className="text-[12px] text-white underline mb-2 inline-block">
+        Importar filmes em lote
+      </Link>
+      <br />
       <Link href="/admin/estatisticas" className="text-[12px] text-white underline mb-2 inline-block">
         Mais assistidos (estatísticas)
       </Link>

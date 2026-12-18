@@ -1,4 +1,5 @@
 import { supabaseServer } from './supabase/server';
+import { perfilIdServidor } from './perfilServidor';
 
 /** Posição salva (segundos) para retomar; 0 se não houver ou já terminou (>95%). */
 export async function lerPosicaoSalva(userId: string | undefined | null, contentId: string): Promise<number> {
@@ -7,6 +8,7 @@ export async function lerPosicaoSalva(userId: string | undefined | null, content
     .from('user_progress')
     .select('watched_time,duration')
     .eq('user_id', userId)
+    .eq('perfil_id', perfilIdServidor())
     .eq('content_id', contentId)
     .maybeSingle();
   if (!data) return 0;

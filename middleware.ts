@@ -14,6 +14,7 @@ export function middleware(req: NextRequest) {
   const url = req.nextUrl.clone();
   url.pathname = '/login';
   url.search = '';
+  if (pathname.startsWith('/vincular')) url.searchParams.set('proximo', pathname + req.nextUrl.search);
   return NextResponse.redirect(url);
 }
 

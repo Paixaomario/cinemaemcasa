@@ -39,3 +39,14 @@ self.addEventListener('fetch', (event) => {
       .catch(() => caches.match(req))
   );
 });
+
+// Avisos (push): mostra a notificação e abre o sistema ao tocar.
+self.addEventListener('push', (event) => {
+  let d = { titulo: 'Cinema em Casa', corpo: 'Tem novidade no catálogo.', url: '/' };
+  try { d = { ...d, ...event.data.json() }; } catch (e) {}
+  event.waitUntil(self.registration.showNotification(d.titulo, { body: d.corpo, icon: '/icons/icon-192.png', data: { url: d.url } }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(clients.openWindow((event.notification.data && event.notification.data.url) || '/'));
+});

@@ -7,6 +7,8 @@ import { PlatformProvider } from '@/components/PlatformProvider';
 import { HeroPreviewProvider } from '@/components/HeroPreviewContext';
 import { SplashScreen } from '@/components/SplashScreen';
 import { InstalarApp } from '@/components/InstalarApp';
+import { LimiteTelas } from '@/components/LimiteTelas';
+import { TeclaVoltar } from '@/components/TeclaVoltar';
 import { ModoDescanso } from '@/components/ModoDescanso';
 import { GuardaPerfil } from '@/components/GuardaPerfil';
 import { NovidadesSino } from '@/components/NovidadesSino';
@@ -74,6 +76,8 @@ export default function RootLayout({
             <InstalarApp />
             <GuardaPerfil />
             <ModoDescanso />
+            <TeclaVoltar />
+            <LimiteTelas />
             <NovidadesSino />
           </PlatformProvider>
         </HeroPreviewProvider>

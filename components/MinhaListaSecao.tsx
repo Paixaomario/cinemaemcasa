@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { TitleCard } from './TitleCard';
+import { perfilIdAtual } from '@/lib/perfilAtivo';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
 interface Item {
@@ -35,10 +36,11 @@ export function MinhaListaSecao({ titulo, itensIniciais }: Props) {
     if (!userData.user) return;
 
     const { error } = await supabaseBrowser
-      .from('favorites')
+      .from('lista_perfil')
       .delete()
       .eq('user_id', userData.user.id)
-      .eq('legacy_id', item.id)
+      .eq('perfil_id', perfilIdAtual())
+      .eq('content_id', item.id)
       .eq('content_type', item.contentType);
 
     if (!error) setItens((prev) => prev.filter((i) => i.id !== item.id));

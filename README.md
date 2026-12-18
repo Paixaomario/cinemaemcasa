@@ -1109,3 +1109,7 @@ Banco real: `favorites.legacy_id` (filmes/séries), `party_rooms`/`party_message
 - Assistir Juntos: vídeo pré-carregado para todos + comandos por Realtime Broadcast (play/pause/pular em milissegundos).
 - Natal com visual limpo (pisca-pisca e neve, título legível).
 - Login: opção 'Manter conectado' (marcada por padrão).
+
+## 67. Melhorias (lotes A–C)
+- Perfil lembrado 60 dias com "Manter conectado"; Minha Lista e Continuar Assistindo por perfil; tecla Voltar da TV; "Porque você assistiu"; "Continuar T2 E5"; diretor/criação; próximo episódio nos últimos 25s; login da TV por QR (/vincular); limite de 4 telas; avisos push (opcional); painéis /admin/catalogo e /admin/importar.
+- SQL: supabase/MELHORIAS.sql. Guia manual: GUIA-TAREFAS-MANUAIS.md.

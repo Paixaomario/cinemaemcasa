@@ -1,3 +1,4 @@
+import { perfilIdServidor } from '@/lib/perfilServidor';
 import { supabaseServer } from '@/lib/supabase/server';
 import { MinhaListaSecao } from '@/components/MinhaListaSecao';
 import type { Cinema, Serie } from '@/lib/types';
@@ -17,20 +18,35 @@ export default async function MinhaListaPage() {
     );
   }
 
-  const { data: favoritos } = await supabaseServer
-    .from('favorites')
+  const perfilId = perfilIdServidor();
+  let { data: favoritos } = await supabaseServer
+    .from('lista_perfil')
     .select('*')
     .eq('user_id', userId)
+    .eq('perfil_id', perfilId)
     .order('created_at', { ascending: false });
 
+  // Primeira vez com listas por perfil: copia os favoritos antigos da conta para este perfil.
+  if (!favoritos || favoritos.length === 0) {
+    const { count } = await supabaseServer.from('lista_perfil').select('id', { count: 'exact', head: true }).eq('user_id', userId);
+    if (!count) {
+      const { data: antigos } = await supabaseServer.from('favorites').select('legacy_id,content_type').eq('user_id', userId).not('legacy_id', 'is', null);
+      if (antigos && antigos.length) {
+        const linhas = antigos.map((a: any) => ({ user_id: userId, perfil_id: perfilId, content_id: a.legacy_id, content_type: a.content_type || 'movie' }));
+        await supabaseServer.from('lista_perfil').insert(linhas);
+        favoritos = linhas as any;
+      }
+    }
+  }
+
   const filmesIds = (favoritos || [])
-    .filter((f) => f.content_type === 'movie' || !f.content_type)
-    .map((f) => f.legacy_id)
+    .filter((f: any) => f.content_type === 'movie' || !f.content_type)
+    .map((f: any) => f.content_id)
     .filter((id): id is number => typeof id === 'number');
 
   const seriesIds = (favoritos || [])
-    .filter((f) => f.content_type === 'series')
-    .map((f) => f.legacy_id)
+    .filter((f: any) => f.content_type === 'series')
+    .map((f: any) => f.content_id)
     .filter((id): id is number => typeof id === 'number');
 
   const [filmes, series] = await Promise.all([

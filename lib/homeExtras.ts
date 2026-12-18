@@ -1,5 +1,5 @@
 import { unstable_cache } from 'next/cache';
-import { supabasePublic } from './supabase/server';
+import { supabasePublic, supabaseServer } from './supabase/server';
 import { contemTermoAdulto } from './kidsMode';
 import { limparTituloExibicao, tamanhoTMDB } from './exibicao';
 import type { ItemTop10 } from './top10';
@@ -146,3 +146,64 @@ async function lerProgramacoes(): Promise<Programacao[]> {
   return error ? [] : ((data || []) as Programacao[]);
 }
 export const getProgramacoes = unstable_cache(lerProgramacoes, ['secoes-programadas'], { revalidate: 120 });
+
+
+/**
+ * "Porque você assistiu X": títulos do mesmo gênero do último filme assistido
+ * (ou muito bem avaliado) pelo perfil ativo. Por usuário, então não usa cache.
+ */
+export async function getPorqueAssistiu(perfilId: string): Promise<{ titulo: string; itens: any[] } | null> {
+  const { data: sessao } = await supabaseServer.auth.getSession();
+  const userId = sessao.session?.user?.id;
+  if (!userId) return null;
+
+  let baseId: number | null = null;
+  const { data: prog } = await supabaseServer
+    .from('user_progress')
+    .select('content_id')
+    .eq('user_id', userId)
+    .eq('perfil_id', perfilId)
+    .order('last_watched', { ascending: false })
+    .limit(8);
+  for (const p of prog || []) {
+    const n = Number(p.content_id);
+    if (n > 0) {
+      baseId = n;
+      break;
+    }
+  }
+  if (!baseId) {
+    const { data: av } = await supabaseServer
+      .from('ratings')
+      .select('content_id')
+      .eq('user_id', userId)
+      .gte('rating', 4)
+      .like('content_id', 'movie-%')
+      .order('updated_at', { ascending: false })
+      .limit(1);
+    const m = av?.[0]?.content_id?.match(/movie-(\d+)/);
+    if (m) baseId = Number(m[1]);
+  }
+  if (!baseId) return null;
+
+  const { data: base } = await supabaseServer.from('cinema').select('id,titulo,category').eq('id', baseId).maybeSingle();
+  if (!base) return null;
+  const genero = String(base.category || '').split(/[,/]/)[0].trim();
+  if (!genero) return null;
+
+  const { data } = await supabaseServer
+    .from('cinema')
+    .select('*')
+    .eq('type', 'movie')
+    .ilike('category', `%${genero}%`)
+    .neq('id', baseId)
+    .order('rating', { ascending: false, nullsFirst: false })
+    .limit(30);
+  const itens = (data || [])
+    .filter((f: Linha) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 12)
+    .map((f: Linha) => filmeParaItem(f));
+  if (itens.length === 0) return null;
+  return { titulo: `Porque você assistiu ${limparTituloExibicao(base.titulo || '')}`, itens };
+}

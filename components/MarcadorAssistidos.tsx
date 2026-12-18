@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { perfilIdAtual } from '@/lib/perfilAtivo';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
 // Marca como "Assistido" os episódios já concluídos pelo usuário. Faz
@@ -19,6 +20,7 @@ export function MarcadorAssistidos({ ids }: { ids: number[] }) {
         .from('user_progress')
         .select('content_id,watched_time,duration')
         .eq('user_id', userId)
+        .eq('perfil_id', perfilIdAtual())
         .in('content_id', ids.map((i) => String(-i)));
       if (!ativo) return;
       for (const r of data || []) {

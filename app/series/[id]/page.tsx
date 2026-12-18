@@ -1,3 +1,4 @@
+import { ContinuarSerie } from '@/components/ContinuarSerie';
 export const revalidate = 300;
 
 import { supabasePublic } from '@/lib/supabase/server';
@@ -113,6 +114,11 @@ export default async function SerieDetalhesPage({
           {generos.length > 0 && (
             <p className="text-[14px] md:text-[16px] text-white/70">{generos.join(' · ')}</p>
           )}
+          {reforco?.diretor && (
+            <p className="text-[14px] md:text-[16px] text-white/70">
+              Criação: <span className="text-white/90">{reforco.diretor}</span>
+            </p>
+          )}
 
           <div className="flex items-center gap-2.5 flex-wrap text-[13px] md:text-[15px]">
             {classificacao && (
@@ -139,6 +145,7 @@ export default async function SerieDetalhesPage({
           {elenco.length > 0 && <ElencoRow elenco={elenco} />}
 
           <div className="flex gap-3 flex-wrap mt-2">
+            <ContinuarSerie serieId={serie.id_n} temporadas={temporadas.map((t) => ({ id_n: t.id_n, numero_temporada: t.numero_temporada }))} />
             <BotaoMinhaLista contentId={serie.id_n} contentType="series" />
             <BotaoAvaliar contentId={serie.id_n} contentType="series" />
             {episodios[0] && (
