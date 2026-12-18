@@ -24,6 +24,7 @@ export default async function AssistirFilmePage({ params }: { params: { id: stri
 
   return (
     <Player
+      titulo={filme.titulo}
       src={filme.url}
       poster={filme.backdrop || filme.banner}
       subtitles={filme.subtitles}

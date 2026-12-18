@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { AvatarHumano, CHAVES_AVATAR } from '@/components/AvatarHumano';
 import {
-  AVATARES,
   definirPerfilAtivo,
   hashPin,
   limparPerfilAtivo,
@@ -14,16 +14,7 @@ import {
 const MAX_PERFIS = 5;
 
 function Avatar({ perfil, tamanho = 112 }: { perfil: Pick<PerfilAssistindo, 'avatar' | 'nome'>; tamanho?: number }) {
-  const a = AVATARES[perfil.avatar] || AVATARES.azul;
-  return (
-    <div
-      className="rounded-md flex items-center justify-center shrink-0"
-      style={{ width: tamanho, height: tamanho, background: a.cor, fontSize: tamanho * 0.5 }}
-      aria-hidden="true"
-    >
-      {a.emoji}
-    </div>
-  );
+  return <AvatarHumano chave={perfil.avatar} tamanho={tamanho} />;
 }
 
 // "Quem está assistindo?" (estilo Netflix): até 5 perfis por conta,
@@ -57,7 +48,7 @@ export default function PerfilPage() {
     const lista = (data || []) as PerfilAssistindo[];
     setPerfis(lista);
     setCarregando(false);
-    if (lista.length === 0) setEditando({ nome: '', avatar: 'azul', infantil: false });
+    if (lista.length === 0) setEditando({ nome: '', avatar: 'p1', infantil: false });
   };
 
   useEffect(() => {
@@ -73,10 +64,18 @@ export default function PerfilPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [entrando, setEntrando] = useState<PerfilAssistindo | null>(null);
   const entrar = (p: PerfilAssistindo) => {
     definirPerfilAtivo(p);
-    router.push('/');
-    router.refresh();
+    setEntrando(p);
+    try {
+      // faz a tela de abertura (carregamento) aparecer na Home
+      sessionStorage.removeItem('splash_exibida');
+    } catch {
+      // ignora
+    }
+    // navegação completa: garante o cookie do perfil infantil e a Home nova
+    setTimeout(() => window.location.assign('/'), 250);
   };
 
   const escolher = (p: PerfilAssistindo) => {
@@ -122,7 +121,7 @@ export default function PerfilPage() {
       if (perfis.length >= MAX_PERFIS) return setErro(`No máximo ${MAX_PERFIS} perfis por conta.`);
       const { data, error } = await supabaseBrowser
         .from('perfis_assistindo')
-        .insert({ user_id: userId, nome, avatar: editando.avatar || 'azul', infantil: !!editando.infantil })
+        .insert({ user_id: userId, nome, avatar: editando.avatar || 'p1', infantil: !!editando.infantil })
         .select('*')
         .single();
       if (error || !data) return setErro('Não foi possível criar o perfil.');
@@ -157,6 +156,18 @@ export default function PerfilPage() {
     router.push('/login');
   };
 
+  if (entrando) {
+    return (
+      <div className="fixed inset-0 z-[500] bg-black flex flex-col items-center justify-center gap-5">
+        <Avatar perfil={entrando} tamanho={112} />
+        <p className="text-[18px] text-white/90">{entrando.nome}</p>
+        <div className="w-[200px] h-1 bg-white/15 rounded-full overflow-hidden">
+          <div className="h-full w-1/2 bg-gold rounded-full animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
   if (carregando) return null;
 
   if (semTabela) {
@@ -180,10 +191,10 @@ export default function PerfilPage() {
             {editando.id ? 'Editar perfil' : perfis.length === 0 ? 'Crie seu perfil' : 'Novo perfil'}
           </h1>
           <div className="flex justify-center">
-            <Avatar perfil={{ avatar: editando.avatar || 'azul', nome: editando.nome || '' }} />
+            <Avatar perfil={{ avatar: editando.avatar || 'p1', nome: editando.nome || '' }} />
           </div>
           <div className="flex flex-wrap justify-center gap-2">
-            {Object.keys(AVATARES).map((k) => (
+            {CHAVES_AVATAR.map((k) => (
               <button
                 key={k}
                 type="button"
@@ -300,7 +311,7 @@ export default function PerfilPage() {
           <button
             onClick={() => {
               setPinNovo('');
-              setEditando({ nome: '', avatar: 'azul', infantil: false });
+              setEditando({ nome: '', avatar: 'p1', infantil: false });
             }}
             className="focusable flex flex-col items-center gap-2 w-[112px]"
           >

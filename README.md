@@ -1102,3 +1102,9 @@ Banco real: `favorites.legacy_id` (filmes/séries), `party_rooms`/`party_message
 - Legendas: aceita `{"pt":"url.vtt"}`; o player agora liga a legenda escolhida (`lib/faixas.ts`).
 - Cadastro: sem `SUPABASE_SERVICE_ROLE_KEY` cai no `signUp` do Supabase (desligue "Confirm email").
 - Home: `hora_inicio/hora_fim` de `home_sections` são só a hora das datas, não janela diária.
+
+## 66. Perfis com avatares humanos, player completo, Assistir Juntos instantâneo
+- Avatares ilustrados em SVG (`components/AvatarHumano.tsx`); clicar no avatar entra direto (tela de carregamento).
+- Player próprio estilo Netflix: barra de progresso com prévia, ±10s, volume, velocidade, tela cheia, legendas, áudio, próximo episódio, atalhos de teclado, toque duplo no celular.
+- Assistir Juntos: vídeo pré-carregado para todos + comandos por Realtime Broadcast (play/pause/pular em milissegundos).
+- Natal com visual limpo (pisca-pisca e neve, título legível).

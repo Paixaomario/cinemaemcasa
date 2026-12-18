@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { PartyChat } from './PartyChat';
+import { normalizarUrlVideo } from './Player';
 import type { PartyRoom } from '@/lib/types';
 
 interface Props {
@@ -30,6 +31,62 @@ export function PartyRoomClient({ room, videoSrc, poster, titulo, exitHref }: Pr
   const [iniciado, setIniciado] = useState(!!room.started_at);
   const [erroVideo, setErroVideo] = useState(false);
   const router = useRouter();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canalRef = useRef<ReturnType<typeof supabaseBrowser.channel> | null>(null);
+  const remoto = useRef(false);
+  const iniciadoRef = useRef(iniciado);
+  iniciadoRef.current = iniciado;
+  const souHostRef = useRef(false);
+
+  const enviar = (carga: Record<string, unknown>) => {
+    canalRef.current?.send({ type: 'broadcast', event: 'sync', payload: carga });
+  };
+
+  // Canal de transmissão (broadcast): comandos de play/pause/pular chegam em
+  // milissegundos, sem passar pelo banco. O vídeo já fica carregado para todos
+  // enquanto esperam, então "iniciar" é instantâneo.
+  useEffect(() => {
+    if (!nomeConfirmado) return;
+    const canal = supabaseBrowser.channel(`sala:${room.id}`, { config: { broadcast: { self: false } } });
+    canalRef.current = canal;
+    const aplicar = (p: any) => {
+      const v = videoRef.current;
+      if (!v) return;
+      remoto.current = true;
+      if (typeof p.t === 'number' && Math.abs(v.currentTime - p.t) > 0.7) v.currentTime = p.t;
+      if (p.tipo === 'pause') v.pause();
+      else if (p.tipo === 'play' || p.tipo === 'start' || p.tipo === 'estado') {
+        if (p.tipo === 'estado' && p.tocando === false) v.pause();
+        else v.play().catch(() => {});
+      }
+      setTimeout(() => (remoto.current = false), 500);
+    };
+    canal
+      .on('broadcast', { event: 'sync' }, ({ payload }) => {
+        if (payload.tipo === 'start') setIniciado(true);
+        if (payload.tipo === 'pedir-estado') {
+          const v = videoRef.current;
+          if (souHostRef.current && v && iniciadoRef.current) enviar({ tipo: 'estado', t: v.currentTime, tocando: !v.paused });
+          return;
+        }
+        if (payload.tipo === 'estado') setIniciado(true);
+        aplicar(payload);
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') enviar({ tipo: 'pedir-estado' });
+      });
+    // o anfitrião reenvia a posição a cada 5s (corrige quem escorregou)
+    const id = setInterval(() => {
+      const v = videoRef.current;
+      if (souHostRef.current && v && iniciadoRef.current && !v.paused) enviar({ tipo: 'estado', t: v.currentTime, tocando: true });
+    }, 5000);
+    return () => {
+      clearInterval(id);
+      supabaseBrowser.removeChannel(canal);
+      canalRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nomeConfirmado, room.id]);
 
   useEffect(() => {
     supabaseBrowser.auth.getUser().then(({ data }) => setUserId(data.user?.id || null));
@@ -52,9 +109,19 @@ export function PartyRoomClient({ room, videoSrc, poster, titulo, exitHref }: Pr
     };
   }, [room.id]);
 
+  useEffect(() => {
+    // qualquer caminho que marque "iniciado" (broadcast ou banco) toca o vídeo já carregado
+    if (iniciado && nomeConfirmado) videoRef.current?.play().catch(() => {});
+  }, [iniciado, nomeConfirmado]);
+
   const souHost = userId === room.host_id;
+  souHostRef.current = souHost;
 
   const iniciarSessao = async () => {
+    // instantâneo: avisa todos e dá play antes de gravar no banco
+    enviar({ tipo: 'start', t: 0 });
+    setIniciado(true);
+    videoRef.current?.play().catch(() => {});
     await supabaseBrowser
       .from('party_rooms')
       .update({ started_at: new Date().toISOString() })
@@ -105,31 +172,32 @@ export function PartyRoomClient({ room, videoSrc, poster, titulo, exitHref }: Pr
       </button>
 
       <div className="flex-1 relative bg-black flex items-center justify-center">
-        {iniciado ? (
-          erroVideo ? (
-            <div className="text-center px-6">
-              <i className="ti ti-alert-triangle text-3xl text-gold mb-2" aria-hidden="true" />
-              <p className="text-sm text-white">Não foi possível carregar este vídeo.</p>
-            </div>
-          ) : (
-            <video
-              src={videoSrc || undefined}
-              poster={poster || undefined}
-              controls
-              autoPlay
-              onError={() => setErroVideo(true)}
-              className="w-full h-full"
-            />
-          )
+        {erroVideo ? (
+          <div className="text-center px-6">
+            <i className="ti ti-alert-triangle text-3xl text-gold mb-2" aria-hidden="true" />
+            <p className="text-sm text-white">Não foi possível carregar este vídeo.</p>
+          </div>
         ) : (
-          <>
-            {poster && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={poster} alt={titulo} className="absolute inset-0 w-full h-full object-cover opacity-40" />
-            )}
-            <div className="relative text-center px-6">
+          <video
+            ref={videoRef}
+            src={videoSrc ? normalizarUrlVideo(videoSrc) : undefined}
+            poster={poster || undefined}
+            controls={iniciado}
+            preload="auto"
+            playsInline
+            autoPlay={iniciado}
+            onError={() => setErroVideo(true)}
+            onPlay={() => { if (!remoto.current && iniciado) enviar({ tipo: 'play', t: videoRef.current?.currentTime ?? 0 }); }}
+            onPause={() => { if (!remoto.current && iniciado) enviar({ tipo: 'pause', t: videoRef.current?.currentTime ?? 0 }); }}
+            onSeeked={() => { if (!remoto.current && iniciado) enviar({ tipo: videoRef.current?.paused ? 'pause' : 'play', t: videoRef.current?.currentTime ?? 0 }); }}
+            className="w-full h-full"
+          />
+        )}
+        {!iniciado && !erroVideo && (
+          <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
+            <div className="text-center px-6">
               <p className="text-[12px] text-gold mb-3">
-                {souHost ? 'Você pode iniciar quando quiser' : 'Aguardando o anfitrião iniciar...'}
+                {souHost ? 'Todos já estão com o vídeo carregando. Inicie quando quiser.' : 'Aguardando o anfitrião iniciar...'}
               </p>
               {souHost && (
                 <button
@@ -141,7 +209,7 @@ export function PartyRoomClient({ room, videoSrc, poster, titulo, exitHref }: Pr
                 </button>
               )}
             </div>
-          </>
+          </div>
         )}
       </div>
 

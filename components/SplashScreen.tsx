@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 const ETAPAS = [
   { ate: 25, texto: 'Iniciando o sistema…' },
@@ -17,11 +18,17 @@ const ETAPAS = [
 // e chega a 100% quando a página termina de carregar de verdade.
 // Aparece uma vez por sessão.
 export function SplashScreen() {
+  const pathname = usePathname() || '';
+  const livre = ['/login', '/perfil', '/redefinir-senha'].some((p) => pathname.startsWith(p));
   const [progresso, setProgresso] = useState(0);
-  const [visivel, setVisivel] = useState(true);
+  const [visivel, setVisivel] = useState(!livre);
   const [saindo, setSaindo] = useState(false);
 
   useEffect(() => {
+    if (livre) {
+      setVisivel(false);
+      return;
+    }
     let ja = false;
     try {
       ja = !!sessionStorage.getItem('splash_exibida');
@@ -73,6 +80,7 @@ export function SplashScreen() {
       clearInterval(id);
       window.removeEventListener('load', aoCarregar);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

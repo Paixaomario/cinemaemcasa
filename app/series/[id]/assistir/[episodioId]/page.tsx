@@ -26,6 +26,8 @@ export default async function AssistirEpisodioPage({
 
   return (
     <Player
+      titulo={episodio.titulo || undefined}
+      subtitulo={`Episódio ${episodio.numero_episodio}`}
       src={episodio.arquivo}
       poster={episodio.banner || episodio.imagem_500}
       subtitles={episodio.subtitles}

@@ -34,6 +34,8 @@ interface Props {
   /** Segundo em que retomar (de view_progress). */
   startAt?: number;
   exitHref: string;
+  titulo?: string;
+  subtitulo?: string;
 }
 
 // Agente de página de exibição: player construído sobre o Video.js
@@ -52,7 +54,9 @@ export function PlayerVideoJS({
   contentId,
   userId,
   startAt,
-  exitHref
+  exitHref,
+  titulo,
+  subtitulo
 }: Props) {
   const subtitles = normalizarFaixas(subtitlesBruto);
   const audioTracks = normalizarFaixas(audioTracksBruto);
@@ -153,7 +157,7 @@ export function PlayerVideoJS({
 
       const player = videojs(videoElRef.current, {
         autoplay: true,
-        controls: true,
+        controls: false,
         fluid: false,
         fill: true,
         preload: 'auto',
@@ -305,16 +309,200 @@ export function PlayerVideoJS({
     );
   };
 
+  // ---------- Controles próprios (estilo Netflix) ----------
+  const [tocando, setTocando] = useState(false);
+  const [duracao, setDuracao] = useState(0);
+  const [tempo, setTempo] = useState(0);
+  const [bufferAte, setBufferAte] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [mudo, setMudo] = useState(false);
+  const [velocidade, setVelocidade] = useState(1);
+  const [telaCheia, setTelaCheia] = useState(false);
+  const [menu, setMenu] = useState<null | 'faixas' | 'vel'>(null);
+  const [previa, setPrevia] = useState<{ x: number; t: number } | null>(null);
+  const [arrastando, setArrastando] = useState(false);
+  const [flash, setFlash] = useState<null | 'esq' | 'dir'>(null);
+  const barraRef = useRef<HTMLDivElement>(null);
+  const raizRef = useRef<HTMLDivElement>(null);
+  const audioExtRef = useRef<HTMLAudioElement | null>(null);
+  const ultimoToque = useRef(0);
+
+  const fmt = (t: number) => {
+    if (!isFinite(t) || t < 0) t = 0;
+    const h = Math.floor(t / 3600);
+    const m = Math.floor((t % 3600) / 60);
+    const sg = Math.floor(t % 60);
+    return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(sg).padStart(2, '0')}`;
+  };
+
+  // liga os eventos do player aos estados da interface
+  useEffect(() => {
+    const id = setInterval(() => {
+      const pl = playerRef.current as any;
+      if (!pl || pl.isDisposed?.()) return;
+      setTocando(!pl.paused());
+      const d = pl.duration?.();
+      if (typeof d === 'number' && isFinite(d)) setDuracao(d);
+      setTempo(pl.currentTime?.() ?? 0);
+      const b = pl.buffered?.();
+      if (b && b.length) setBufferAte(b.end(b.length - 1));
+      setVolume(pl.volume?.() ?? 1);
+      setMudo(!!pl.muted?.());
+    }, 250);
+    const aoFs = () => setTelaCheia(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', aoFs);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('fullscreenchange', aoFs);
+    };
+  }, []);
+
+  const alternarPlay = () => {
+    const pl = playerRef.current as any;
+    if (!pl) return;
+    if (pl.paused()) pl.play()?.catch?.(() => {});
+    else pl.pause();
+    registrarAtividade();
+  };
+  const irPara = (t: number) => {
+    const pl = playerRef.current as any;
+    if (!pl) return;
+    pl.currentTime(Math.max(0, Math.min(t, (pl.duration?.() || t))));
+    setTempo(t);
+  };
+  const alternarMudo = () => {
+    const pl = playerRef.current as any;
+    pl?.muted(!pl.muted());
+  };
+  const mudarVolume = (v: number) => {
+    const pl = playerRef.current as any;
+    if (!pl) return;
+    pl.volume(Math.max(0, Math.min(1, v)));
+    if (v > 0) pl.muted(false);
+  };
+  const alternarTelaCheia = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await raizRef.current?.requestFullscreen?.();
+    } catch {
+      // sem suporte (iPhone) — ignora
+    }
+  };
+  const mudarVelocidade = (v: number) => {
+    (playerRef.current as any)?.playbackRate(v);
+    setVelocidade(v);
+    setMenu(null);
+  };
+  const posDaBarra = (clientX: number) => {
+    const r = barraRef.current?.getBoundingClientRect();
+    if (!r || !duracao) return { x: 0, t: 0 };
+    const x = Math.max(0, Math.min(clientX - r.left, r.width));
+    return { x, t: (x / r.width) * duracao };
+  };
+
+  // atalhos de teclado (como na Netflix)
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement;
+      if (alvo && /INPUT|SELECT|TEXTAREA/.test(alvo.tagName)) return;
+      const pl = playerRef.current as any;
+      if (!pl) return;
+      const k = e.key.toLowerCase();
+      if (k === ' ' || k === 'k' || k === 'enter') { e.preventDefault(); alternarPlay(); }
+      else if (k === 'arrowleft' || k === 'j') { pular(-10); registrarAtividade(); }
+      else if (k === 'arrowright' || k === 'l') { pular(10); registrarAtividade(); }
+      else if (k === 'arrowup') { e.preventDefault(); mudarVolume((pl.volume() || 0) + 0.1); registrarAtividade(); }
+      else if (k === 'arrowdown') { e.preventDefault(); mudarVolume((pl.volume() || 0) - 0.1); registrarAtividade(); }
+      else if (k === 'm') alternarMudo();
+      else if (k === 'f') alternarTelaCheia();
+      else if (k === 'c') setSubtitleTrack((t) => (t === 'off' && subtitles[0] ? subtitles[0].lang : 'off'));
+      else if (k === 'escape' && !document.fullscreenElement) router.push(exitHref);
+    };
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exitHref, subtitleTrack]);
+
+  // Áudio alternativo (arquivo de áudio separado por idioma) sincronizado com o vídeo.
+  useEffect(() => {
+    const pl = playerRef.current as any;
+    const video = videoElRef.current;
+    if (audioExtRef.current) {
+      audioExtRef.current.pause();
+      audioExtRef.current = null;
+    }
+    if (video) video.muted = !!pl?.muted?.();
+    const faixa = audioTracks.find((a) => a.lang === audioTrack);
+    if (!pl || !faixa?.url || audioTrack === audioTracks[0]?.lang) return;
+    const el = new Audio(faixa.url.replace(/^http:/, 'https:'));
+    el.preload = 'auto';
+    audioExtRef.current = el;
+    const sync = () => {
+      if (Math.abs(el.currentTime - pl.currentTime()) > 0.35) el.currentTime = pl.currentTime();
+    };
+    const ligar = () => { sync(); el.playbackRate = pl.playbackRate(); if (!pl.paused()) el.play().catch(() => {}); };
+    const pausar = () => el.pause();
+    pl.on('play', ligar); pl.on('pause', pausar); pl.on('seeked', sync); pl.on('timeupdate', sync);
+    pl.on('ratechange', () => (el.playbackRate = pl.playbackRate()));
+    pl.muted(true);
+    el.volume = pl.volume();
+    ligar();
+    return () => {
+      pl.off('play', ligar); pl.off('pause', pausar); pl.off('seeked', sync); pl.off('timeupdate', sync);
+      el.pause();
+      pl.muted(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioTrack]);
+
+  const aoClicarVideo = (e: React.PointerEvent) => {
+    if (menu) { setMenu(null); return; }
+    const agora = Date.now();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const lado = e.clientX - r.left < r.width / 3 ? 'esq' : e.clientX - r.left > (r.width * 2) / 3 ? 'dir' : null;
+    if (e.pointerType === 'touch') {
+      // toque duplo nas laterais = ±10s; toque simples mostra/esconde os controles
+      if (agora - ultimoToque.current < 300 && lado) {
+        pular(lado === 'esq' ? -10 : 10);
+        setFlash(lado);
+        setTimeout(() => setFlash(null), 450);
+      } else {
+        setControlesVisiveis((v) => !v);
+        registrarAtividade();
+      }
+      ultimoToque.current = agora;
+    } else {
+      alternarPlay();
+    }
+  };
+
+  const mostrar = controlesVisiveis || !tocando || menu !== null || arrastando;
+  const pctTempo = duracao ? (tempo / duracao) * 100 : 0;
+  const pctBuffer = duracao ? (bufferAte / duracao) * 100 : 0;
+  const temFaixas = true;
+
   return (
     <div
-      className="fixed inset-0 bg-black overflow-hidden cinema-player-skin"
+      ref={raizRef}
+      className="fixed inset-0 bg-black overflow-hidden cinema-player-skin select-none"
       onMouseMove={registrarAtividade}
-      onTouchStart={registrarAtividade}
       onKeyDown={registrarAtividade}
+      style={{ cursor: mostrar ? 'default' : 'none' }}
     >
       <div data-vjs-player className="w-full h-full">
         <video ref={videoElRef} className="video-js w-full h-full" playsInline />
       </div>
+
+      {/* camada de clique no vídeo (play/pause no mouse; toques no celular) */}
+      <div className="absolute inset-0 z-10" onPointerUp={aoClicarVideo} />
+
+      {flash && (
+        <div className={`absolute top-0 bottom-0 z-20 w-1/3 flex items-center justify-center pointer-events-none ${flash === 'esq' ? 'left-0' : 'right-0'}`}>
+          <div className="bg-white/20 rounded-full w-24 h-24 flex items-center justify-center">
+            <i className={`ti ${flash === 'esq' ? 'ti-rewind-backward-10' : 'ti-rewind-forward-10'} text-5xl text-white`} aria-hidden="true" />
+          </div>
+        </div>
+      )}
 
       {carregando && !erro && (
         <div className="absolute inset-0 z-[25] flex flex-col items-center justify-center gap-3 pointer-events-none bg-black/40">
@@ -354,123 +542,190 @@ export function PlayerVideoJS({
         </div>
       )}
 
-      {/* Pular abertura: o banco não guarda o minuto exato da abertura, então
-          avança 90s nos primeiros 3 minutos do episódio (ajuste em PULO_ABERTURA_S). */}
+      {/* Pular abertura */}
       {ehEpisodio && !erro && tempoAtual >= 5 && tempoAtual < 180 && (
         <button
           onClick={() => pular(PULO_ABERTURA_S)}
-          className="focusable absolute right-5 bottom-[6.5em] z-30 bg-black/70 border border-white/60 text-white text-[14px] font-medium rounded-card px-5 py-2.5"
+          className="focusable absolute right-5 bottom-[7.5em] z-30 bg-black/70 border border-white/60 text-white text-[14px] font-medium rounded-card px-5 py-2.5"
         >
           Pular abertura
         </button>
       )}
 
-      {/* Botão Voltar — volta para a listagem (Filmes ou Séries) */}
-      <button
-        onClick={() => router.push(exitHref)}
-        aria-label="Voltar"
-        className={`focusable absolute top-5 left-5 z-30 w-11 h-11 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white transition-opacity duration-300 ${
-          (controlesVisiveis || carregando || erro) ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}
-      >
-        <i className="ti ti-arrow-left text-xl" aria-hidden="true" />
-      </button>
-
-      {/* Controles estilo Netflix: retroceder/avançar 10s, sobre o vídeo,
-          além da barra nativa do Video.js (play/pause, volume, tela cheia).
-          Some junto com o resto dos controles após alguns segundos parado. */}
+      {/* Topo: voltar + título */}
       <div
-        className={`absolute inset-x-0 bottom-[4.5em] flex items-center justify-center gap-10 z-20 pointer-events-none transition-opacity duration-300 ${
-          controlesVisiveis ? 'opacity-100' : 'opacity-0'
+        className={`absolute top-0 inset-x-0 z-30 px-4 md:px-8 pt-4 pb-10 bg-gradient-to-b from-black/80 to-transparent flex items-center gap-4 transition-opacity duration-300 ${
+          mostrar || carregando || erro ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
         <button
-          onClick={() => pular(-10)}
-          aria-label="Retroceder 10 segundos"
-          className={`focusable w-12 h-12 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white ${
-            controlesVisiveis ? 'pointer-events-auto' : 'pointer-events-none'
-          }`}
+          onClick={() => router.push(exitHref)}
+          aria-label="Voltar"
+          className="focusable w-11 h-11 rounded-full bg-black/50 flex items-center justify-center text-white shrink-0"
         >
-          <i className="ti ti-rewind-backward-10 text-2xl" aria-hidden="true" />
+          <i className="ti ti-arrow-left text-2xl" aria-hidden="true" />
         </button>
-        <button
-          onClick={() => pular(10)}
-          aria-label="Avançar 10 segundos"
-          className={`focusable w-12 h-12 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white ${
-            controlesVisiveis ? 'pointer-events-auto' : 'pointer-events-none'
-          }`}
-        >
-          <i className="ti ti-rewind-forward-10 text-2xl" aria-hidden="true" />
+        {titulo && (
+          <div className="min-w-0">
+            <p className="text-[16px] md:text-[20px] font-bold truncate">{titulo}</p>
+            {subtitulo && <p className="text-[12px] md:text-[14px] text-white/70 truncate">{subtitulo}</p>}
+          </div>
+        )}
+      </div>
+
+      {/* Centro (celular): voltar 10 / play / avançar 10 */}
+      <div
+        className={`md:hidden absolute inset-0 z-20 flex items-center justify-center gap-10 pointer-events-none transition-opacity duration-300 ${
+          mostrar && !carregando ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <button onClick={() => pular(-10)} aria-label="Voltar 10 segundos" className="pointer-events-auto w-14 h-14 rounded-full bg-black/50 flex items-center justify-center">
+          <i className="ti ti-rewind-backward-10 text-3xl" aria-hidden="true" />
+        </button>
+        <button onClick={alternarPlay} aria-label={tocando ? 'Pausar' : 'Reproduzir'} className="pointer-events-auto w-[72px] h-[72px] rounded-full bg-black/50 flex items-center justify-center">
+          <i className={`ti ${tocando ? 'ti-player-pause-filled' : 'ti-player-play-filled'} text-4xl`} aria-hidden="true" />
+        </button>
+        <button onClick={() => pular(10)} aria-label="Avançar 10 segundos" className="pointer-events-auto w-14 h-14 rounded-full bg-black/50 flex items-center justify-center">
+          <i className="ti ti-rewind-forward-10 text-3xl" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Transmitir pra TV (Chromecast/AirPlay) */}
-      {suportaTransmissao && (
-        <button
-          onClick={transmitir}
-          aria-label="Transmitir para TV"
-          className={`focusable absolute top-5 z-30 w-11 h-11 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white transition-opacity duration-300 ${
-            audioTracks?.length || subtitles?.length ? 'right-[70px]' : 'right-5'
-          } ${controlesVisiveis ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-        >
-          <i className="ti ti-device-tv text-xl" aria-hidden="true" />
-        </button>
-      )}
-
-      {/* Legendas/áudio: flutua sobre o vídeo, nunca empurra layout */}
-      {(audioTracks?.length || subtitles?.length) ? (
-        <div
-          className={`absolute top-5 right-5 z-30 transition-opacity duration-300 ${
-            controlesVisiveis ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        >
-          <button
-            onClick={() => setMenuAberto((v) => !v)}
-            aria-label="Áudio e legendas"
-            className="focusable w-11 h-11 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white"
+      {/* Barra inferior */}
+      <div
+        className={`absolute bottom-0 inset-x-0 z-30 px-4 md:px-8 pb-4 pt-16 bg-gradient-to-t from-black/90 via-black/50 to-transparent transition-opacity duration-300 ${
+          mostrar ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        {/* linha do tempo */}
+        <div className="flex items-center gap-3 mb-2">
+          <div
+            ref={barraRef}
+            className="relative flex-1 h-6 flex items-center cursor-pointer group touch-none"
+            onPointerDown={(e) => {
+              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+              setArrastando(true);
+              const { t, x } = posDaBarra(e.clientX);
+              setPrevia({ x, t });
+              irPara(t);
+            }}
+            onPointerMove={(e) => {
+              const { t, x } = posDaBarra(e.clientX);
+              setPrevia({ x, t });
+              if (arrastando) irPara(t);
+            }}
+            onPointerUp={() => setArrastando(false)}
+            onPointerLeave={() => { if (!arrastando) setPrevia(null); }}
           >
-            <i className="ti ti-adjustments-horizontal text-xl" aria-hidden="true" />
+            <div className="w-full h-1 group-hover:h-1.5 rounded bg-white/25 relative transition-all">
+              <div className="absolute inset-y-0 left-0 rounded bg-white/35" style={{ width: `${pctBuffer}%` }} />
+              <div className="absolute inset-y-0 left-0 rounded bg-[#E50914]" style={{ width: `${pctTempo}%` }} />
+              <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#E50914] scale-0 group-hover:scale-100 transition-transform" style={{ left: `${pctTempo}%` }} />
+            </div>
+            {previa && (
+              <div className="absolute -top-8 -translate-x-1/2 bg-black/90 text-[12px] px-2 py-1 rounded pointer-events-none" style={{ left: previa.x }}>
+                {fmt(previa.t)}
+              </div>
+            )}
+          </div>
+          <span className="text-[13px] md:text-[15px] tabular-nums text-white/90 w-[64px] text-right">
+            -{fmt(Math.max(0, duracao - tempo))}
+          </span>
+        </div>
+
+        {/* botões */}
+        <div className="flex items-center gap-1 md:gap-3 relative">
+          <button onClick={alternarPlay} aria-label={tocando ? 'Pausar' : 'Reproduzir'} className="focusable w-11 h-11 flex items-center justify-center">
+            <i className={`ti ${tocando ? 'ti-player-pause-filled' : 'ti-player-play-filled'} text-3xl`} aria-hidden="true" />
+          </button>
+          <button onClick={() => pular(-10)} aria-label="Voltar 10 segundos" className="focusable w-11 h-11 flex items-center justify-center">
+            <i className="ti ti-rewind-backward-10 text-3xl" aria-hidden="true" />
+          </button>
+          <button onClick={() => pular(10)} aria-label="Avançar 10 segundos" className="focusable w-11 h-11 flex items-center justify-center">
+            <i className="ti ti-rewind-forward-10 text-3xl" aria-hidden="true" />
+          </button>
+          <div className="hidden md:flex items-center gap-2 group/vol">
+            <button onClick={alternarMudo} aria-label={mudo ? 'Ativar som' : 'Silenciar'} className="focusable w-11 h-11 flex items-center justify-center">
+              <i className={`ti ${mudo || volume === 0 ? 'ti-volume-3' : volume < 0.5 ? 'ti-volume-2' : 'ti-volume'} text-3xl`} aria-hidden="true" />
+            </button>
+            <input
+              type="range" min={0} max={1} step={0.05}
+              value={mudo ? 0 : volume}
+              onChange={(e) => mudarVolume(Number(e.target.value))}
+              aria-label="Volume"
+              className="w-24 accent-white"
+            />
+          </div>
+
+          <div className="flex-1" />
+
+          {nextEpisodeHref && (
+            <button onClick={() => router.push(nextEpisodeHref)} className="focusable flex items-center gap-1 h-11 px-2 text-[14px]" aria-label="Próximo episódio">
+              <i className="ti ti-player-skip-forward-filled text-2xl" aria-hidden="true" />
+              <span className="hidden md:inline">Próximo episódio</span>
+            </button>
+          )}
+          <button onClick={() => setMenu((m) => (m === 'faixas' ? null : 'faixas'))} aria-label="Áudio e legendas" className="focusable flex items-center gap-1 h-11 px-2">
+            <i className="ti ti-badge-cc text-3xl" aria-hidden="true" />
+            <span className="hidden md:inline text-[14px]">Áudio e legendas</span>
+          </button>
+          <button onClick={() => setMenu((m) => (m === 'vel' ? null : 'vel'))} aria-label="Velocidade" className="focusable flex items-center gap-1 h-11 px-2">
+            <i className="ti ti-gauge text-3xl" aria-hidden="true" />
+            <span className="hidden md:inline text-[14px]">{velocidade}x</span>
+          </button>
+          {suportaTransmissao && (
+            <button onClick={transmitir} aria-label="Transmitir para TV" className="focusable w-11 h-11 flex items-center justify-center">
+              <i className="ti ti-device-tv text-3xl" aria-hidden="true" />
+            </button>
+          )}
+          <button onClick={alternarTelaCheia} aria-label={telaCheia ? 'Sair da tela cheia' : 'Tela cheia'} className="focusable w-11 h-11 flex items-center justify-center">
+            <i className={`ti ${telaCheia ? 'ti-minimize' : 'ti-maximize'} text-3xl`} aria-hidden="true" />
           </button>
 
-          {menuAberto && (
-            <div className="absolute top-12 right-0 bg-panel border border-border rounded-card p-3 w-[190px] flex flex-col gap-2 text-[12px]">
-              {audioTracks && audioTracks.length > 0 && (
-                <label className="flex items-center justify-between gap-2 text-textmuted">
-                  Áudio
-                  <select
-                    value={audioTrack}
-                    onChange={(e) => setAudioTrack(e.target.value)}
-                    className="bg-card text-white rounded px-1.5 py-0.5"
-                  >
-                    {audioTracks.map((a) => (
-                      <option key={a.lang} value={a.lang}>
-                        {a.lang}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {subtitles && subtitles.length > 0 && (
-                <label className="flex items-center justify-between gap-2 text-textmuted">
-                  Legenda
-                  <select
-                    value={subtitleTrack}
-                    onChange={(e) => setSubtitleTrack(e.target.value)}
-                    className="bg-card text-white rounded px-1.5 py-0.5"
-                  >
-                    <option value="off">Desligada</option>
-                    {subtitles.map((s) => (
-                      <option key={s.lang} value={s.lang}>
-                        {s.lang}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+          {/* menu Áudio e legendas */}
+          {menu === 'faixas' && temFaixas && (
+            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-4 w-[min(92vw,420px)] grid grid-cols-2 gap-4 text-[14px] max-h-[50vh] overflow-y-auto">
+              <div>
+                <p className="font-bold mb-2">Áudio</p>
+                {audioTracks.length === 0 ? (
+                  <p className="text-white/60 text-[13px]">Original (único disponível)</p>
+                ) : (
+                  audioTracks.map((a) => (
+                    <button key={a.lang} onClick={() => setAudioTrack(a.lang)} className="focusable flex items-center gap-2 w-full text-left py-1.5">
+                      <span className="w-4">{audioTrack === a.lang ? '✓' : ''}</span>
+                      {a.lang}
+                    </button>
+                  ))
+                )}
+              </div>
+              <div>
+                <p className="font-bold mb-2">Legendas</p>
+                <button onClick={() => setSubtitleTrack('off')} className="focusable flex items-center gap-2 w-full text-left py-1.5">
+                  <span className="w-4">{subtitleTrack === 'off' ? '✓' : ''}</span>
+                  Desativadas
+                </button>
+                {subtitles.map((sb) => (
+                  <button key={sb.lang} onClick={() => setSubtitleTrack(sb.lang)} className="focusable flex items-center gap-2 w-full text-left py-1.5">
+                    <span className="w-4">{subtitleTrack === sb.lang ? '✓' : ''}</span>
+                    {sb.lang}
+                  </button>
+                ))}
+                {subtitles.length === 0 && <p className="text-white/60 text-[13px] mt-1">Sem legendas neste título</p>}
+              </div>
+            </div>
+          )}
+          {menu === 'vel' && (
+            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[14px]">
+              <p className="font-bold px-2 pb-1">Velocidade</p>
+              {[0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => (
+                <button key={v} onClick={() => mudarVelocidade(v)} className="focusable flex items-center gap-2 px-2 py-1.5 text-left">
+                  <span className="w-4">{velocidade === v ? '✓' : ''}</span>
+                  {v === 1 ? 'Normal' : `${v}x`}
+                </button>
+              ))}
             </div>
           )}
         </div>
-      ) : null}
+      </div>
 
       {countdown !== null && nextEpisodeHref && (
         <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center gap-3 z-40">
@@ -502,7 +757,7 @@ export function PlayerVideoJS({
  * https://archive.org/download/ID/ARQUIVO redireciona sempre para o
  * servidor certo. Também sobe http:// para https://.
  */
-function normalizarUrlVideo(src: string): string {
+export function normalizarUrlVideo(src: string): string {
   let url = src.trim().replace(/^http:\/\//i, 'https://');
   const m = url.match(/^https:\/\/ia\d+\.[a-z]+\.archive\.org\/\d+\/items\/([^/]+)\/(.+)$/i);
   if (m) url = `https://archive.org/download/${m[1]}/${m[2]}`;
