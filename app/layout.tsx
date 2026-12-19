@@ -6,6 +6,7 @@ import { BottomNav } from '@/components/BottomNav';
 import { PlatformProvider } from '@/components/PlatformProvider';
 import { HeroPreviewProvider } from '@/components/HeroPreviewContext';
 import { SplashScreen } from '@/components/SplashScreen';
+import { AvisoOffline } from '@/components/AvisoOffline';
 import { InstalarApp } from '@/components/InstalarApp';
 import { LimiteTelas } from '@/components/LimiteTelas';
 import { TeclaVoltar } from '@/components/TeclaVoltar';
@@ -52,6 +53,9 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`${inter.variable} ${poppins.variable}`}>
       <head>
+        <link rel="preconnect" href="https://www.youtube.com" />
+        <link rel="preconnect" href="https://i.ytimg.com" />
+        <link rel="dns-prefetch" href="https://archive.org" />
         <link
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"
@@ -76,6 +80,7 @@ export default function RootLayout({
             <Sidebar />
             <main id="conteudo" className="md:pl-[92px] pb-24 md:pb-0">{children}</main>
             <BottomNav />
+            <AvisoOffline />
             <InstalarApp />
             <GuardaPerfil />
             <ModoDescanso />

@@ -10,6 +10,7 @@ import { AssistirJuntoButton } from '@/components/AssistirJuntoButton';
 import { BotaoAvaliar } from '@/components/BotaoAvaliar';
 import { BotaoMinhaLista } from '@/components/BotaoMinhaLista';
 import { ElencoRow } from '@/components/ElencoRow';
+import { SinopseLerMais } from '@/components/SinopseLerMais';
 import { LinkAssistir } from '@/components/LinkAssistir';
 import { MarcadorAssistidos } from '@/components/MarcadorAssistidos';
 import type { Serie, Temporada, Episodio } from '@/lib/types';
@@ -137,9 +138,10 @@ export default async function SerieDetalhesPage({
           </div>
 
           {descricao && (
-            <p className="text-[16px] md:text-[19px] text-white/90 leading-relaxed max-w-none line-clamp-6">
-              {descricao}
-            </p>
+            <SinopseLerMais
+              texto={descricao}
+              className="text-[16px] md:text-[19px] text-white/90 leading-relaxed max-w-none"
+            />
           )}
 
           {elenco.length > 0 && <ElencoRow elenco={elenco} />}

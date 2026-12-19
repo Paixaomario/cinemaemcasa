@@ -1121,3 +1121,10 @@ Banco real: `favorites.legacy_id` (filmes/séries), `party_rooms`/`party_message
 - `/admin/erros`: erros do player (falha, só áudio, lento), apagados após 30 dias.
 - Telas de erro e "não encontrado" amigáveis; listas da Home/catálogo não baixam mais elenco/legendas (menos egress).
 - TV: letra 12% maior, foco mais grosso, link "Pular para o conteúdo", contraste do texto secundário maior.
+
+## 69. Miniaturas, pré-carregamento, offline, acabamento e testes
+- **Miniaturas na barra do player:** `bash scripts/gerar-miniaturas.sh "/pasta/dos/filmes"` cria `NOME-thumbs.jpg` (grade 10×10 de 160×90). Envie ao mesmo item do Archive.org, ao lado de `NOME.mp4`. Sem o arquivo, o player mostra só o tempo (como antes). Não usa o banco.
+- **Pré-carregamento:** perto do fim (85%) o player baixa o começo do próximo episódio em segundo plano (não em 2G/3G/economia de dados); `preconnect` ao YouTube para o trailer abrir mais rápido. O trailer por capa já tem cache de 24 h na Vercel.
+- **Sem internet:** faixa vermelha/verde de aviso; o service worker (v3) guarda Home, Filmes, Séries, Minha lista, Histórico e Busca a cada visita e mostra `/offline.html` nas demais.
+- **Acabamento:** entrada suave de páginas, esqueleto de carregamento (`app/loading.tsx`), elenco clicável (`/ator?nome=…` cruza TMDB × seu catálogo, cache de 1 dia), sinopse com "Ler mais".
+- **Testes:** 23 testes unitários (`npm test`) + `scripts/teste-navegacao.mjs` (login → perfil → Home → título → player → histórico → busca), para rodar no seu computador com uma conta de teste.

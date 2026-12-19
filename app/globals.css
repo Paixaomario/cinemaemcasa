@@ -301,3 +301,16 @@ html[data-tv] .focusable[data-focused='true'] { box-shadow: 0 0 0 4px #e8c97a; }
 /* Foco visível também para links/botões comuns (teclado) */
 a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #e8c97a; outline-offset: 2px; }
 .focusable:focus-visible { outline: none; }
+
+/* Entrada suave das páginas e esqueletos de carregamento */
+@keyframes entrada-pagina { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.entrada-pagina { animation: entrada-pagina 0.35s ease-out both; }
+@keyframes brilho-esqueleto { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.esqueleto {
+  background: linear-gradient(90deg, #121218 25%, #1c1c26 37%, #121218 63%);
+  background-size: 400% 100%;
+  animation: brilho-esqueleto 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .entrada-pagina, .esqueleto { animation: none; }
+}

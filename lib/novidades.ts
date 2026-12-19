@@ -1,15 +1,8 @@
 import { supabaseBrowser } from './supabase/client';
 
-const DIAS_NOVO = 14;
+export { ehNovo } from './ehNovo';
 const CHAVE = 'series_ep_novo_v1';
 let promessa: Promise<Set<number>> | null = null;
-
-/** true se o título foi adicionado há menos de 14 dias. */
-export function ehNovo(criadoEm?: string | null): boolean {
-  if (!criadoEm) return false;
-  const t = new Date(criadoEm).getTime();
-  return !Number.isNaN(t) && Date.now() - t < DIAS_NOVO * 86400000;
-}
 
 /**
  * Ids das séries com episódio novo nos últimos 7 dias. UMA consulta por

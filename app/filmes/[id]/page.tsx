@@ -13,6 +13,7 @@ import { AssistirJuntoButton } from '@/components/AssistirJuntoButton';
 import { BotaoAvaliar } from '@/components/BotaoAvaliar';
 import { BotaoMinhaLista } from '@/components/BotaoMinhaLista';
 import { ElencoRow } from '@/components/ElencoRow';
+import { SinopseLerMais } from '@/components/SinopseLerMais';
 import type { Cinema } from '@/lib/types';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
@@ -115,9 +116,10 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
           )}
 
           {descricao && (
-            <p className="text-[16px] md:text-[19px] text-white/90 leading-relaxed max-w-none line-clamp-6">
-              {descricao}
-            </p>
+            <SinopseLerMais
+              texto={descricao}
+              className="text-[16px] md:text-[19px] text-white/90 leading-relaxed max-w-none"
+            />
           )}
 
           {elenco.length > 0 && <ElencoRow elenco={elenco} />}

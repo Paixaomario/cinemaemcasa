@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 interface Ator {
   nome: string;
   personagem?: string;
@@ -19,7 +21,12 @@ export function ElencoRow({ elenco }: Props) {
       <p className="text-[14px] md:text-[16px] text-white/70 mb-3">Elenco principal</p>
       <div className="flex gap-4 overflow-x-auto pb-2">
         {elenco.slice(0, 10).map((ator, idx) => (
-          <div key={idx} className="flex flex-col items-center text-center shrink-0 w-[80px]">
+          <Link
+            key={idx}
+            href={`/ator?nome=${encodeURIComponent(ator.nome)}`}
+            aria-label={`Ver títulos com ${ator.nome}`}
+            className="focusable flex flex-col items-center text-center shrink-0 w-[80px] rounded-md"
+          >
             {ator.foto ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -36,7 +43,7 @@ export function ElencoRow({ elenco }: Props) {
             {ator.personagem && (
               <p className="text-[10px] text-textmuted leading-tight line-clamp-1">{ator.personagem}</p>
             )}
-          </div>
+          </Link>
         ))}
       </div>
     </div>

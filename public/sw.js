@@ -1,5 +1,7 @@
-const CACHE = 'cinema-em-casa-v2';
-const SHELL = ['/manifest.json'];
+const CACHE = 'cinema-em-casa-v3';
+const SHELL = ['/manifest.json', '/offline.html'];
+// Páginas principais: guardadas a cada visita para abrir (sem dados novos) quando a internet cai.
+const PAGINAS = ['/', '/filmes', '/series', '/minha-lista', '/historico', '/busca'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).catch(() => {}));
@@ -25,7 +27,21 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (req.headers.has('range')) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_next/data/')) return;
-  if (req.mode === 'navigate') return; // páginas sempre vêm da rede (sem HTML velho)
+  if (req.mode === 'navigate') {
+    // Rede primeiro (sem HTML velho). Sem internet: página guardada ou a tela "sem conexão".
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && PAGINAS.includes(url.pathname)) {
+            const clone = res.clone();
+            caches.open(CACHE).then((c) => c.put(url.pathname, clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(async () => (await caches.match(url.pathname)) || (await caches.match('/offline.html')) || Response.error())
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(req)

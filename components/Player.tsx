@@ -1,6 +1,7 @@
 'use client';
 
 import { perfilIdAtual, lerPerfilAtivo } from '@/lib/perfilAtivo';
+import { urlSprite, posicaoQuadro } from '@/lib/miniaturas';
 import { normalizarFaixas } from '@/lib/faixas';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -30,6 +31,8 @@ interface Props {
   subtitles?: unknown;
   audioTracks?: unknown;
   nextEpisodeHref?: string | null;
+  /** Arquivo do próximo episódio: começa a baixar em segundo plano perto do fim. */
+  proximoSrc?: string | null;
   contentId: string;
   userId?: string | null;
   /** Segundo em que retomar (de view_progress). */
@@ -52,6 +55,7 @@ export function PlayerVideoJS({
   subtitles: subtitlesBruto,
   audioTracks: audioTracksBruto,
   nextEpisodeHref,
+  proximoSrc,
   contentId,
   userId,
   startAt,
@@ -358,6 +362,26 @@ export function PlayerVideoJS({
   const [menu, setMenu] = useState<null | 'faixas' | 'vel'>(null);
   const [previa, setPrevia] = useState<{ x: number; t: number } | null>(null);
   const [arrastando, setArrastando] = useState(false);
+  // Pré-carrega o próximo episódio quando passar de 85% do atual (só em Wi-Fi/conexão boa).
+  const [preCarregar, setPreCarregar] = useState(false);
+  useEffect(() => {
+    if (preCarregar || !proximoSrc || !duracao || tempo / duracao < 0.85) return;
+    const con = (navigator as any).connection;
+    if (con?.saveData || ['slow-2g', '2g', '3g'].includes(con?.effectiveType)) return;
+    setPreCarregar(true);
+  }, [tempo, duracao, proximoSrc, preCarregar]);
+  // Miniaturas: sprite NOME-thumbs.jpg ao lado do vídeo (ver scripts/gerar-miniaturas.sh).
+  const [spriteUrl, setSpriteUrl] = useState<string | null>(null);
+  const spriteTestado = useRef(false);
+  const carregarSprite = () => {
+    if (spriteTestado.current || !src) return;
+    spriteTestado.current = true;
+    const url = urlSprite(normalizarUrlVideo(src));
+    if (!url) return;
+    const img = new Image();
+    img.onload = () => setSpriteUrl(url);
+    img.src = url; // se der erro, simplesmente fica sem miniatura
+  };
   const [flash, setFlash] = useState<null | 'esq' | 'dir'>(null);
   const barraRef = useRef<HTMLDivElement>(null);
   const raizRef = useRef<HTMLDivElement>(null);
@@ -528,6 +552,10 @@ export function PlayerVideoJS({
     >
       <div data-vjs-player className="w-full h-full">
         <video ref={videoElRef} className="video-js w-full h-full" playsInline />
+        {preCarregar && proximoSrc && (
+          // Baixa o começo do próximo episódio em segundo plano (invisível e mudo).
+          <video src={normalizarUrlVideo(proximoSrc)} preload="auto" muted playsInline aria-hidden="true" className="hidden" />
+        )}
       </div>
 
       {/* camada de clique no vídeo (play/pause no mouse; toques no celular) */}
@@ -645,7 +673,9 @@ export function PlayerVideoJS({
               setPrevia({ x, t });
               irPara(t);
             }}
+            onPointerEnter={carregarSprite}
             onPointerMove={(e) => {
+              carregarSprite();
               const { t, x } = posDaBarra(e.clientX);
               setPrevia({ x, t });
               if (arrastando) irPara(t);
@@ -659,9 +689,26 @@ export function PlayerVideoJS({
               <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#E50914] scale-0 group-hover:scale-100 transition-transform" style={{ left: `${pctTempo}%` }} />
             </div>
             {previa && (
-              <div className="absolute -top-8 -translate-x-1/2 bg-black/90 text-[12px] px-2 py-1 rounded pointer-events-none" style={{ left: previa.x }}>
-                {fmt(previa.t)}
-              </div>
+              spriteUrl && duracao ? (
+                <div
+                  className="absolute bottom-8 -translate-x-1/2 pointer-events-none flex flex-col items-center"
+                  style={{ left: Math.min(Math.max(previa.x, 88), (barraRef.current?.getBoundingClientRect().width || 400) - 88) }}
+                >
+                  <div
+                    className="w-[160px] h-[90px] rounded border border-white/60 bg-black"
+                    style={{
+                      backgroundImage: `url(${spriteUrl})`,
+                      backgroundSize: '1600px 900px',
+                      backgroundPosition: posicaoQuadro(previa.t, duracao)
+                    }}
+                  />
+                  <span className="mt-1 bg-black/90 text-[12px] px-2 py-0.5 rounded">{fmt(previa.t)}</span>
+                </div>
+              ) : (
+                <div className="absolute -top-8 -translate-x-1/2 bg-black/90 text-[12px] px-2 py-1 rounded pointer-events-none" style={{ left: previa.x }}>
+                  {fmt(previa.t)}
+                </div>
+              )
             )}
           </div>
           <span className="text-[13px] md:text-[15px] tabular-nums text-white/90 w-[64px] text-right">

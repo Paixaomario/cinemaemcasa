@@ -22,6 +22,13 @@ export default async function AssistirEpisodioPage({
   if (!episodio) notFound();
   const { data: usuario } = await supabaseServer.auth.getUser();
 
+  // Só o endereço do arquivo do próximo episódio (1 consulta leve) para pré-carregar o início.
+  let proximoSrc: string | null = null;
+  if (searchParams.proximo) {
+    const { data: prox } = await supabasePublic.from('episodios').select('arquivo').eq('id_n', searchParams.proximo).maybeSingle();
+    proximoSrc = prox?.arquivo ?? null;
+  }
+
   const startAt = await lerPosicaoSalva(usuario.user?.id, String(-episodio.id_n));
 
   return (
@@ -41,6 +48,7 @@ export default async function AssistirEpisodioPage({
       nextEpisodeHref={
         searchParams.proximo ? `/series/${params.id}/assistir/${searchParams.proximo}` : null
       }
+      proximoSrc={proximoSrc}
       exitHref="/series"
     />
   );
