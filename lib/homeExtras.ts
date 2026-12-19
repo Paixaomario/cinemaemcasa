@@ -84,53 +84,79 @@ export function getTop10Mensal(): Promise<ItemTop10[]> {
  */
 async function montarRecemChegados() {
   const limite = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const [rf, rs] = await Promise.all([
+  const [rf, rs, re] = await Promise.all([
     supabasePublic
       .from('cinema')
       .select(COLS_CINEMA_LISTA)
       .eq('type', 'movie')
       .gte('created_at', limite)
       .order('created_at', { ascending: false })
-      .limit(8),
-    // A tabela series do seu banco não tem data de cadastro: a consulta
-    // abaixo só passa a valer se você criar a coluna created_at.
-    supabasePublic.from('series').select(COLS_SERIE_LISTA).gte('created_at', limite).order('created_at', { ascending: false }).limit(8)
+      .limit(12),
+    // séries cadastradas na última semana
+    supabasePublic.from('series').select(COLS_SERIE_LISTA).gte('created_at', limite).order('created_at', { ascending: false }).limit(12),
+    // episódios novos (uma série antiga que ganhou episódio também é "chegada nova")
+    supabasePublic.from('episodios').select('temporada_id,created_at').gte('created_at', limite).order('created_at', { ascending: false }).limit(200)
   ]);
 
   const itens = ((rf.data || []) as Linha[])
     .filter((f) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
     .map((f) => ({ quando: String(f.created_at), item: filmeParaItem(f) }));
 
-  if (!rs.error) {
-    for (const s of (rs.data || []) as Linha[]) {
-      if (contemTermoAdulto(s.genero)) continue;
-      itens.push({
-        quando: String(s.created_at),
-        item: {
-          id: s.id_n,
-          href: `/series/${s.id_n}`,
-          titulo: limparTituloExibicao(s.titulo || ''),
-          poster: tamanhoTMDB(s.poster || s.capa, 'w500'),
-          fundo: tamanhoTMDB(s.banner, 'w1280'),
-          ano: s.ano ?? null,
-          rating: s.rating ?? null,
-          trailer: s.trailer ?? null,
-          duracao: s.tmdb_runtime ?? null,
-          descricao: s.descricao ?? null,
-          tmdbId: s.tmdb_id ?? null,
-          tipo: 'series' as unknown as 'movie',
-          categoria: s.genero ?? null
-        }
-      });
+  // série -> data mais recente (cadastro da série ou do último episódio)
+  const quandoSerie = new Map<number, string>();
+  const marcar = (id: number, quando: string) => {
+    const atual = quandoSerie.get(id);
+    if (!atual || quando > atual) quandoSerie.set(id, quando);
+  };
+  const linhasSerie = new Map<number, Linha>();
+  for (const sr of (rs.error ? [] : (rs.data || [])) as Linha[]) {
+    linhasSerie.set(sr.id_n, sr);
+    marcar(sr.id_n, String(sr.created_at));
+  }
+  const eps = (re.error ? [] : (re.data || [])) as Linha[];
+  const tempIds = Array.from(new Set(eps.map((e) => e.temporada_id).filter(Boolean)));
+  if (tempIds.length) {
+    const { data: temps } = await supabasePublic.from('temporadas').select('id_n,serie_id').in('id_n', tempIds.slice(0, 100));
+    const serieDaTemp = new Map<number, number>((temps || []).map((t: any) => [t.id_n, t.serie_id]));
+    for (const e of eps) {
+      const sid = serieDaTemp.get(e.temporada_id);
+      if (sid) marcar(sid, String(e.created_at));
     }
+    const faltam = Array.from(quandoSerie.keys()).filter((id) => !linhasSerie.has(id)).slice(0, 20);
+    if (faltam.length) {
+      const { data: extra } = await supabasePublic.from('series').select(COLS_SERIE_LISTA).in('id_n', faltam);
+      (extra || []).forEach((sr: any) => linhasSerie.set(sr.id_n, sr));
+    }
+  }
+  for (const [id, quando] of quandoSerie) {
+    const s = linhasSerie.get(id);
+    if (!s || contemTermoAdulto(s.genero)) continue;
+    itens.push({
+      quando,
+      item: {
+        id: s.id_n,
+        href: `/series/${s.id_n}`,
+        titulo: limparTituloExibicao(s.titulo || ''),
+        poster: tamanhoTMDB(s.poster || s.capa, 'w500'),
+        fundo: tamanhoTMDB(s.banner, 'w1280'),
+        ano: s.ano ?? null,
+        rating: s.rating ?? null,
+        trailer: s.trailer ?? null,
+        duracao: s.tmdb_runtime ?? null,
+        descricao: s.descricao ?? null,
+        tmdbId: s.tmdb_id ?? null,
+        tipo: 'series' as unknown as 'movie',
+        categoria: s.genero ?? null
+      }
+    });
   }
   return itens
     .sort((a, b) => b.quando.localeCompare(a.quando))
-    .slice(0, 8)
+    .slice(0, 12)
     .map((x) => x.item);
 }
 
-export const getRecemChegados = unstable_cache(montarRecemChegados, ['recem-chegados'], { revalidate: 600 });
+export const getRecemChegados = unstable_cache(montarRecemChegados, ['recem-chegados-v2'], { revalidate: 600 });
 
 export interface Programacao {
   chave: string;

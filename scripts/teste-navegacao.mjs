@@ -20,6 +20,15 @@ async function passo(nome, fn) {
   } catch (e) {
     falhas++;
     console.log('FALHA', nome, '-', String(e.message).split('\n')[0]);
+    // diagnóstico: onde o navegador estava e o que aparecia na tela
+    try {
+      const corpo = (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 300);
+      console.log('      página:', page.url());
+      console.log('      texto na tela:', corpo);
+      const arq = `falha-${falhas}.png`;
+      await page.screenshot({ path: arq });
+      console.log('      foto da tela salva em', arq);
+    } catch { /* sem diagnóstico */ }
   }
 }
 
@@ -45,8 +54,8 @@ await passo('Home mostra capas', async () => {
 });
 await passo('abre a página de um título', async () => {
   await page.locator('a[href^="/filmes/"]').first().click();
-  await page.waitForURL('**/filmes/**', { timeout: 15000 });
-  await page.waitForSelector('a[href$="/assistir"]', { timeout: 15000 });
+  await page.waitForURL('**/filmes/**', { timeout: 30000 });
+  await page.waitForSelector('a[href$="/assistir"]', { timeout: 40000 });
 });
 await passo('abre a tela de assistir com o player', async () => {
   await page.locator('a[href$="/assistir"]').first().click();

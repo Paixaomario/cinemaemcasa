@@ -1,4 +1,4 @@
-const CACHE = 'cinema-em-casa-v3';
+const CACHE = 'cinema-em-casa-v4';
 const SHELL = ['/manifest.json', '/offline.html'];
 // Páginas principais: guardadas a cada visita para abrir (sem dados novos) quando a internet cai.
 const PAGINAS = ['/', '/filmes', '/series', '/minha-lista', '/historico', '/busca'];
@@ -58,9 +58,9 @@ self.addEventListener('fetch', (event) => {
 
 // Avisos (push): mostra a notificação e abre o sistema ao tocar.
 self.addEventListener('push', (event) => {
-  let d = { titulo: 'Cinema em Casa', corpo: 'Tem novidade no catálogo.', url: '/' };
+  let d = { titulo: 'Cinema em Casa', corpo: 'Tem novidade no catálogo.', url: '/', imagem: null };
   try { d = { ...d, ...event.data.json() }; } catch (e) {}
-  event.waitUntil(self.registration.showNotification(d.titulo, { body: d.corpo, icon: '/icons/icon-192.png', data: { url: d.url } }));
+  event.waitUntil(self.registration.showNotification(d.titulo, { body: d.corpo, icon: d.imagem || '/icons/icon-192.png', image: d.imagem || undefined, badge: '/icons/icon-192.png', data: { url: d.url } }));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

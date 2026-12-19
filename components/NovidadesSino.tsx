@@ -11,9 +11,19 @@ interface Novo {
   titulo: string;
   created_at: string;
   href?: string;
+  capa?: string | null;
+  tipo?: 'filme' | 'serie';
 }
 
 const VISTO = 'novidades_visto_em';
+
+function tempoAtras(iso: string) {
+  const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000);
+  if (h < 1) return 'agora há pouco';
+  if (h < 24) return `há ${h} h`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? 'ontem' : `há ${d} dias`;
+}
 
 // Sino de novidades: filmes cadastrados nos últimos 7 dias. A bolinha
 // mostra quantos chegaram desde a última vez que você abriu o sino.
@@ -30,7 +40,7 @@ export function NovidadesSino() {
     if (oculto) return;
     try {
       setVistoEm(Number(localStorage.getItem(VISTO) || 0));
-      const cache = sessionStorage.getItem('novidades_cache');
+      const cache = sessionStorage.getItem('novidades_cache_v2');
       if (cache) {
         const { ate, lista } = JSON.parse(cache);
         if (Date.now() < ate) return setItens(lista);
@@ -42,12 +52,12 @@ export function NovidadesSino() {
     (async () => {
       const { data: filmes } = await supabaseBrowser
         .from('cinema')
-        .select('id,titulo,created_at')
+        .select('id,titulo,created_at,poster,banner')
         .eq('type', 'movie')
         .gte('created_at', limite)
         .order('created_at', { ascending: false })
         .limit(10);
-      const lista: Novo[] = ((filmes || []) as Novo[]).map((f) => ({ ...f, href: `/filmes/${f.id}` }));
+      const lista: Novo[] = ((filmes || []) as Novo[]).map((f: any) => ({ ...f, capa: f.poster || f.banner, tipo: 'filme' as const, href: `/filmes/${f.id}` }));
 
       // Episódios novos (agrupados por série) e séries novas
       try {
@@ -70,14 +80,16 @@ export function NovidadesSino() {
           });
           const ids = Array.from(porSerie.keys()).slice(0, 8);
           if (ids.length) {
-            const { data: series } = await supabaseBrowser.from('series').select('id_n,titulo').in('id_n', ids);
+            const { data: series } = await supabaseBrowser.from('series').select('id_n,titulo,poster,capa').in('id_n', ids);
             (series || []).forEach((sr: any) => {
               const info = porSerie.get(sr.id_n)!;
               lista.push({
                 id: 100000 + sr.id_n,
                 titulo: `${sr.titulo} — ${info.n} ${info.n === 1 ? 'episódio novo' : 'episódios novos'}`,
                 created_at: info.em,
-                href: `/series/${sr.id_n}`
+                href: `/series/${sr.id_n}`,
+                capa: sr.poster || sr.capa,
+                tipo: 'serie'
               });
             });
           }
@@ -89,7 +101,7 @@ export function NovidadesSino() {
       {
         setItens(lista);
         try {
-          sessionStorage.setItem('novidades_cache', JSON.stringify({ ate: Date.now() + 600_000, lista }));
+          sessionStorage.setItem('novidades_cache_v2', JSON.stringify({ ate: Date.now() + 600_000, lista }));
         } catch {
           // ignora
         }
@@ -129,12 +141,25 @@ export function NovidadesSino() {
         )}
       </button>
       {aberto && (
-        <div className="absolute right-0 mt-2 w-[260px] max-h-[60vh] overflow-y-auto bg-panel border border-border rounded-card p-2 shadow-[0_6px_24px_rgba(0,0,0,0.7)]">
+        <div className="absolute right-0 mt-2 w-[310px] max-w-[calc(100vw-24px)] max-h-[70vh] overflow-y-auto bg-panel border border-border rounded-card p-2 shadow-[0_6px_24px_rgba(0,0,0,0.7)]">
           <p className="text-[12px] text-textmuted px-2 py-1">Chegou nos últimos 7 dias</p>
           {itens.length === 0 && <p className="text-[13px] px-2 py-2 text-white/70">Nada novo por enquanto.</p>}
           {itens.map((i) => (
-            <Link key={i.id} href={i.href || `/filmes/${i.id}`} onClick={() => setAberto(false)} className="focusable block px-2 py-2 text-[13px] text-white rounded hover:bg-white/10">
-              {i.titulo}
+            <Link key={i.id} href={i.href || `/filmes/${i.id}`} onClick={() => setAberto(false)} className="focusable flex items-center gap-3 px-2 py-2 text-[13px] text-white rounded hover:bg-white/10">
+              {i.capa ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={i.capa} alt="" loading="lazy" className="w-[44px] h-[66px] object-cover rounded shrink-0 bg-black" />
+              ) : (
+                <div className="w-[44px] h-[66px] rounded shrink-0 bg-black flex items-center justify-center text-white/40">
+                  <i className="ti ti-movie text-xl" aria-hidden="true" />
+                </div>
+              )}
+              <span className="min-w-0">
+                <span className="block leading-snug line-clamp-2">{i.titulo}</span>
+                <span className="block text-[11px] text-textmuted mt-0.5">
+                  {i.tipo === 'serie' ? 'Série' : 'Filme'} · {tempoAtras(i.created_at)}
+                </span>
+              </span>
             </Link>
           ))}
           <AtivarAvisos />

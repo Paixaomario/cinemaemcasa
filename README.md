@@ -1137,3 +1137,7 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - Limite de tela por dia nos perfis infantis (contado no aparelho; reinicia à meia-noite).
 - Home: "Estreias do cinema no seu catálogo" (TMDB × seu banco, cache 12 h) e "Seus gêneros favoritos" (histórico do perfil). Página do filme: coleção/saga (só o que você tem). Todas cruzam com o banco — nada fora do catálogo aparece.
 - `scripts/gerar-legendas.sh` (Whisper, local). Gera legenda no idioma falado no filme.
+
+## 71. Recém Chegados com séries, notificações com capa
+- Recém Chegados (cache 10 min): filmes novos + séries novas + séries que ganharam episódio nos últimos 7 dias (até 12).
+- Sino: capa, tipo (Filme/Série) e "há X dias" em cada item, tudo clicável. Aviso push diário: filmes e séries novos, com a capa na notificação; 1 novidade abre o próprio título.
