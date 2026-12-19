@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AreaRestrita } from '@/components/AreaRestrita';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -73,7 +74,7 @@ export default function AdminProgramacaoPage() {
   };
 
   if (autorizado === null) return null;
-  if (!autorizado) return <p className="px-6 pt-10 text-sm text-textmuted">Esta área é restrita a administradores.</p>;
+  if (!autorizado) return <AreaRestrita />;
 
   return (
     <div className="px-6 md:px-10 pt-10 pb-24 max-w-[820px]">

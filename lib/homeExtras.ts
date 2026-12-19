@@ -150,13 +150,17 @@ async function montarRecemChegados() {
       }
     });
   }
-  return itens
-    .sort((a, b) => b.quando.localeCompare(a.quando))
-    .slice(0, 12)
-    .map((x) => x.item);
+  // Filmes e séries têm cotas separadas: muitos filmes novos não podem empurrar as séries para fora.
+  const ordenar = (l: typeof itens) => l.sort((a, b) => b.quando.localeCompare(a.quando));
+  const soSeries = ordenar(itens.filter((x) => x.item.tipo === ('series' as unknown as 'movie')));
+  const soFilmes = ordenar(itens.filter((x) => x.item.tipo !== ('series' as unknown as 'movie')));
+  const TOTAL = 18;
+  const cotaSeries = Math.min(soSeries.length, Math.max(TOTAL - soFilmes.length, 8));
+  const escolhidos = [...soSeries.slice(0, cotaSeries), ...soFilmes.slice(0, TOTAL - cotaSeries)];
+  return ordenar(escolhidos).map((x) => x.item);
 }
 
-export const getRecemChegados = unstable_cache(montarRecemChegados, ['recem-chegados-v2'], { revalidate: 600 });
+export const getRecemChegados = unstable_cache(montarRecemChegados, ['recem-chegados-v3'], { revalidate: 600 });
 
 export interface Programacao {
   chave: string;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AreaRestrita } from '@/components/AreaRestrita';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -65,7 +66,7 @@ export default function CatalogoPage() {
   };
 
   if (ok === null) return null;
-  if (!ok) return <p className="p-6 text-sm">Somente administradores.</p>;
+  if (!ok) return <AreaRestrita />;
 
   const mapaTmdb = new Map<number, Filme[]>();
   const mapaTitulo = new Map<string, Filme[]>();

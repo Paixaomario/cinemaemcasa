@@ -88,13 +88,16 @@ export default async function SerieDetalhesPage({
   const bandeira = reforco?.bandeira;
 
   return (
-    <div className="relative min-h-screen">
-      {fundo && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={fundo} alt={titulo} className="absolute inset-0 w-full h-full object-cover" />
-      )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/30" />
-      <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-transparent" />
+    <div className="relative min-h-screen bg-black">
+      {/* Fundo: imagem só na primeira tela, escurecida e dissolvida no preto do sistema */}
+      <div className="absolute inset-x-0 top-0 h-[100vh] overflow-hidden pointer-events-none" aria-hidden="true">
+        {fundo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={fundo} alt="" className="w-full h-full object-cover opacity-45" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/20 to-transparent" />
+      </div>
       <BackButton />
       <GuardaModoInfantil category={serie.genero} genre={serie.genero} />
 
@@ -148,7 +151,12 @@ export default async function SerieDetalhesPage({
           {elenco.length > 0 && <ElencoRow elenco={elenco} />}
 
           <div className="flex gap-3 flex-wrap mt-2">
-            <ContinuarSerie serieId={serie.id_n} temporadas={temporadas.map((t) => ({ id_n: t.id_n, numero_temporada: t.numero_temporada }))} />
+            <ContinuarSerie
+              serieId={serie.id_n}
+              temporadas={temporadas.map((t) => ({ id_n: t.id_n, numero_temporada: t.numero_temporada }))}
+              primeiroEp={episodios[0]?.id_n ?? null}
+              segundoEp={episodios[1]?.id_n ?? null}
+            />
             <BotaoMinhaLista contentId={serie.id_n} contentType="series" />
             <BotaoCompartilhar href={`/series/${serie.id_n}`} titulo={titulo} />
             <BotaoAvaliar contentId={serie.id_n} contentType="series" />
@@ -165,7 +173,7 @@ export default async function SerieDetalhesPage({
           {episodios.length > 1 && (
             <LinkAssistir
               href={`/series/${serie.id_n}/assistir/${episodios[0].id_n}?proximo=${episodios[1].id_n}`}
-              className="focusable text-[clamp(0.95rem,1.2vw,1.5rem)] rounded px-4 py-2 bg-white text-black font-medium"
+              className="focusable text-[clamp(0.95rem,1.2vw,1.5rem)] rounded-card px-4 py-2 bg-white/10 border border-border text-white font-medium"
             >
               <i className="ti ti-playlist mr-2" aria-hidden="true" />
               Assistir em sequência
@@ -185,7 +193,7 @@ export default async function SerieDetalhesPage({
         </div>
       </div>
 
-      <div className="relative z-10 bg-black px-6 md:px-10 pt-5 pb-10 flex flex-col gap-3">
+      <div className="relative z-10 bg-black px-6 md:px-10 pt-5 pb-10 grid grid-cols-1 min-[1280px]:grid-cols-3 gap-4">
         <MarcadorAssistidos ids={episodios.map((e) => e.id_n)} />
         {episodios.map((ep, idx) => {
           const next = episodios[idx + 1];
@@ -195,9 +203,9 @@ export default async function SerieDetalhesPage({
               key={ep.id_n}
               data-episodio={ep.id_n}
               href={`/series/${serie.id_n}/assistir/${ep.id_n}${next ? `?proximo=${next.id_n}` : ''}`}
-              className="focusable flex gap-4 items-center bg-panel rounded-card p-3 shadow-card"
+              className="focusable flex gap-4 items-center min-[1280px]:flex-col min-[1280px]:items-stretch bg-panel rounded-card p-3 shadow-card"
             >
-              <div className="w-[clamp(140px,16vw,340px)] aspect-video rounded bg-card shrink-0 overflow-hidden">
+              <div className="w-[clamp(140px,16vw,340px)] min-[1280px]:w-full aspect-video rounded bg-card shrink-0 overflow-hidden">
                 {capaEp && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={capaEp} alt={ep.titulo || ''} className="w-full h-full object-cover" />
@@ -207,7 +215,7 @@ export default async function SerieDetalhesPage({
                 <p className="text-[clamp(1rem,1.4vw,1.8rem)] font-medium mb-1">
                   {ep.numero_episodio}. {ep.titulo}
                 </p>
-                <p className="text-[clamp(0.9rem,1.15vw,1.5rem)] text-textmuted leading-snug line-clamp-2 mb-1">
+                <p className="text-[clamp(0.9rem,1.15vw,1.5rem)] text-textmuted leading-snug line-clamp-3 mb-1">
                   {ep.descricao}
                 </p>
                 <p className="text-[clamp(0.85rem,1vw,1.3rem)] text-gold flex items-center gap-2">

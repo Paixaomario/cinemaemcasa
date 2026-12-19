@@ -1151,3 +1151,12 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - **Assistir em sequência** (temporada e coleção), **Compartilhar** (WhatsApp/menu do aparelho), **Modo cinema** (menu 🌙 do player).
 - **/admin/aovivo** e **/admin/relatorio** — exigem rodar `supabase/MELHORIAS-4.sql` (e MELHORIAS-3.sql, se ainda não rodou).
 - **/ator**: foto, nascimento, biografia (se existir em português) e quantidade de títulos no seu catálogo.
+
+## 73. Novidades (lote de dezembro)
+- **Notificações**: o cadastro do aparelho agora grava `active: true`, mostra erro se falhar e evita duplicar; o envio considera `active` nulo como ativo. Admin → "Enviar aviso de teste" mostra quantos aparelhos receberam. No iPhone só funciona com o app instalado na Tela de Início. Cada pessoa precisa tocar em "Avisar neste aparelho…" no sino.
+- **Páginas de detalhes**: fundo preto igual ao resto do sistema (imagem só na 1ª tela, escurecida); série com botão principal Assistir/Continuar, episódios em 3 colunas a partir de 1280 px.
+- **Foco**: sai do menu para os botões da página (não para "Títulos semelhantes"), nunca fica preso; nos campos de texto as setas navegam na TV; "Limpar filtros" alcançável.
+- **Busca**: ano AAAA (exato) ou AA (19AA e 20AA); sem resultados mostra "Ainda não há títulos de …".
+- **Pedidos / Área restrita**: textos fluidos para TV/projetor; aviso de não-admin centralizado.
+- **Player**: "Próximos da maratona" e "Relatar problema" no menu 🌙; admin recebe alerta com 3+ erros do mesmo título em 24 h.
+- **Home**: Recém Chegados com cota própria para séries; uma capa por franquia em cada seção (exceto Lançamento e Recém Chegados); seção Natal redesenhada.

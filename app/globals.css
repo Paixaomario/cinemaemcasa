@@ -224,18 +224,60 @@ body {
   text-shadow: 0 2px 6px rgba(0,0,0,0.9), 0 0 12px rgba(232,201,122,0.35) !important;
 }
 
-/* Layout NATALINO (seção "Celebrando o Natal"): fundo vermelho/verde escuro,
-   pisca-pisca no topo e neve caindo. Título limpo e legível (sem neon). */
+/* Layout NATALINO (seção "Celebrando o Natal"): sala aconchegante — vinho profundo,
+   brilho de lareira (laranja) no canto, luzinhas douradas desfocadas, guirlanda de pinheiro
+   com bolas vermelhas no topo e neve caindo. Inspirado numa sala de Natal com árvore e lareira. */
 .secao-natal {
   position: relative;
   isolation: isolate;
-  background: linear-gradient(180deg, #4a0f16 0%, #2a0d12 45%, #0d2a1b 100%);
-  border-bottom: 2px solid rgba(232, 201, 122, 0.55);
+  padding-top: 2.75rem !important;
+  background:
+    radial-gradient(ellipse 55% 70% at 92% 105%, rgba(255, 138, 40, 0.38), transparent 65%),
+    radial-gradient(ellipse 40% 60% at 4% 100%, rgba(200, 30, 30, 0.28), transparent 70%),
+    radial-gradient(circle at 18% 30%, rgba(255, 214, 120, 0.16) 0 3px, transparent 4px),
+    radial-gradient(circle at 46% 62%, rgba(255, 214, 120, 0.14) 0 4px, transparent 5px),
+    radial-gradient(circle at 73% 24%, rgba(255, 214, 120, 0.16) 0 3px, transparent 4px),
+    radial-gradient(circle at 88% 58%, rgba(255, 214, 120, 0.12) 0 5px, transparent 6px),
+    linear-gradient(180deg, #2b0a0f 0%, #1c0709 55%, #0a0a0a 100%);
+  border-bottom: 2px solid rgba(232, 201, 122, 0.6);
+  box-shadow: inset 0 -40px 80px -40px rgba(255, 120, 30, 0.25);
 }
 .secao-natal h2 {
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9) !important;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: clamp(1.6rem, 2.6vw, 3.4rem) !important;
+  color: #fff4d6;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 22px rgba(255, 170, 60, 0.55) !important;
   letter-spacing: 0.01em;
-  margin-top: 0.5rem;
+  margin-top: 0.25rem;
+}
+.natal-sub {
+  position: relative;
+  z-index: 101;
+  pointer-events: none;
+  margin: -0.75rem 0 1rem;
+  padding: 0 0.75rem;
+  font-size: clamp(0.9rem, 1.25vw, 1.6rem);
+  color: rgba(255, 232, 190, 0.85);
+  text-shadow: 0 1px 4px #000;
+}
+.natal-enfeites {
+  position: absolute;
+  right: clamp(0.75rem, 3vw, 4rem);
+  top: 2.4rem;
+  z-index: 101;
+  pointer-events: none;
+  font-size: clamp(1.6rem, 3vw, 4rem);
+  display: flex;
+  gap: 0.6rem;
+  filter: drop-shadow(0 0 10px rgba(255, 190, 80, 0.6));
+}
+.natal-enfeites span:nth-child(1) { animation: balanco-natal 3.2s ease-in-out infinite alternate; transform-origin: top center; }
+.natal-enfeites span:nth-child(2) { animation: balanco-natal 2.6s ease-in-out infinite alternate-reverse; transform-origin: top center; }
+@keyframes balanco-natal { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.secao-natal .focusable:focus,
+.secao-natal .focusable:focus-visible {
+  box-shadow: 0 0 0 3px #e8c97a, 0 0 28px 6px rgba(255, 170, 60, 0.55) !important;
 }
 /* pisca-pisca: fio + lâmpadas coloridas */
 .secao-natal::before {
@@ -244,11 +286,11 @@ body {
   left: 0;
   right: 0;
   top: 0;
-  height: 24px;
+  height: 40px;
   z-index: -1;
-  background-size: 72px 24px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='30'%3E%3Cpath d='M0 3 Q36 17 72 3' fill='none' stroke='%23111' stroke-width='2'/%3E%3Ccircle cx='18' cy='11' r='8' fill='%23ff4d4d' fill-opacity='.22'/%3E%3Ccircle cx='18' cy='11' r='4.5' fill='%23ff4d4d'/%3E%3Ccircle cx='54' cy='11' r='8' fill='%23ffd96a' fill-opacity='.22'/%3E%3Ccircle cx='54' cy='11' r='4.5' fill='%23ffd96a'/%3E%3Ccircle cx='36' cy='14' r='8' fill='%2356e07f' fill-opacity='.22'/%3E%3Ccircle cx='36' cy='14' r='4.5' fill='%2356e07f'/%3E%3C/svg%3E");
+  background-size: 120px 40px;
   background-repeat: repeat-x;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Cpath d='M0 8 Q30 30 60 8 T120 8' fill='none' stroke='%231f5a32' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M0 8 Q30 30 60 8 T120 8' fill='none' stroke='%232f7d49' stroke-width='4' stroke-dasharray='2 5' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='21' r='5' fill='%23c8202a'/%3E%3Ccircle cx='28.5' cy='19.5' r='1.5' fill='%23ff8a8a'/%3E%3Ccircle cx='90' cy='21' r='5' fill='%23c8202a'/%3E%3Ccircle cx='88.5' cy='19.5' r='1.5' fill='%23ff8a8a'/%3E%3Ccircle cx='60' cy='9' r='4' fill='%23e8c97a'/%3E%3Ccircle cx='0' cy='9' r='4' fill='%23e8c97a'/%3E%3Ccircle cx='15' cy='20' r='7' fill='%23ffd96a' fill-opacity='.2'/%3E%3Ccircle cx='15' cy='20' r='2.6' fill='%23ffe9a8'/%3E%3Ccircle cx='105' cy='20' r='7' fill='%23ffd96a' fill-opacity='.2'/%3E%3Ccircle cx='105' cy='20' r='2.6' fill='%23ffe9a8'/%3E%3C/svg%3E");
   animation: luzes-natal 1.8s ease-in-out infinite alternate;
 }
 /* neve */

@@ -11,6 +11,7 @@ import { HeroBanner } from '@/components/HeroBanner';
 import { HorizontalRow } from '@/components/HorizontalRow';
 import { Top10Row } from '@/components/Top10Row';
 import { getTop10, getTop10Series, getTop10Filmes, chaveFranquia, type ItemTop10 } from '@/lib/top10';
+import { unicosPorFranquia } from '@/lib/franquia';
 import { getTop10Mensal, getRecemChegados, getPorqueAssistiu, getEstreiasNoCatalogo, getGenerosFavoritos, getProgramacoes, type Programacao } from '@/lib/homeExtras';
 import { formatarTituloSecao } from '@/lib/titulos';
 import { normalizar } from '@/lib/categorias';
@@ -206,7 +207,7 @@ async function getSections(): Promise<HomeSection[]> {
   return error || validas.length === 0 ? secoesPadrao() : validas;
 }
 
-async function getSectionItems(section: HomeSection, jaUsados: Set<number>): Promise<Cinema[]> {
+async function getSectionItems(section: HomeSection, jaUsados: Set<number>, franquiasUsadas: Set<string>): Promise<Cinema[]> {
   // Amostra ALEATÓRIA de verdade do catálogo inteiro (qualquer posição,
   // 100 mil+ títulos): a cada carregamento/retorno à Home sai um
   // conjunto diferente, respeitando as categorias configuradas na
@@ -231,18 +232,30 @@ async function getSectionItems(section: HomeSection, jaUsados: Set<number>): Pro
     prioritarios = ((data || []) as Cinema[]).filter((c) => !jaUsados.has(c.id)).slice(0, QTD);
   }
 
+  const ehLancamento = section.categorias.some((c) => /lan[cç]amento/i.test(c));
   const idsPrioritarios = new Set<number>([...Array.from(jaUsados), ...prioritarios.map((p) => p.id)]);
-  const complemento =
-    prioritarios.length >= QTD
-      ? []
-      : await amostrarCinema(supabaseServer, {
-          quantidade: QTD - prioritarios.length,
-          tipo: 'movie',
-          categorias: section.categorias,
-          excluirIds: idsPrioritarios
-        });
+  let complemento: Cinema[] = [];
+  if (prioritarios.length < QTD) {
+    const faltam = QTD - prioritarios.length;
+    if (ehLancamento) {
+      // Lançamentos podem ter sequências juntas.
+      complemento = await amostrarCinema(supabaseServer, { quantidade: faltam, tipo: 'movie', categorias: section.categorias, excluirIds: idsPrioritarios });
+    } else {
+      // Demais seções: UMA capa por franquia (sem Toy Story 1, 2, 3 na mesma home).
+      const excluir = new Set(idsPrioritarios);
+      for (let tentativa = 0; tentativa < 3 && complemento.length < faltam; tentativa++) {
+        const lote = await amostrarCinema(supabaseServer, { quantidade: faltam * 3, tipo: 'movie', categorias: section.categorias, excluirIds: excluir });
+        if (lote.length === 0) break;
+        lote.forEach((l) => excluir.add(l.id));
+        complemento.push(...unicosPorFranquia(lote, franquiasUsadas, faltam - complemento.length));
+      }
+    }
+  }
   const itens = [...prioritarios, ...complemento];
-  itens.forEach((i) => jaUsados.add(i.id));
+  itens.forEach((i) => {
+    jaUsados.add(i.id);
+    franquiasUsadas.add(chaveFranquia(i.titulo));
+  });
   return itens;
 }
 
@@ -290,10 +303,11 @@ export default async function HomePage() {
   // propósito — é isso que permite cada uma "reservar" os IDs que já
   // usou (jaUsadosNaHome) pra próxima seção nunca repetir a mesma capa.
   const jaUsadosNaHome = new Set<number>();
+  const franquiasNaHome = new Set<string>();
   async function resolverSecoesEmSequencia() {
     const resultado: { section: HomeSection; items: Cinema[]; total: number }[] = [];
     for (const s of secoesLinha) {
-      const items = await getSectionItems(s, jaUsadosNaHome);
+      const items = await getSectionItems(s, jaUsadosNaHome, franquiasNaHome);
       const total = await contarFilmesDeCategorias(s.categorias);
       resultado.push({ section: s, items: infantil ? filtrarConteudoAdulto(items) : items, total });
     }

@@ -47,6 +47,13 @@ export function LiveSearch() {
     try { localStorage.removeItem(chaveRecentes()); } catch { /* ignora */ }
   };
   const sugestoes = recentes.filter((r) => !termo.trim() || (r.toLowerCase().startsWith(termo.trim().toLowerCase()) && r.toLowerCase() !== termo.trim().toLowerCase())).slice(0, 6);
+  // Ano: AAAA (exato) ou AA (procura 19AA e 20AA).
+  const anosFiltro = ((): number[] | null => {
+    if (/^\d{4}$/.test(anoMin)) return [Number(anoMin)];
+    if (/^\d{2}$/.test(anoMin)) return [1900 + Number(anoMin), 2000 + Number(anoMin)];
+    return null;
+  })();
+  const anoIncompleto = !!anoMin && !anosFiltro; // 1 ou 3 dígitos: ainda digitando
   const temFiltro = tipo !== 'todos' || !!anoMin || !!notaMin || !!genero.trim();
 
   // Busca por voz (Web Speech API) — só aparece onde o navegador suporta
@@ -78,8 +85,9 @@ export function LiveSearch() {
 
   useEffect(() => {
     const termoAtual = termo.trim();
-    if (!termoAtual && !temFiltro) {
+    if ((!termoAtual && !temFiltro) || anoIncompleto) {
       setResultados([]);
+      setBuscando(false);
       return;
     }
 
@@ -97,13 +105,24 @@ export function LiveSearch() {
       let qs = supabaseBrowser
         .from('series')
         .select('id_n,titulo,descricao,genero,ano,poster,capa,banner,rating');
-      if (termoAtual) {
+      const numerico = /^\d{2}$|^\d{4}$/.test(termoAtual);
+      if (termoAtual && numerico && !anosFiltro) {
+        // "2023" ou "23": procura pelo ano (e, com 4 dígitos, também no nome, como em "1917")
+        const anos = termoAtual.length === 4 ? [Number(termoAtual)] : [1900 + Number(termoAtual), 2000 + Number(termoAtual)];
+        if (termoAtual.length === 4) {
+          qf = qf.or(`titulo.ilike.${padrao},year.in.(${anos.join(',')})`);
+          qs = qs.or(`titulo.ilike.${padrao},ano.in.(${anos.join(',')})`);
+        } else {
+          qf = qf.in('year', anos);
+          qs = qs.in('ano', anos);
+        }
+      } else if (termoAtual) {
         qf = qf.ilike('titulo', padrao);
         qs = qs.ilike('titulo', padrao);
       }
-      if (anoMin) {
-        qf = qf.gte('year', Number(anoMin));
-        qs = qs.gte('ano', Number(anoMin));
+      if (anosFiltro) {
+        qf = qf.in('year', anosFiltro);
+        qs = qs.in('ano', anosFiltro);
       }
       if (notaMin) {
         qf = qf.gte('rating', Number(notaMin));
@@ -144,11 +163,12 @@ export function LiveSearch() {
     }, 300);
 
     return () => clearTimeout(t);
-  }, [termo, tipo, anoMin, notaMin, genero, temFiltro]);
+  }, [termo, tipo, anoMin, notaMin, genero, temFiltro, anoIncompleto]);
+
 
   return (
     <div className="px-5 pt-6 pb-10">
-      <div className="mb-6 max-w-md relative">
+      <div className="mb-6 max-w-[min(34rem,100%)] relative">
         <input
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
@@ -159,7 +179,7 @@ export function LiveSearch() {
           aria-label="Buscar filmes e séries"
           autoComplete="off"
           autoFocus
-          className="w-full bg-card border border-border rounded-card pl-4 pr-12 py-2.5 text-sm text-white placeholder:text-textmuted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="w-full bg-card border border-border rounded-card pl-4 pr-12 py-2.5 text-[clamp(1rem,1.3vw,1.8rem)] text-white placeholder:text-textmuted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         />
         {buscando && (
           <i className="ti ti-loader-2 animate-spin absolute right-12 top-1/2 -translate-y-1/2 text-textmuted" aria-hidden="true" />
@@ -194,7 +214,7 @@ export function LiveSearch() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 mb-6 max-w-2xl text-[0.8125rem]">
+      <div className="flex flex-wrap items-center gap-2 mb-6 max-w-3xl text-[clamp(0.85rem,1.1vw,1.5rem)]">
         {([['todos', 'Tudo'], ['movie', 'Filmes'], ['series', 'Séries']] as const).map(([valor, rotulo]) => (
           <button
             key={valor}
@@ -212,8 +232,8 @@ export function LiveSearch() {
           value={anoMin}
           onChange={(e) => setAnoMin(e.target.value.replace(/\D/g, '').slice(0, 4))}
           inputMode="numeric"
-          placeholder="Ano a partir de"
-          className="w-[130px] bg-card border border-border rounded-full px-3 py-1.5 text-white placeholder:text-textmuted"
+          placeholder="Ano (AAAA ou AA)"
+          className="w-[10rem] bg-card border border-border rounded-full px-3 py-1.5 text-white placeholder:text-textmuted"
         />
         <select
           value={notaMin}
@@ -230,7 +250,7 @@ export function LiveSearch() {
           value={genero}
           onChange={(e) => setGenero(e.target.value)}
           placeholder="Gênero (ex.: Ação)"
-          className="w-[150px] bg-card border border-border rounded-full px-3 py-1.5 text-white placeholder:text-textmuted"
+          className="w-[11rem] bg-card border border-border rounded-full px-3 py-1.5 text-white placeholder:text-textmuted"
         />
         {temFiltro && (
           <button
@@ -248,9 +268,12 @@ export function LiveSearch() {
         )}
       </div>
 
-      {(termo.trim() || temFiltro) && !buscando && resultados.length === 0 && (
-        <p className="text-sm text-textmuted">
-          Nenhum título encontrado para &ldquo;{termo}&rdquo;.{' '}
+      {anoIncompleto && <p className="text-[clamp(1rem,1.4vw,2rem)] text-textmuted">Digite o ano com 2 (AA) ou 4 dígitos (AAAA).</p>}
+      {(termo.trim() || temFiltro) && !anoIncompleto && !buscando && resultados.length === 0 && (
+        <p className="text-[clamp(1rem,1.4vw,2rem)] text-textmuted">
+          {anosFiltro
+            ? `Ainda não há títulos de ${anosFiltro.length === 1 ? anosFiltro[0] : `${anosFiltro[0]} ou ${anosFiltro[1]}`} no catálogo.`
+            : <>Nenhum título encontrado para &ldquo;{termo}&rdquo;.</>}{' '}
           <a href="/pedidos" className="focusable text-gold underline">Pedir este título</a>
         </p>
       )}

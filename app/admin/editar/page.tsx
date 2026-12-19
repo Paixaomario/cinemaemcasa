@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AreaRestrita } from '@/components/AreaRestrita';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -98,7 +99,7 @@ export default function EditarTituloPage() {
   };
 
   if (ok === null) return <p className="p-6 text-white/60 text-sm">Carregando…</p>;
-  if (!ok) return <p className="p-6 text-sm">Somente administradores.</p>;
+  if (!ok) return <AreaRestrita />;
 
   return (
     <div className="px-6 pt-10 pb-24 max-w-[760px]">

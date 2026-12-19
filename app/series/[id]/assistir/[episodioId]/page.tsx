@@ -29,6 +29,18 @@ export default async function AssistirEpisodioPage({
     proximoSrc = prox?.arquivo ?? null;
   }
 
+  // Próximos episódios da temporada (lista do menu do player).
+  let proximos: { titulo: string; href: string }[] = [];
+  if (episodio.temporada_id) {
+    const { data: todos } = await supabasePublic.from('episodios').select('id_n,numero_episodio,titulo').eq('temporada_id', episodio.temporada_id).order('numero_episodio', { ascending: true });
+    const lista = (todos || []) as any[];
+    const i = lista.findIndex((e) => String(e.id_n) === String(episodio.id_n));
+    proximos = lista.slice(i + 1, i + 6).map((e, k, arr) => ({
+      titulo: `${e.numero_episodio}. ${e.titulo || 'Episódio'}`,
+      href: `/series/${params.id}/assistir/${e.id_n}${arr[k + 1] ? `?proximo=${arr[k + 1].id_n}` : ''}`
+    }));
+  }
+
   // Encadeia a sequência: descobre o episódio seguinte ao "próximo" (maratona).
   let depoisDoProximo: string | null = null;
   if (searchParams.proximo && episodio.temporada_id) {
@@ -60,6 +72,7 @@ export default async function AssistirEpisodioPage({
         searchParams.proximo ? `/series/${params.id}/assistir/${searchParams.proximo}${depoisDoProximo ? `?proximo=${depoisDoProximo}` : ''}` : null
       }
       proximoSrc={proximoSrc}
+      proximos={proximos}
       aberturaInicio={marca?.inicio ?? null}
       aberturaFim={marca?.fim ?? null}
       exitHref="/series"

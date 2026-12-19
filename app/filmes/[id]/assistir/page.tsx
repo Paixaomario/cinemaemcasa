@@ -26,11 +26,18 @@ export default async function AssistirFilmePage({ params, searchParams }: { para
   const fila = (searchParams.fila || '').split(',').filter((x) => /^\d+$/.test(x)).slice(0, 30);
   let proximoHref: string | null = null;
   let proximoSrc: string | null = null;
+  let proximos: { titulo: string; href: string }[] = [];
   if (fila.length) {
     const [prox, ...resto] = fila;
     proximoHref = `/filmes/${prox}/assistir${resto.length ? `?fila=${resto.join(',')}` : ''}`;
     const { data: p } = await supabasePublic.from('cinema').select('url').eq('id', prox).maybeSingle();
     proximoSrc = p?.url ?? null;
+    const { data: nomes } = await supabasePublic.from('cinema').select('id,titulo').in('id', fila);
+    const porId = new Map((nomes || []).map((n: any) => [String(n.id), n.titulo as string]));
+    proximos = fila.filter((id) => porId.has(id)).slice(0, 5).map((id, k, arr) => ({
+      titulo: porId.get(id) || '',
+      href: `/filmes/${id}/assistir${arr.slice(k + 1).length ? `?fila=${arr.slice(k + 1).join(',')}` : ''}`
+    }));
   }
 
   return (
@@ -45,6 +52,7 @@ export default async function AssistirFilmePage({ params, searchParams }: { para
       startAt={startAt}
       nextEpisodeHref={proximoHref}
       proximoSrc={proximoSrc}
+      proximos={proximos}
       exitHref="/filmes"
     />
   );

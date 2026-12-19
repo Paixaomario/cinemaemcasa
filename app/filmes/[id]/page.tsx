@@ -61,13 +61,16 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
   ]);
 
   return (
-    <div className="relative min-h-screen">
-      {fundo && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={fundo} alt={titulo} className="absolute inset-0 w-full h-full object-cover" />
-      )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/30" />
-      <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/20 to-transparent" />
+    <div className="relative min-h-screen bg-black">
+      {/* Fundo: imagem só na primeira tela, escurecida e dissolvida no preto do sistema */}
+      <div className="absolute inset-x-0 top-0 h-[100vh] overflow-hidden pointer-events-none" aria-hidden="true">
+        {fundo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={fundo} alt="" className="w-full h-full object-cover opacity-45" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/20 to-transparent" />
+      </div>
       <BackButton />
       <GuardaModoInfantil category={filme.category} genre={filme.genre} />
 

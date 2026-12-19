@@ -8,10 +8,12 @@ import { LinkAssistir } from './LinkAssistir';
 interface Props {
   serieId: number;
   temporadas: { id_n: number; numero_temporada: number | null }[];
+  primeiroEp?: number | null;
+  segundoEp?: number | null;
 }
 
 // "Continuar T2 E5": último episódio desta série que o perfil começou (e não terminou).
-export function ContinuarSerie({ serieId, temporadas }: Props) {
+export function ContinuarSerie({ serieId, temporadas, primeiroEp, segundoEp }: Props) {
   const [alvo, setAlvo] = useState<{ ep: number; rotulo: string } | null>(null);
 
   useEffect(() => {
@@ -48,11 +50,21 @@ export function ContinuarSerie({ serieId, temporadas }: Props) {
     };
   }, [serieId, temporadas]);
 
-  if (!alvo) return null;
+  const cls = 'focusable bg-accent hover:bg-accent-hover text-white text-[clamp(1.05rem,1.5vw,1.9rem)] font-medium rounded-card px-[clamp(1.5rem,2.4vw,3.2rem)] py-[clamp(0.7rem,1vw,1.3rem)] inline-flex items-center';
+  if (!alvo) {
+    // Sem progresso: botão principal "Assistir" começa pelo primeiro episódio da temporada.
+    if (!primeiroEp) return null;
+    return (
+      <LinkAssistir href={`/series/${serieId}/assistir/${primeiroEp}${segundoEp ? `?proximo=${segundoEp}` : ''}`} className={cls}>
+        <i className="ti ti-player-play mr-2" aria-hidden="true" />
+        Assistir
+      </LinkAssistir>
+    );
+  }
   return (
     <LinkAssistir
       href={`/series/${serieId}/assistir/${alvo.ep}`}
-      className="focusable bg-accent text-white text-[0.9375rem] md:text-[1.0625rem] font-medium rounded-card px-6 py-3 inline-flex items-center"
+      className={cls}
     >
       <i className="ti ti-player-play-filled mr-2" aria-hidden="true" />
       {alvo.rotulo}

@@ -50,7 +50,7 @@ export function Sidebar() {
       style={forcarFechado ? { width: '5.75rem' } : undefined}
       className="
         group hidden md:flex md:flex-col md:justify-between
-        fixed top-0 bottom-0 left-0 z-[130] h-[100dvh]
+        fixed top-0 bottom-0 left-0 z-[130]
         w-[5.75rem] hover:w-[12rem] focus-within:w-[12rem]
         transition-[width] duration-300 ease-out
         bg-black/70 backdrop-blur-md

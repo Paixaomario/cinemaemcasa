@@ -14,6 +14,7 @@ function chaveParaBytes(b64: string) {
 // Avisos de filme novo no aparelho (notificação push). Só aparece se o
 // navegador suporta e a chave VAPID estiver configurada na Vercel.
 export function AtivarAvisos() {
+  const [msgErro, setMsgErro] = useState('');
   const [estado, setEstado] = useState<'oculto' | 'pronto' | 'ativo' | 'negado'>('oculto');
 
   useEffect(() => {
@@ -32,12 +33,21 @@ export function AtivarAvisos() {
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(CHAVE_PUBLICA) });
     const { data: u } = await supabaseBrowser.auth.getUser();
     if (!u.user) return;
-    await supabaseBrowser.from('push_subscriptions').insert({
+    const nome = navigator.userAgent.slice(0, 80);
+    // evita duplicar o mesmo aparelho
+    await supabaseBrowser.from('push_subscriptions').delete().eq('user_id', u.user.id).eq('device_name', nome);
+    let { error } = await supabaseBrowser.from('push_subscriptions').insert({
       user_id: u.user.id,
       subscription_data: sub.toJSON(),
-      device_name: navigator.userAgent.slice(0, 80),
-      user_agent: navigator.userAgent
+      device_name: nome,
+      user_agent: navigator.userAgent,
+      active: true
     });
+    if (error) {
+      // tabela sem alguma coluna: tenta o mínimo
+      ({ error } = await supabaseBrowser.from('push_subscriptions').insert({ user_id: u.user.id, subscription_data: sub.toJSON() }));
+    }
+    if (error) { setMsgErro('Não foi possível salvar o aparelho: ' + error.message); return; }
     setEstado('ativo');
   };
 
@@ -48,6 +58,7 @@ export function AtivarAvisos() {
         <button onClick={ativar} className="focusable text-[0.75rem] text-gold underline">Avisar neste aparelho quando chegar filme novo</button>
       )}
       {estado === 'ativo' && <p className="text-[0.75rem] text-white/60">Avisos ativados neste aparelho.</p>}
+      {msgErro && <p className="text-[0.75rem] text-red-400">{msgErro}</p>}
       {estado === 'negado' && <p className="text-[0.75rem] text-white/60">Avisos bloqueados no navegador.</p>}
     </div>
   );

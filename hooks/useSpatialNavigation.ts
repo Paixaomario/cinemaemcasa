@@ -165,7 +165,14 @@ export function useSpatialNavigation() {
 
       // Menu → conteúdo (direita)
       if (direction === 'right' && emMenu) {
-        const alvo = focavelDentro(main?.querySelector('section [data-carousel-card]'));
+        const cartao = focavelDentro(main?.querySelector('section [data-carousel-card]'));
+        const comHero = !!document.querySelector('[data-hero-fixo]');
+        let alvo = cartao;
+        if (cartao && !comHero) {
+          // Página de detalhes etc.: se há botões mais acima que a primeira capa, começa por eles.
+          const topo = primeiroDoConteudo();
+          if (topo && topo.getBoundingClientRect().top + window.scrollY < cartao.getBoundingClientRect().top + window.scrollY) alvo = null;
+        }
         if (alvo) {
           e.preventDefault();
           ultimoProcessadoRef.current = agora;
@@ -202,7 +209,13 @@ export function useSpatialNavigation() {
       // Fora das linhas de capas (sino, detalhes, busca, pedidos, perfil, admin…): navegação geométrica.
       if (!card || !linha) {
         const noCampoDeTexto = current.tagName === 'TEXTAREA' || (current.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes((current as HTMLInputElement).type));
-        if (noCampoDeTexto && (direction === 'left' || direction === 'right')) return; // cursor do texto
+        if (noCampoDeTexto && (direction === 'left' || direction === 'right')) {
+          // Na TV as setas sempre navegam; no computador só saem do campo quando o cursor está na ponta.
+          const tv = document.documentElement.hasAttribute('data-tv');
+          const campo = current as HTMLInputElement;
+          const naPonta = direction === 'left' ? (campo.selectionStart ?? 0) === 0 && (campo.selectionEnd ?? 0) === 0 : (campo.selectionStart ?? 0) >= campo.value.length;
+          if (!tv && !naPonta) return; // cursor do texto
+        }
         const alvo = vizinhoGeometrico(current, direction);
         if (alvo) {
           e.preventDefault();
@@ -256,6 +269,17 @@ export function useSpatialNavigation() {
         ?.parentElement as HTMLElement | null;
 
       if (!linhaAlvo) {
+        // Páginas sem linhas de capas acima/abaixo (detalhes): navegação geométrica, para o foco nunca ficar preso.
+        if (!document.querySelector('[data-hero-fixo]')) {
+          const g = vizinhoGeometrico(current, direction);
+          if (g) {
+            e.preventDefault();
+            ultimoProcessadoRef.current = agora;
+            focar(g);
+            rolarParaVista(g);
+            return;
+          }
+        }
         // Primeira linha + seta para cima: vai ao sino de notificações (se existir).
         if (direction === 'up') {
           const sino = document.querySelector<HTMLElement>('[data-sino] button');

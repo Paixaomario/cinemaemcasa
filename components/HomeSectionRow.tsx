@@ -25,7 +25,7 @@ export function HomeSectionRow({ titulo, items, total, destaque: destaqueRecebid
     <section className={`secao-tela-cheia py-6 md:py-4 ${destaque === 'neon' ? 'secao-neon' : ''} ${destaque === 'natal' ? 'secao-natal' : ''}`}>
       <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
         {destaque === 'neon' && <span aria-hidden="true" className="mr-2">✨</span>}
-        {destaque === 'natal' && <span aria-hidden="true" className="mr-2">🎄</span>}
+        {destaque === 'natal' && <span aria-hidden="true" className="mr-2 not-italic">🎄</span>}
         {formatarTituloSecao(titulo)}
         {typeof total === 'number' && total > 0 && (
           <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">
@@ -38,6 +38,12 @@ export function HomeSectionRow({ titulo, items, total, destaque: destaqueRecebid
           </span>
         )}
       </h2>
+      {destaque === 'natal' && (
+        <>
+          <p className="natal-sub">A lareira está acesa, a árvore brilha — hora de reunir a família e escolher o filme da noite.</p>
+          <div className="natal-enfeites" aria-hidden="true"><span>🔔</span><span>⭐</span></div>
+        </>
+      )}
       <HorizontalRow
         items={items.map((item) => ({
           id: item.id,

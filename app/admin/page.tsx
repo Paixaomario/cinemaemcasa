@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AreaRestrita } from '@/components/AreaRestrita';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -13,6 +14,7 @@ export default function AdminPage() {
   const [perfis, setPerfis] = useState<Profile[]>([]);
   const [autorizado, setAutorizado] = useState<boolean | null>(null);
   const router = useRouter();
+  const [alertaErros, setAlertaErros] = useState(0);
 
   useEffect(() => {
     (async () => {
@@ -34,6 +36,10 @@ export default function AdminPage() {
       setAutorizado(true);
       const { data } = await supabaseBrowser.from('profiles').select('*');
       setPerfis(data || []);
+      const { data: er } = await supabaseBrowser.from('erros_player').select('content_id').gte('criado_em', new Date(Date.now() - 86400000).toISOString()).limit(300);
+      const c = new Map<string, number>();
+      (er || []).forEach((x: any) => c.set(x.content_id, (c.get(x.content_id) || 0) + 1));
+      setAlertaErros(Array.from(c.values()).filter((n) => n >= 3).length);
     })();
   }, [router]);
 
@@ -46,9 +52,7 @@ export default function AdminPage() {
 
   if (!autorizado) {
     return (
-      <div className="px-6 pt-10">
-        <p className="text-sm text-textmuted">Esta área é restrita a administradores.</p>
-      </div>
+      <AreaRestrita />
     );
   }
 
@@ -67,6 +71,22 @@ export default function AdminPage() {
         Importar filmes em lote
       </Link>
       <br />
+      <button
+        onClick={async () => {
+          const r = await fetch('/api/avisos?teste=1');
+          const j = await r.json().catch(() => ({}));
+          alert(r.ok ? `Aparelhos cadastrados: ${j.aparelhos ?? 0}\nEnviados: ${j.enviados ?? 0}\n${j.falhas?.length ? 'Falhas: ' + j.falhas.join(', ') + '\n' : ''}${j.erroBanco ? 'Erro: ' + j.erroBanco : ''}${j.ignorado ? 'Chaves de aviso não configuradas na Vercel.' : ''}` : (j.erro || 'Falhou'));
+        }}
+        className="text-[0.75rem] text-white underline mb-2 inline-block"
+      >
+        Enviar aviso de teste (último título)
+      </button>
+      <br />
+      {alertaErros > 0 && (
+        <Link href="/admin/erros" className="block mb-3 border border-red-500 bg-red-500/10 rounded-card px-3 py-2 text-[0.875rem] text-red-300">
+          ⚠ {alertaErros} título(s) com vários erros nas últimas 24 h — toque para ver
+        </Link>
+      )}
       <Link href="/admin/aovivo" className="text-[0.75rem] text-white underline mb-2 inline-block">
         Quem está assistindo agora
       </Link>

@@ -33,6 +33,8 @@ interface Props {
   nextEpisodeHref?: string | null;
   /** Arquivo do próximo episódio: começa a baixar em segundo plano perto do fim. */
   proximoSrc?: string | null;
+  /** Próximos títulos da maratona (lista exibida no menu 🌙). */
+  proximos?: { titulo: string; href: string }[];
   /** Marcas da abertura em segundos (tabela marcas_abertura); sem elas usa uma estimativa. */
   aberturaInicio?: number | null;
   aberturaFim?: number | null;
@@ -59,6 +61,7 @@ export function PlayerVideoJS({
   audioTracks: audioTracksBruto,
   nextEpisodeHref,
   proximoSrc,
+  proximos,
   aberturaInicio,
   aberturaFim,
   contentId,
@@ -139,6 +142,14 @@ export function PlayerVideoJS({
   const ehEpisodio = Number(contentId) < 0;
   const timerInatividade = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [relatado, setRelatado] = useState(false);
+  const relatarProblema = async () => {
+    setRelatado(true);
+    setMenu(null);
+    try { sessionStorage.removeItem(`erro_relato_${contentId}`); } catch { /* ignora */ }
+    await registrarErro('relato', `Relatado pelo usuário em ${Math.round(tempo)}s`);
+    setTimeout(() => setRelatado(false), 3500);
+  };
   // Modo cinema: o movimento do mouse não traz os controles de volta (só clique/toque/teclas).
   const [modoCinema, setModoCinema] = useState(false);
   const registrarMouse = () => { if (!modoCinema) registrarAtividade(); };
@@ -871,6 +882,24 @@ export function PlayerVideoJS({
                   {m === 0 ? 'Desativado' : `${m} minutos`}
                 </button>
               ))}
+              {proximos && proximos.length > 0 && (
+                <div className="mt-1 pt-1 border-t border-white/15 max-w-[300px]">
+                  <p className="font-bold px-2 pb-1">Próximos da maratona</p>
+                  {proximos.slice(0, 5).map((p, i) => (
+                    <button key={p.href} onClick={() => router.push(p.href)} className="focusable flex items-center gap-2 px-2 py-1.5 text-left w-full">
+                      <span className="w-4 text-white/60">{i + 1}</span>
+                      <span className="truncate">{p.titulo}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button
+                onClick={relatarProblema}
+                className="focusable flex items-center gap-2 px-2 py-1.5 mt-1 border-t border-white/15 text-left"
+              >
+                <i className="ti ti-flag text-xl" aria-hidden="true" />
+                Relatar problema neste título
+              </button>
               <button
                 onClick={() => { setModoCinema((v) => !v); setControlesVisiveis(false); setMenu(null); }}
                 className="focusable flex items-center gap-2 px-2 py-1.5 mt-1 border-t border-white/15 text-left"
@@ -899,6 +928,12 @@ export function PlayerVideoJS({
           )}
         </div>
       </div>
+
+      {relatado && (
+        <div role="status" className="absolute left-1/2 -translate-x-1/2 bottom-[9em] z-[60] bg-black/85 border border-gold text-white text-[0.9375rem] rounded-card px-5 py-3">
+          Obrigado! O administrador foi avisado.
+        </div>
+      )}
 
       {nextEpisodeHref && countdown === null && duracao > 60 && duracao - tempo <= 25 && duracao - tempo > 0 && !erro && (
         <button
