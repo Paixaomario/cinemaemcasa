@@ -313,6 +313,15 @@ export function HeroBanner({ heroes }: Props) {
     ? previa!.imagem
     : heroRotativo?.poster || heroRotativo?.banner || heroRotativo?.backdrop;
 
+  // Imagens com reserva: se a primeira falhar (link quebrado) tenta a próxima;
+  // se não houver nenhuma, mostra um fundo azul com o título — nunca fica vazio.
+  const [falhas, setFalhas] = useState<Record<string, boolean>>({});
+  const primeiraBoa = (...urls: (string | null | undefined)[]) => urls.find((u) => u && !falhas[u]) || null;
+  const imgRetrato = primeiraBoa(retrato, fundo);
+  const imgFundo = primeiraBoa(fundo, retrato);
+  const semImagem = !imgRetrato && !imgFundo;
+  const marcarFalha = (u: string) => setFalhas((f) => ({ ...f, [u]: true }));
+
   // Aplica mudo/som no vídeo direto e no iframe do YouTube.
   const enviarComandoYoutube = (func: 'mute' | 'unMute') => {
     iframeRef.current?.contentWindow?.postMessage(
@@ -380,20 +389,27 @@ export function HeroBanner({ heroes }: Props) {
         />
       ) : (
         <>
-          {retrato && (
+          {semImagem && (
+            <div className="absolute inset-0 bg-gradient-to-br from-[#1D4E7A] via-[#0b2540] to-black flex items-center justify-center px-8 text-center">
+              <span className="font-heading font-bold text-2xl md:text-5xl text-white/25">{titulo}</span>
+            </div>
+          )}
+          {imgRetrato && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={`poster-${chaveAtual}`}
-              src={retrato}
+              onError={() => marcarFalha(imgRetrato)}
+              src={imgRetrato}
               alt={titulo || ''}
               className="absolute inset-0 w-full h-full object-cover md:hidden"
             />
           )}
-          {fundo && (
+          {imgFundo && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={`capa-${chaveAtual}`}
-              src={fundo}
+              onError={() => marcarFalha(imgFundo)}
+              src={imgFundo}
               alt={titulo || ''}
               className="absolute inset-0 w-full h-full object-cover hidden md:block"
             />
