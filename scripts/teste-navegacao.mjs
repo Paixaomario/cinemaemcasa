@@ -46,10 +46,10 @@ await passo('Home mostra capas', async () => {
 await passo('abre a página de um título', async () => {
   await page.locator('a[href^="/filmes/"]').first().click();
   await page.waitForURL('**/filmes/**', { timeout: 15000 });
-  await page.waitForSelector('text=Assistir', { timeout: 15000 });
+  await page.waitForSelector('a[href$="/assistir"]', { timeout: 15000 });
 });
 await passo('abre a tela de assistir com o player', async () => {
-  await page.click('text=Assistir');
+  await page.locator('a[href$="/assistir"]').first().click();
   await page.waitForURL('**/assistir**', { timeout: 15000 });
   await page.waitForSelector('video', { timeout: 15000 });
 });

@@ -12,6 +12,7 @@ const ITEMS = [
   { href: '/infantil', label: 'Infantil', icon: 'mood-kid' },
   { href: '/minha-lista', label: 'Minha lista', icon: 'heart' },
   { href: '/historico', label: 'Histórico', icon: 'history' },
+  { href: '/pedidos', label: 'Pedidos', icon: 'message-plus' },
   { href: '/busca', label: 'Buscar', icon: 'search' }
 ];
 

@@ -71,6 +71,14 @@ export default function AdminPage() {
         Mais assistidos (estatísticas)
       </Link>
       <br />
+      <Link href="/admin/editar" className="text-[12px] text-white underline mb-2 inline-block">
+        Editar título (capa, sinopse, link, abertura)
+      </Link>
+      <br />
+      <Link href="/admin/pedidos" className="text-[12px] text-white underline mb-2 inline-block">
+        Pedidos de títulos
+      </Link>
+      <br />
       <Link href="/admin/erros" className="text-[12px] text-white underline mb-2 inline-block">
         Erros do player (o que está falhando)
       </Link>

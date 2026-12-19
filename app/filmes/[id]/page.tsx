@@ -15,6 +15,7 @@ import { BotaoMinhaLista } from '@/components/BotaoMinhaLista';
 import { ElencoRow } from '@/components/ElencoRow';
 import { SinopseLerMais } from '@/components/SinopseLerMais';
 import type { Cinema } from '@/lib/types';
+import { getColecaoDoFilme } from '@/lib/colecaoFilme';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 
@@ -53,7 +54,10 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
   const idiomasAudio = (faixasAudio.length ? faixasAudio : reforco?.idiomasAudio || []).filter(Boolean);
   const idiomasLegenda = normalizarFaixas(filme.subtitles).map((s) => s.lang).filter(Boolean);
 
-  const relacionados = await getRelacionados(filme.relacionados ?? null);
+  const [relacionados, colecao] = await Promise.all([
+    getRelacionados(filme.relacionados ?? null),
+    getColecaoDoFilme(filme.tmdb_id, filme.id).catch(() => null)
+  ]);
 
   return (
     <div className="relative min-h-screen">
@@ -138,6 +142,27 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
           </div>
         </div>
       </div>
+
+      {colecao && (
+        <div className="relative z-10 bg-black pt-6 pb-4">
+          <h2 className="px-6 md:px-10 text-[20px] md:text-[32px] lg:text-[40px] font-heading font-bold mb-3">
+            {colecao.nome}
+          </h2>
+          <HorizontalRow
+            items={colecao.filmes.map((r) => ({
+              id: r.id,
+              href: `/filmes/${r.id}`,
+              poster: r.poster || r.banner,
+              titulo: r.titulo,
+              ano: r.year,
+              rating: r.rating,
+              trailer: r.trailer,
+              tmdbId: r.tmdb_id,
+              tipo: 'movie' as const
+            }))}
+          />
+        </div>
+      )}
 
       {relacionados.length > 0 && (
         <div className="relative z-10 bg-black pt-6 pb-10">

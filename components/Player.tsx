@@ -33,6 +33,9 @@ interface Props {
   nextEpisodeHref?: string | null;
   /** Arquivo do próximo episódio: começa a baixar em segundo plano perto do fim. */
   proximoSrc?: string | null;
+  /** Marcas da abertura em segundos (tabela marcas_abertura); sem elas usa uma estimativa. */
+  aberturaInicio?: number | null;
+  aberturaFim?: number | null;
   contentId: string;
   userId?: string | null;
   /** Segundo em que retomar (de view_progress). */
@@ -56,6 +59,8 @@ export function PlayerVideoJS({
   audioTracks: audioTracksBruto,
   nextEpisodeHref,
   proximoSrc,
+  aberturaInicio,
+  aberturaFim,
   contentId,
   userId,
   startAt,
@@ -359,7 +364,53 @@ export function PlayerVideoJS({
   const [mudo, setMudo] = useState(false);
   const [velocidade, setVelocidade] = useState(1);
   const [telaCheia, setTelaCheia] = useState(false);
-  const [menu, setMenu] = useState<null | 'faixas' | 'vel'>(null);
+  const [menu, setMenu] = useState<null | 'faixas' | 'vel' | 'mais'>(null);
+
+  // Temporizador de sono: pausa o vídeo depois de X minutos.
+  const [sonoAte, setSonoAte] = useState<number | null>(null);
+  const [avisoSono, setAvisoSono] = useState(false);
+  useEffect(() => {
+    if (!sonoAte) return;
+    const t = setInterval(() => {
+      if (Date.now() >= sonoAte) {
+        (playerRef.current as any)?.pause();
+        setSonoAte(null);
+        setAvisoSono(true);
+      }
+    }, 5000);
+    return () => clearInterval(t);
+  }, [sonoAte]);
+
+  // Limite diário de tela do perfil (minutos). Contado no aparelho, a cada 30 s de vídeo tocando.
+  const [limiteAtingido, setLimiteAtingido] = useState(false);
+  const tocandoRef = useRef(false);
+  useEffect(() => { tocandoRef.current = tocando; }, [tocando]);
+  useEffect(() => {
+    const pf = lerPerfilAtivo();
+    const limite = pf?.limite_minutos;
+    if (!pf || !limite || limite <= 0) return;
+    const chave = `tempo_tela_${pf.id}_${new Date().toISOString().slice(0, 10)}`;
+    const usado = () => Number(localStorage.getItem(chave) || 0);
+    const checar = () => {
+      if (usado() >= limite) {
+        (playerRef.current as any)?.pause();
+        setLimiteAtingido(true);
+      }
+    };
+    checar();
+    const t = setInterval(() => {
+      if (!tocandoRef.current) return;
+      try { localStorage.setItem(chave, String(usado() + 0.5)); } catch { /* sem armazenamento */ }
+      checar();
+    }, 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  const entrarPip = () => {
+    const v = videoElRef.current as (HTMLVideoElement & { requestPictureInPicture?: () => Promise<unknown> }) | null;
+    v?.requestPictureInPicture?.().catch(() => { /* indisponível neste aparelho */ });
+    setMenu(null);
+  };
   const [previa, setPrevia] = useState<{ x: number; t: number } | null>(null);
   const [arrastando, setArrastando] = useState(false);
   // Pré-carrega o próximo episódio quando passar de 85% do atual (só em Wi-Fi/conexão boa).
@@ -608,9 +659,13 @@ export function PlayerVideoJS({
       )}
 
       {/* Pular abertura */}
-      {ehEpisodio && !erro && tempoAtual >= 5 && tempoAtual < 180 && (
+      {ehEpisodio && !erro && (
+        aberturaFim
+          ? tempoAtual >= (aberturaInicio ?? 0) && tempoAtual < aberturaFim - 1
+          : tempoAtual >= 5 && tempoAtual < 180
+      ) && (
         <button
-          onClick={() => pular(PULO_ABERTURA_S)}
+          onClick={() => (aberturaFim ? playerRef.current?.currentTime(aberturaFim) : pular(PULO_ABERTURA_S))}
           className="focusable absolute right-5 bottom-[7.5em] z-30 bg-black/70 border border-white/60 text-white text-[14px] font-medium rounded-card px-5 py-2.5"
         >
           Pular abertura
@@ -756,6 +811,9 @@ export function PlayerVideoJS({
             <i className="ti ti-gauge text-3xl" aria-hidden="true" />
             <span className="hidden md:inline text-[14px]">{velocidade}x</span>
           </button>
+          <button onClick={() => setMenu((m) => (m === 'mais' ? null : 'mais'))} aria-label="Mais opções (sono, miniatura)" className="focusable w-11 h-11 flex items-center justify-center">
+            <i className={`ti ti-moon text-3xl ${sonoAte ? 'text-gold' : ''}`} aria-hidden="true" />
+          </button>
           {suportaTransmissao && (
             <button onClick={transmitir} aria-label="Transmitir para TV" className="focusable w-11 h-11 flex items-center justify-center">
               <i className="ti ti-device-tv text-3xl" aria-hidden="true" />
@@ -797,6 +855,27 @@ export function PlayerVideoJS({
               </div>
             </div>
           )}
+          {menu === 'mais' && (
+            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[14px] min-w-[220px]">
+              <p className="font-bold px-2 pb-1">Desligar em</p>
+              {[0, 15, 30, 45, 60, 90].map((m) => (
+                <button
+                  key={m}
+                  onClick={() => { setSonoAte(m ? Date.now() + m * 60000 : null); setMenu(null); }}
+                  className="focusable flex items-center gap-2 px-2 py-1.5 text-left"
+                >
+                  <span className="w-4">{(m === 0 && !sonoAte) ? '✓' : ''}</span>
+                  {m === 0 ? 'Desativado' : `${m} minutos`}
+                </button>
+              ))}
+              {'pictureInPictureEnabled' in document && (document as any).pictureInPictureEnabled && (
+                <button onClick={entrarPip} className="focusable flex items-center gap-2 px-2 py-1.5 mt-1 border-t border-white/15 text-left">
+                  <i className="ti ti-picture-in-picture text-xl" aria-hidden="true" />
+                  Janela flutuante
+                </button>
+              )}
+            </div>
+          )}
           {menu === 'vel' && (
             <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[14px]">
               <p className="font-bold px-2 pb-1">Velocidade</p>
@@ -819,6 +898,23 @@ export function PlayerVideoJS({
           <i className="ti ti-player-skip-forward-filled text-xl" aria-hidden="true" />
           Próximo episódio
         </button>
+      )}
+
+      {avisoSono && (
+        <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center gap-3 z-50 text-center px-6">
+          <i className="ti ti-moon text-5xl text-gold" aria-hidden="true" />
+          <p className="text-lg">Temporizador encerrado. Boa noite!</p>
+          <button onClick={() => { setAvisoSono(false); (playerRef.current as any)?.play(); }} className="focusable bg-accent text-white rounded-card px-6 py-2.5">Continuar assistindo</button>
+          <button onClick={() => router.push(exitHref)} className="focusable text-white/80 underline py-2">Sair</button>
+        </div>
+      )}
+      {limiteAtingido && (
+        <div className="absolute inset-0 bg-black flex flex-col items-center justify-center gap-3 z-[60] text-center px-6">
+          <i className="ti ti-clock-pause text-5xl text-gold" aria-hidden="true" />
+          <p className="text-lg font-medium">O tempo de tela de hoje acabou</p>
+          <p className="text-sm text-white/70 max-w-xs">Amanhã você pode assistir de novo. Um responsável pode mudar esse limite em Gerenciar perfis.</p>
+          <button onClick={() => router.push('/')} className="focusable bg-accent text-white rounded-card px-6 py-2.5">Voltar ao início</button>
+        </div>
       )}
 
       {countdown !== null && nextEpisodeHref && (

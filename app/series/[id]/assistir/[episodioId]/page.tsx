@@ -29,6 +29,8 @@ export default async function AssistirEpisodioPage({
     proximoSrc = prox?.arquivo ?? null;
   }
 
+  const { data: marca } = await supabasePublic.from('marcas_abertura').select('inicio,fim').eq('serie_id', params.id).maybeSingle();
+
   const startAt = await lerPosicaoSalva(usuario.user?.id, String(-episodio.id_n));
 
   return (
@@ -49,6 +51,8 @@ export default async function AssistirEpisodioPage({
         searchParams.proximo ? `/series/${params.id}/assistir/${searchParams.proximo}` : null
       }
       proximoSrc={proximoSrc}
+      aberturaInicio={marca?.inicio ?? null}
+      aberturaFim={marca?.fim ?? null}
       exitHref="/series"
     />
   );

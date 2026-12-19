@@ -11,6 +11,7 @@ export interface PerfilAssistindo {
   idioma_legenda?: string | null; // 'off' | 'pt' | 'en' | 'es'
   idioma_audio?: string | null; // 'auto' | 'pt' | 'en' | 'es'
   autoplay?: boolean | null; // toca o próximo episódio sozinho
+  limite_minutos?: number | null; // limite diário de tela (perfil infantil)
 }
 
 export const AVATARES: Record<string, { emoji: string; cor: string }> = {

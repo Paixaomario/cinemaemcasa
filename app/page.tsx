@@ -11,7 +11,7 @@ import { HeroBanner } from '@/components/HeroBanner';
 import { HorizontalRow } from '@/components/HorizontalRow';
 import { Top10Row } from '@/components/Top10Row';
 import { getTop10, getTop10Series, getTop10Filmes, chaveFranquia, type ItemTop10 } from '@/lib/top10';
-import { getTop10Mensal, getRecemChegados, getPorqueAssistiu, getProgramacoes, type Programacao } from '@/lib/homeExtras';
+import { getTop10Mensal, getRecemChegados, getPorqueAssistiu, getEstreiasNoCatalogo, getGenerosFavoritos, getProgramacoes, type Programacao } from '@/lib/homeExtras';
 import { formatarTituloSecao } from '@/lib/titulos';
 import { normalizar } from '@/lib/categorias';
 import { getColecoes, type ItemColecao } from '@/lib/colecoes';
@@ -322,7 +322,11 @@ export default async function HomePage() {
   // Já filtra termos adultos por padrão (ver lib/recommendations.ts),
   // independente do modo infantil.
   const recomendados = await getHomeRecommendations(null, 8);
-  const porqueAssistiu = await getPorqueAssistiu(perfilIdServidor());
+  const [porqueAssistiu, estreias, generosFav] = await Promise.all([
+    getPorqueAssistiu(perfilIdServidor()).catch(() => null),
+    infantil ? Promise.resolve([]) : getEstreiasNoCatalogo().catch(() => []),
+    getGenerosFavoritos(perfilIdServidor()).catch(() => null)
+  ]);
 
   const heroes = await enrichHeroes(heroesBase);
 
@@ -397,6 +401,22 @@ export default async function HomePage() {
       });
     }
   });
+
+  const secaoExtra = (chave: string, titulo: string, itens: any[], pos: number) =>
+    blocos.splice(Math.min(pos, blocos.length), 0, {
+      chave,
+      titulo,
+      node: (
+        <section key={chave} className="secao-tela-cheia py-6 md:py-4">
+          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+            {titulo}
+          </h2>
+          <HorizontalRow items={itens} />
+        </section>
+      )
+    });
+  if (estreias.length >= 3) secaoExtra('estreias', 'Estreias do cinema no seu catálogo', estreias, 4);
+  if (generosFav) secaoExtra('generos-favoritos', generosFav.titulo, generosFav.itens, 3);
 
   if (porqueAssistiu) {
     blocos.splice(Math.min(1, blocos.length), 0, {

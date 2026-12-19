@@ -2,6 +2,7 @@ import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { unstable_cache } from 'next/cache';
 import { supabasePublic, supabaseServer } from './supabase/server';
 import { contemTermoAdulto } from './kidsMode';
+import { tmdbFetch } from './tmdb';
 import { limparTituloExibicao, tamanhoTMDB } from './exibicao';
 import type { ItemTop10 } from './top10';
 
@@ -207,4 +208,72 @@ export async function getPorqueAssistiu(perfilId: string): Promise<{ titulo: str
     .map((f: Linha) => filmeParaItem(f));
   if (itens.length === 0) return null;
   return { titulo: `Porque você assistiu ${limparTituloExibicao(base.titulo || '')}`, itens };
+}
+
+/**
+ * Estreias do cinema que VOCÊ já tem: cruza "em cartaz" e "em breve" do TMDB (Brasil)
+ * com o seu banco pelo tmdb_id. Só aparece título que existe no catálogo; sem nenhum, a seção some.
+ */
+const montarEstreias = unstable_cache(
+  async () => {
+    const [a, b] = await Promise.all([
+      tmdbFetch('/movie/now_playing?language=pt-BR&region=BR&page=1'),
+      tmdbFetch('/movie/upcoming?language=pt-BR&region=BR&page=1')
+    ]);
+    const ids = Array.from(new Set([...(a?.results || []), ...(b?.results || [])].map((r: any) => r.id))).slice(0, 80);
+    if (ids.length === 0) return [];
+    const { data } = await supabasePublic.from('cinema').select(COLS_CINEMA_LISTA).eq('type', 'movie').in('tmdb_id', ids).limit(16);
+    return ((data || []) as Linha[])
+      .filter((f) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
+      .map((f) => filmeParaItem(f));
+  },
+  ['home-estreias-v1'],
+  { revalidate: 43200 }
+);
+export function getEstreiasNoCatalogo() {
+  return montarEstreias();
+}
+
+/**
+ * "Seus gêneros favoritos": o gênero que mais aparece nos últimos filmes assistidos do perfil,
+ * com títulos bem avaliados DO SEU CATÁLOGO que o perfil ainda não assistiu. Sem custo de IA.
+ */
+export async function getGenerosFavoritos(perfilId: string): Promise<{ titulo: string; itens: any[] } | null> {
+  const { data: sessao } = await supabaseServer.auth.getSession();
+  const userId = sessao.session?.user?.id;
+  if (!userId) return null;
+  const { data: prog } = await supabaseServer
+    .from('user_progress')
+    .select('content_id')
+    .eq('user_id', userId)
+    .eq('perfil_id', perfilId)
+    .order('last_watched', { ascending: false })
+    .limit(40);
+  const vistos = (prog || []).map((p) => Number(p.content_id)).filter((n) => n > 0);
+  if (vistos.length < 3) return null;
+  const { data: filmes } = await supabaseServer.from('cinema').select('id,category').in('id', vistos);
+  const conta = new Map<string, number>();
+  (filmes || []).forEach((f: Linha) =>
+    String(f.category || '')
+      .split(/[,/]/)
+      .map((g) => g.trim())
+      .filter((g) => g && !contemTermoAdulto(g))
+      .forEach((g) => conta.set(g, (conta.get(g) || 0) + 1))
+  );
+  const top = Array.from(conta.entries()).sort((a, b) => b[1] - a[1])[0];
+  if (!top || top[1] < 2) return null;
+  const { data } = await supabaseServer
+    .from('cinema')
+    .select(COLS_CINEMA_LISTA)
+    .eq('type', 'movie')
+    .ilike('category', `%${top[0]}%`)
+    .not('id', 'in', `(${vistos.join(',')})`)
+    .order('rating', { ascending: false, nullsFirst: false })
+    .limit(30);
+  const itens = (data || [])
+    .filter((f: Linha) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 12)
+    .map((f: Linha) => filmeParaItem(f));
+  return itens.length >= 4 ? { titulo: `Seus gêneros favoritos: ${top[0]}`, itens } : null;
 }

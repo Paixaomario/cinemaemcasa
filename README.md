@@ -1128,3 +1128,12 @@ Banco real: `favorites.legacy_id` (filmes/séries), `party_rooms`/`party_message
 - **Sem internet:** faixa vermelha/verde de aviso; o service worker (v3) guarda Home, Filmes, Séries, Minha lista, Histórico e Busca a cada visita e mostra `/offline.html` nas demais.
 - **Acabamento:** entrada suave de páginas, esqueleto de carregamento (`app/loading.tsx`), elenco clicável (`/ator?nome=…` cruza TMDB × seu catálogo, cache de 1 dia), sinopse com "Ler mais".
 - **Testes:** 23 testes unitários (`npm test`) + `scripts/teste-navegacao.mjs` (login → perfil → Home → título → player → histórico → busca), para rodar no seu computador com uma conta de teste.
+
+## 70. Dez melhorias (editar, pedidos, sono, limite, abertura, estreias, coleção, favoritos, legendas)
+Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_abertura`, `perfis_assistindo.limite_minutos`).
+- `/admin/editar`: edita título, sinopse, categorias, link, trailer, capas (filmes e séries) e a **abertura** da série (início/fim em segundos → botão "Pular abertura" exato).
+- `/pedidos` (usuário) e `/admin/pedidos` (status, pedidos repetidos somados). Link "Pedir este título" quando a busca não acha nada.
+- Player: menu 🌙 com temporizador de sono (15–90 min) e janela flutuante (PiP). Transmitir para TV já existia (Remote Playback).
+- Limite de tela por dia nos perfis infantis (contado no aparelho; reinicia à meia-noite).
+- Home: "Estreias do cinema no seu catálogo" (TMDB × seu banco, cache 12 h) e "Seus gêneros favoritos" (histórico do perfil). Página do filme: coleção/saga (só o que você tem). Todas cruzam com o banco — nada fora do catálogo aparece.
+- `scripts/gerar-legendas.sh` (Whisper, local). Gera legenda no idioma falado no filme.

@@ -249,7 +249,10 @@ export function LiveSearch() {
       </div>
 
       {(termo.trim() || temFiltro) && !buscando && resultados.length === 0 && (
-        <p className="text-sm text-textmuted">Nenhum título encontrado para &ldquo;{termo}&rdquo;.</p>
+        <p className="text-sm text-textmuted">
+          Nenhum título encontrado para &ldquo;{termo}&rdquo;.{' '}
+          <a href="/pedidos" className="focusable text-gold underline">Pedir este título</a>
+        </p>
       )}
 
       <SearchResultsGrid results={resultados} />

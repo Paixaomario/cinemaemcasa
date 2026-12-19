@@ -28,7 +28,8 @@ function extrasPerfil(e: Partial<PerfilAssistindo>) {
     maturidade: e.maturidade === 'adolescente' ? 'adolescente' : 'adulto',
     idioma_legenda: e.idioma_legenda || 'off',
     idioma_audio: e.idioma_audio || 'auto',
-    autoplay: e.autoplay !== false
+    autoplay: e.autoplay !== false,
+    limite_minutos: e.infantil && e.limite_minutos ? e.limite_minutos : null
   };
 }
 
@@ -337,6 +338,23 @@ export default function PerfilPage() {
                 <option value="es">Espanhol</option>
               </select>
             </label>
+            {editando.infantil && (
+              <label className="flex items-center justify-between gap-3">
+                Limite de tela por dia
+                <select
+                  value={editando.limite_minutos || 0}
+                  onChange={(e) => setEditando({ ...editando, limite_minutos: Number(e.target.value) || null })}
+                  className={selectCls}
+                >
+                  <option value={0}>Sem limite</option>
+                  <option value={30}>30 minutos</option>
+                  <option value={60}>1 hora</option>
+                  <option value={90}>1h30</option>
+                  <option value={120}>2 horas</option>
+                  <option value={180}>3 horas</option>
+                </select>
+              </label>
+            )}
             <label className="flex items-center justify-between gap-3">
               Tocar próximo episódio sozinho
               <input
