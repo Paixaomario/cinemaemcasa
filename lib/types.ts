@@ -19,10 +19,10 @@ export interface Cinema {
   banner: string | null;
   backdrop: string | null;
   created_at: string;
-  subtitles: { lang: string; url: string }[] | null;
-  audio_tracks: { lang: string; url?: string }[] | null;
-  elenco: { nome: string; personagem?: string; foto?: string }[] | null;
-  relacionados: number[] | null;
+  subtitles?: { lang: string; url: string }[] | null;
+  audio_tracks?: { lang: string; url?: string }[] | null;
+  elenco?: { nome: string; personagem?: string; foto?: string }[] | null;
+  relacionados?: number[] | null;
 }
 
 export interface Serie {
@@ -39,8 +39,8 @@ export interface Serie {
   rating: number | null;
   poster: string | null;
   tmdb_runtime: string | null;
-  elenco: { nome: string; personagem?: string; foto?: string }[] | null;
-  relacionados: number[] | null;
+  elenco?: { nome: string; personagem?: string; foto?: string }[] | null;
+  relacionados?: number[] | null;
 }
 
 export interface Temporada {

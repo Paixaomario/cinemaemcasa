@@ -1,6 +1,6 @@
 'use client';
 
-import { perfilIdAtual } from '@/lib/perfilAtivo';
+import { perfilIdAtual, lerPerfilAtivo } from '@/lib/perfilAtivo';
 import { normalizarFaixas } from '@/lib/faixas';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -68,6 +68,40 @@ export function PlayerVideoJS({
   const [audioTrack, setAudioTrack] = useState(audioTracks?.[0]?.lang || '');
   const [subtitleTrack, setSubtitleTrack] = useState('off');
   const [menuAberto, setMenuAberto] = useState(false);
+  const autoplayRef = useRef(true);
+
+  // Preferências do perfil: legenda/áudio padrão e próximo episódio automático.
+  useEffect(() => {
+    const pf = lerPerfilAtivo();
+    if (!pf) return;
+    autoplayRef.current = pf.autoplay !== false;
+    const nomes: Record<string, string> = { pt: 'Português', en: 'Inglês', es: 'Espanhol' };
+    const leg = pf.idioma_legenda && pf.idioma_legenda !== 'off' ? nomes[pf.idioma_legenda] : null;
+    if (leg && subtitles.some((x) => x.lang === leg)) setSubtitleTrack(leg);
+    const aud = pf.idioma_audio && pf.idioma_audio !== 'auto' ? nomes[pf.idioma_audio] : null;
+    if (aud && audioTracks.some((x) => x.lang === aud)) setAudioTrack(aud);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Registro simples de erros (1 por tipo/título por sessão) para o admin ver em /admin/erros.
+  const registrarErro = async (tipo: string, detalhe?: string) => {
+    try {
+      const chave = `erro_${tipo}_${contentId}`;
+      if (sessionStorage.getItem(chave)) return;
+      sessionStorage.setItem(chave, '1');
+      if (!userId) return;
+      const { supabaseBrowser } = await import('@/lib/supabase/client');
+      await supabaseBrowser.from('erros_player').insert({
+        user_id: userId,
+        content_id: contentId,
+        tipo,
+        detalhe: (detalhe || '').slice(0, 300),
+        aparelho: navigator.userAgent.slice(0, 160)
+      });
+    } catch {
+      // registro de erro nunca pode atrapalhar o vídeo
+    }
+  };
 
   // Legenda escolhida no menu: liga o arquivo .vtt correspondente.
   useEffect(() => {
@@ -148,7 +182,7 @@ export function PlayerVideoJS({
     const srcSeguro = normalizarUrlVideo(src);
     // Se em 25s o vídeo não começou, avisa e oferece tentar de novo/voltar.
     const limite = setTimeout(() => {
-      if (ativo) setErro((e) => e ?? 'lento');
+      if (ativo) { registrarErro('lento', (src || '').slice(0, 200)); setErro((e) => e ?? 'lento'); }
     }, 25_000);
 
     (async () => {
@@ -225,10 +259,11 @@ export function PlayerVideoJS({
       player.on('ended', () => {
         // Terminou: marca como concluído (sai de "Continuar assistindo").
         if (userId) saveProgress(player.currentTime() ?? 0, true);
-        if (nextEpisodeHref) setCountdown(10);
+        if (nextEpisodeHref && autoplayRef.current) setCountdown(10);
       });
 
       player.on('error', () => {
+        registrarErro('falha', (src || '').slice(0, 200));
         setErro('falha');
         setCarregando(false);
       });
@@ -243,7 +278,7 @@ export function PlayerVideoJS({
       player.on('playing', () => {
         setTimeout(() => {
           const v = videoElRef.current;
-          if (ativo && v && !v.paused && v.readyState >= 2 && v.videoWidth === 0) setErro('codec');
+          if (ativo && v && !v.paused && v.readyState >= 2 && v.videoWidth === 0) { registrarErro('codec', (src || '').slice(0, 200)); setErro('codec'); }
         }, 3000);
       });
       player.on('loadeddata', iniciou);

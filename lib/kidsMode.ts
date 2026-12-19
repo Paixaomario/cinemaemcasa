@@ -1,6 +1,8 @@
 import type { Cinema } from './types';
 
 export const COOKIE_PERFIL_INFANTIL = 'perfil_infantil';
+// true para perfil infantil OU adolescente: esconde terror/crime/adulto.
+export const COOKIE_FILTRO_ADULTO = 'perfil_filtro_adulto';
 
 // Termos usados tanto aqui quanto em lib/recommendations.ts para
 // identificar conteúdo adulto pelo campo category/genre/genero — sem
@@ -40,4 +42,10 @@ export function filtrarConteudoAdulto(items: Cinema[]): Cinema[] {
 export function estaEmModoInfantilCliente(): boolean {
   if (typeof document === 'undefined') return false;
   return document.cookie.includes(`${COOKIE_PERFIL_INFANTIL}=true`);
+}
+
+/** Perfil infantil ou adolescente: deve esconder conteúdo adulto (lido no cliente). */
+export function filtroAdultoCliente(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.cookie.includes(`${COOKIE_FILTRO_ADULTO}=true`);
 }

@@ -1,3 +1,4 @@
+import { COLS_CINEMA_LISTA } from '@/lib/colunas';
 import { normalizarFaixas } from '@/lib/faixas';
 export const revalidate = 300;
 
@@ -23,7 +24,7 @@ async function getFilme(id: string): Promise<Cinema | null> {
 
 async function getRelacionados(ids: number[] | null): Promise<Cinema[]> {
   if (!ids || ids.length === 0) return [];
-  const { data } = await supabasePublic.from('cinema').select('*').in('id', ids);
+  const { data } = await supabasePublic.from('cinema').select(COLS_CINEMA_LISTA).in('id', ids);
   return data || [];
 }
 
@@ -51,7 +52,7 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
   const idiomasAudio = (faixasAudio.length ? faixasAudio : reforco?.idiomasAudio || []).filter(Boolean);
   const idiomasLegenda = normalizarFaixas(filme.subtitles).map((s) => s.lang).filter(Boolean);
 
-  const relacionados = await getRelacionados(filme.relacionados);
+  const relacionados = await getRelacionados(filme.relacionados ?? null);
 
   return (
     <div className="relative min-h-screen">

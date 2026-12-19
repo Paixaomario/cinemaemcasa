@@ -1,3 +1,4 @@
+import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { unstable_cache } from 'next/cache';
 import { tmdbFetch } from './tmdb';
 import { supabasePublic } from './supabase/server';
@@ -52,10 +53,10 @@ async function cruzarComBanco(alvos: Alvo[], limite = 20): Promise<ItemColecao[]
   const series = Array.from(new Set(alvos.filter((a) => a.tipo === 'series').map((a) => a.id))).slice(0, 150);
   const [rf, rs] = await Promise.all([
     filmes.length
-      ? supabasePublic.from('cinema').select('*').eq('type', 'movie').in('tmdb_id', filmes)
+      ? supabasePublic.from('cinema').select(COLS_CINEMA_LISTA).eq('type', 'movie').in('tmdb_id', filmes)
       : Promise.resolve({ data: [] as Record<string, unknown>[] }),
     series.length
-      ? supabasePublic.from('series').select('*').in('tmdb_id', series)
+      ? supabasePublic.from('series').select(COLS_SERIE_LISTA).in('tmdb_id', series)
       : Promise.resolve({ data: [] as Record<string, unknown>[] })
   ]);
 

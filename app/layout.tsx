@@ -67,11 +67,14 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body className="bg-black text-white font-sans">
+        <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[300] focus:bg-gold focus:text-black focus:px-4 focus:py-2 focus:rounded">
+          Pular para o conteúdo
+        </a>
         <SplashScreen />
         <HeroPreviewProvider>
           <PlatformProvider>
             <Sidebar />
-            <main className="md:pl-[92px] pb-24 md:pb-0">{children}</main>
+            <main id="conteudo" className="md:pl-[92px] pb-24 md:pb-0">{children}</main>
             <BottomNav />
             <InstalarApp />
             <GuardaPerfil />

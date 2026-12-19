@@ -1,6 +1,6 @@
 // Avatares ilustrados de pessoas (estilo dos perfis dos streamings), todos
 // desenhados aqui em SVG — sem imagens externas, sem custo de banda.
-type Cabelo = 'curto' | 'longo' | 'afro' | 'coque' | 'careca' | 'bob' | 'cacheado' | 'topete';
+type Cabelo = 'curto' | 'longo' | 'afro' | 'coque' | 'careca' | 'bob' | 'cacheado' | 'topete' | 'baixo';
 
 interface Def {
   fundo: [string, string];
@@ -29,6 +29,18 @@ export const AVATARES_HUMANOS: Record<string, Def> = {
   k1: { fundo: ['#2B7FA8', '#154a63'], pele: '#F5D3B5', cabelo: '#5A3A22', estilo: 'curto', roupa: '#E8C97A', crianca: true },
   k2: { fundo: ['#A03A74', '#5a1f41'], pele: '#8D5A3C', cabelo: '#15110E', estilo: 'coque', roupa: '#F2F2F2', crianca: true },
   k3: { fundo: ['#2A6B45', '#154126'], pele: '#E9B98E', cabelo: '#C98A2B', estilo: 'longo', roupa: '#B5601E', crianca: true },
+  m1: { fundo: ['#1D4E7A', '#0b2540'], pele: '#5B3A24', cabelo: '#0F0C0A', estilo: 'baixo', roupa: '#E8C97A' },
+  m2: { fundo: ['#8B2A2A', '#431010'], pele: '#7A4B2E', cabelo: '#0F0C0A', estilo: 'baixo', roupa: '#F2F2F2', barba: true },
+  m3: { fundo: ['#2A6B45', '#123320'], pele: '#4A2E1B', cabelo: '#0A0807', estilo: 'careca', roupa: '#1D4E7A', barba: true },
+  m4: { fundo: ['#5B3A8C', '#2a1745'], pele: '#6B4228', cabelo: '#0F0C0A', estilo: 'afro', roupa: '#2E6FA3', oculos: true },
+  m5: { fundo: ['#B5601E', '#5a2d0a'], pele: '#8D5A3C', cabelo: '#15110E', estilo: 'topete', roupa: '#222222' },
+  m6: { fundo: ['#3B3B4F', '#16161e'], pele: '#5B3A24', cabelo: '#9A9A9A', estilo: 'baixo', roupa: '#8B2A2A', barba: true },
+  m7: { fundo: ['#1F6F6B', '#0d3432'], pele: '#F1C7A0', cabelo: '#2B1B14', estilo: 'baixo', roupa: '#E8C97A' },
+  m8: { fundo: ['#8A6D1F', '#3f3209'], pele: '#C68A5E', cabelo: '#1A1A1A', estilo: 'curto', roupa: '#2A6B45', oculos: true },
+  k5: { fundo: ['#1D4E7A', '#0d2a47'], pele: '#5B3A24', cabelo: '#0F0C0A', estilo: 'baixo', roupa: '#E8C97A', crianca: true },
+  k6: { fundo: ['#8B2A2A', '#431010'], pele: '#7A4B2E', cabelo: '#0F0C0A', estilo: 'afro', roupa: '#2A6B45', crianca: true },
+  k7: { fundo: ['#2A6B45', '#123320'], pele: '#4A2E1B', cabelo: '#0A0807', estilo: 'baixo', roupa: '#B5601E', crianca: true },
+  k8: { fundo: ['#5B3A8C', '#2a1745'], pele: '#F1C7A0', cabelo: '#3B2A1E', estilo: 'curto', roupa: '#2B7FA8', crianca: true },
   k4: { fundo: ['#B5601E', '#6b3a12'], pele: '#6B4228', cabelo: '#0F0C0A', estilo: 'afro', roupa: '#2B7FA8', crianca: true }
 };
 
@@ -70,6 +82,10 @@ function Cab({ d, tras }: { d: Def; tras: boolean }) {
     case 'topete':
       return tras ? null : (
         <path d="M31 46 Q27 22 52 22 Q72 24 69 46 Q66 34 56 32 Q44 36 31 46 Z" fill={c} />
+      );
+    case 'baixo': // cabelo bem curto (corte baixo)
+      return tras ? null : (
+        <path d={`M32 ${cy - 1} Q31 ${cy - 21} 50 ${cy - 21} Q69 ${cy - 21} 68 ${cy - 1} Q64 ${cy - 11} 50 ${cy - 12} Q36 ${cy - 11} 32 ${cy - 1} Z`} fill={c} />
       );
     case 'careca':
       return null;

@@ -1,3 +1,4 @@
+import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { supabasePublic } from './supabase/server';
 import { limparTituloExibicao, tamanhoTMDB } from './exibicao';
 import type { Cinema } from './types';
@@ -29,7 +30,7 @@ export async function buscarFilmesPorCategoria(
 ): Promise<{ items: Cinema[]; fim: boolean }> {
   let q = supabasePublic
     .from('cinema')
-    .select('*')
+    .select(COLS_CINEMA_LISTA)
     .eq('type', 'movie')
     .ilike('category', `%${categoria}%`);
   q =
@@ -97,7 +98,7 @@ export async function buscarSeriesPorGenero(
   limit: number = TAMANHO_PAGINA,
   ordem: OrdemCatalogo = 'nota'
 ): Promise<{ items: Cinema[]; fim: boolean }> {
-  let q = supabasePublic.from('series').select('*').eq('genero', genero);
+  let q = supabasePublic.from('series').select(COLS_SERIE_LISTA).eq('genero', genero);
   q =
     ordem === 'titulo'
       ? q.order('titulo', { ascending: true }).order('id_n', { ascending: true })
@@ -121,11 +122,11 @@ export async function buscarSeriesPorGenero(
     poster: s.poster || s.capa,
     banner: s.banner,
     backdrop: null,
-    created_at: '',
+    created_at: s.created_at || '',
     subtitles: null,
     audio_tracks: null,
-    elenco: s.elenco,
-    relacionados: s.relacionados
+    elenco: null,
+    relacionados: null
   }));
 
   return { items: ajustarExibicao(removerPosterDeColecaoDuplicado(items)), fim: items.length < limit };

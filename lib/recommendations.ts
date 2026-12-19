@@ -1,3 +1,4 @@
+import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { supabaseServer } from './supabase/server';
 import type { Cinema } from './types';
 
@@ -32,7 +33,7 @@ export async function getHomeRecommendations(
       if (ids.length > 0) {
         const { data: titles } = await supabaseServer
           .from('cinema')
-          .select('*')
+          .select(COLS_CINEMA_LISTA)
           .in('id', ids);
 
         const filtered = (titles || []).filter((t) => !isAdult(t, ADULT_TERMS));
@@ -44,7 +45,7 @@ export async function getHomeRecommendations(
   // 2) Fallback: melhores avaliados do próprio catálogo, excluindo adulto.
   const { data, error } = await supabaseServer
     .from('cinema')
-    .select('*')
+    .select(COLS_CINEMA_LISTA)
     .order('rating', { ascending: false })
     .limit(limit * 3);
 

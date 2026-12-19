@@ -1,4 +1,4 @@
-import { COOKIE_PERFIL_INFANTIL } from './kidsMode';
+import { COOKIE_PERFIL_INFANTIL, COOKIE_FILTRO_ADULTO } from './kidsMode';
 
 export interface PerfilAssistindo {
   id: string;
@@ -7,6 +7,10 @@ export interface PerfilAssistindo {
   infantil: boolean;
   pin_hash?: string | null;
   foto?: string | null; // foto da galeria (JPEG 192x192 em base64)
+  maturidade?: 'adulto' | 'adolescente' | null; // adolescente = esconde terror/crime/adulto
+  idioma_legenda?: string | null; // 'off' | 'pt' | 'en' | 'es'
+  idioma_audio?: string | null; // 'auto' | 'pt' | 'en' | 'es'
+  autoplay?: boolean | null; // toca o próximo episódio sozinho
 }
 
 export const AVATARES: Record<string, { emoji: string; cor: string }> = {
@@ -58,6 +62,7 @@ export function definirPerfilAtivo(perfil: PerfilAssistindo) {
   }
   // O cookie é lido pelo SERVIDOR (Home filtra conteúdo adulto no modo infantil).
   document.cookie = `${COOKIE_PERFIL_INFANTIL}=${perfil.infantil};path=/;max-age=31536000`;
+  document.cookie = `${COOKIE_FILTRO_ADULTO}=${!!perfil.infantil || perfil.maturidade === 'adolescente'};path=/;max-age=31536000`;
   document.cookie = `perfil_ativo_id=${perfil.id};path=/;max-age=31536000`;
 }
 

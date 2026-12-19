@@ -25,7 +25,7 @@ const config: Config = {
           DEFAULT: '#E8C97A',
           soft: '#3A2E10'
         },
-        textmuted: '#7A7A82'
+        textmuted: '#9C9CA6'
       },
       borderRadius: {
         card: '8px'

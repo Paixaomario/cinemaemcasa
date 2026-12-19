@@ -1113,3 +1113,11 @@ Banco real: `favorites.legacy_id` (filmes/séries), `party_rooms`/`party_message
 ## 67. Melhorias (lotes A–C)
 - Perfil lembrado 60 dias com "Manter conectado"; Minha Lista e Continuar Assistindo por perfil; tecla Voltar da TV; "Porque você assistiu"; "Continuar T2 E5"; diretor/criação; próximo episódio nos últimos 25s; login da TV por QR (/vincular); limite de 4 telas; avisos push (opcional); painéis /admin/catalogo e /admin/importar.
 - SQL: supabase/MELHORIAS.sql. Guia manual: GUIA-TAREFAS-MANUAIS.md.
+
+## 68. Avatares, preferências por perfil e melhorias de qualidade
+- Avatares: +8 homens (vários negros) e +4 meninos (m1–m8, k5–k8).
+- Perfil: foto da galeria, classificação (adulto/adolescente), legenda e áudio padrão, próximo episódio automático. Exige `supabase/MELHORIAS-2.sql`.
+- `/historico` (por perfil, com remover/limpar; guarda 90 dias), buscas recentes/sugestões (guardadas no aparelho), selos NOVO / NOVO EPISÓDIO.
+- `/admin/erros`: erros do player (falha, só áudio, lento), apagados após 30 dias.
+- Telas de erro e "não encontrado" amigáveis; listas da Home/catálogo não baixam mais elenco/legendas (menos egress).
+- TV: letra 12% maior, foco mais grosso, link "Pular para o conteúdo", contraste do texto secundário maior.

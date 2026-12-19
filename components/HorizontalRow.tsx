@@ -19,6 +19,7 @@ interface Item {
   tipo?: 'movie' | 'series' | null;
   categoria?: string | null;
   fundo?: string | null;
+  novo?: boolean;
 }
 
 interface Props {
@@ -73,6 +74,7 @@ export function HorizontalRow({ items }: Props) {
             tipo={item.tipo}
             categoria={item.categoria}
             fundo={item.fundo}
+            novo={item.novo}
             tall
           />
         </div>

@@ -293,3 +293,11 @@ body {
 .cinema-player-skin .vjs-poster { background-size: cover; }
 .cinema-player-skin .vjs-loading-spinner,
 .cinema-player-skin .vjs-big-play-button { display: none !important; }
+
+/* Acessibilidade na TV: texto maior e anel de foco bem visível a distância */
+html[data-tv] { font-size: 112.5%; }
+html[data-tv] .focusable:focus-visible,
+html[data-tv] .focusable[data-focused='true'] { box-shadow: 0 0 0 4px #e8c97a; }
+/* Foco visível também para links/botões comuns (teclado) */
+a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #e8c97a; outline-offset: 2px; }
+.focusable:focus-visible { outline: none; }

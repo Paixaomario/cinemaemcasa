@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { extrairIdYoutube } from '@/lib/videoHelpers';
 import { tamanhoTMDB } from '@/lib/exibicao';
 import { useDefinirPrevia } from './HeroPreviewContext';
+import { seriesComEpisodioNovo } from '@/lib/novidades';
 
 // Fila global: no máximo 4 buscas de capa ao mesmo tempo. Antes, cada
 // capa sem imagem disparava a sua busca ao montar (centenas de chamadas
@@ -44,6 +45,8 @@ interface TitleCardProps {
   tmdbId?: number | null;
   tipo?: 'movie' | 'series' | null;
   tall?: boolean;
+  /** Adicionado há menos de 14 dias (mostra o selo NOVO). */
+  novo?: boolean;
 }
 
 // Ícones em SVG embutido (não dependem de nenhuma fonte de ícones
@@ -80,8 +83,19 @@ export function TitleCard({
   temporadas,
   tmdbId,
   tipo,
-  tall
+  tall,
+  novo
 }: TitleCardProps) {
+  // Série com episódio novo: 1 consulta por sessão, compartilhada (lib/novidades.ts).
+  const [epNovo, setEpNovo] = useState(false);
+  useEffect(() => {
+    if (tipo !== 'series') return;
+    const id = Number(href.split('/').pop());
+    if (!id) return;
+    let vivo = true;
+    seriesComEpisodioNovo().then((s) => vivo && setEpNovo(s.has(id)));
+    return () => { vivo = false; };
+  }, [tipo, href]);
   const [posterReforcado, setPosterReforcado] = useState<string | null>(null);
   const [posterOriginalQuebrado, setPosterOriginalQuebrado] = useState(false);
   const [posterReforcadoTambemQuebrado, setPosterReforcadoTambemQuebrado] = useState(false);
@@ -198,6 +212,11 @@ export function TitleCard({
         </div>
       )}
 
+      {(epNovo || novo) && (
+        <span className="absolute top-1.5 left-0 bg-gold text-black text-[10px] md:text-[11px] font-extrabold tracking-wide px-2 py-0.5 rounded-r-sm shadow">
+          {epNovo ? 'NOVO EPISÓDIO' : 'NOVO'}
+        </span>
+      )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2 pt-9 pb-2 flex items-center justify-between">
         {ano ? <span className="text-[13px] leading-none font-bold text-white/90">{ano}</span> : <span />}
         {rating !== null && rating !== undefined && rating > 0 && (

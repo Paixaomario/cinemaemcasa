@@ -1,9 +1,10 @@
+import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from '@/lib/colunas';
 import { supabaseServer } from '@/lib/supabase/server';
 import { getHomeRecommendations } from '@/lib/recommendations';
 import { enrichHeroes } from '@/lib/heroEnrichment';
 import { amostrarCinema } from '@/lib/amostraAleatoria';
 import { perfilIdServidor } from '@/lib/perfilServidor';
-import { filtrarConteudoAdulto, contemTermoAdulto, COOKIE_PERFIL_INFANTIL } from '@/lib/kidsMode';
+import { filtrarConteudoAdulto, contemTermoAdulto, COOKIE_FILTRO_ADULTO } from '@/lib/kidsMode';
 import { cookies } from 'next/headers';
 import { HomeSectionRow } from '@/components/HomeSectionRow';
 import { HeroBanner } from '@/components/HeroBanner';
@@ -50,9 +51,10 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
 
   const limite = new Date(Date.now() - DIAS_CONTINUAR * 24 * 60 * 60 * 1000).toISOString();
 
-  // Limpeza automática dos registros com mais de 4 dias (só do próprio usuário).
+  // Histórico guarda 90 dias (limpeza do próprio usuário); 'Continuar assistindo' usa só os últimos 4.
   const perfilId = perfilIdServidor();
-  await supabaseServer.from('user_progress').delete().eq('user_id', userId).lt('last_watched', limite);
+  // limpeza só em ~1 de cada 10 aberturas (economiza chamadas)
+  if (Math.random() < 0.1) await supabaseServer.from('user_progress').delete().eq('user_id', userId).lt('last_watched', new Date(Date.now() - 90 * 86400000).toISOString());
 
   const { data: bruto } = await supabaseServer
     .from('user_progress')
@@ -82,7 +84,7 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
 
   const [resFilmes, resEpisodios] = await Promise.all([
     idsFilmes.length
-      ? supabaseServer.from('cinema').select('*').in('id', idsFilmes)
+      ? supabaseServer.from('cinema').select(COLS_CINEMA_LISTA).in('id', idsFilmes)
       : Promise.resolve({ data: [] as Record<string, any>[] }),
     idsEpisodios.length
       ? supabaseServer.from('episodios').select('id_n, temporadas(serie_id)').in('id_n', idsEpisodios)
@@ -96,7 +98,7 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
   }
   const idsSeries = Array.from(new Set(episodios.values()));
   const { data: seriesData } = idsSeries.length
-    ? await supabaseServer.from('series').select('*').in('id_n', idsSeries)
+    ? await supabaseServer.from('series').select(COLS_SERIE_LISTA).in('id_n', idsSeries)
     : { data: [] as Record<string, any>[] };
   const series = new Map<number, Record<string, any>>((seriesData || []).map((s: any) => [s.id_n, s]));
 
@@ -252,7 +254,7 @@ function SecaoColecao({ titulo, itens }: { titulo: string; itens: ItemColecao[] 
 }
 
 export default async function HomePage() {
-  const infantil = cookies().get(COOKIE_PERFIL_INFANTIL)?.value === 'true';
+  const infantil = cookies().get(COOKIE_FILTRO_ADULTO)?.value === 'true';
 
   const todasSecoes = await getSections();
   const secaoFeatured = todasSecoes.find((s) => s.layout === 'featured');

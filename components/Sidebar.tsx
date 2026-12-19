@@ -11,6 +11,7 @@ const ITEMS = [
   { href: '/series', label: 'Séries', icon: 'device-tv' },
   { href: '/infantil', label: 'Infantil', icon: 'mood-kid' },
   { href: '/minha-lista', label: 'Minha lista', icon: 'heart' },
+  { href: '/historico', label: 'Histórico', icon: 'history' },
   { href: '/busca', label: 'Buscar', icon: 'search' }
 ];
 

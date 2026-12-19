@@ -1,3 +1,4 @@
+import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { unstable_cache } from 'next/cache';
 import { supabasePublic, supabaseServer } from './supabase/server';
 import { contemTermoAdulto } from './kidsMode';
@@ -50,7 +51,7 @@ function filmeParaItem(f: Linha) {
 async function montarTop10Mensal(mes: string): Promise<ItemTop10[]> {
   const { data } = await supabasePublic
     .from('cinema')
-    .select('*')
+    .select(COLS_CINEMA_LISTA)
     .eq('type', 'movie')
     .not('rating', 'is', null)
     .not('poster', 'is', null)
@@ -85,14 +86,14 @@ async function montarRecemChegados() {
   const [rf, rs] = await Promise.all([
     supabasePublic
       .from('cinema')
-      .select('*')
+      .select(COLS_CINEMA_LISTA)
       .eq('type', 'movie')
       .gte('created_at', limite)
       .order('created_at', { ascending: false })
       .limit(8),
     // A tabela series do seu banco não tem data de cadastro: a consulta
     // abaixo só passa a valer se você criar a coluna created_at.
-    supabasePublic.from('series').select('*').gte('created_at', limite).order('created_at', { ascending: false }).limit(8)
+    supabasePublic.from('series').select(COLS_SERIE_LISTA).gte('created_at', limite).order('created_at', { ascending: false }).limit(8)
   ]);
 
   const itens = ((rf.data || []) as Linha[])
@@ -193,7 +194,7 @@ export async function getPorqueAssistiu(perfilId: string): Promise<{ titulo: str
 
   const { data } = await supabaseServer
     .from('cinema')
-    .select('*')
+    .select(COLS_CINEMA_LISTA)
     .eq('type', 'movie')
     .ilike('category', `%${genero}%`)
     .neq('id', baseId)

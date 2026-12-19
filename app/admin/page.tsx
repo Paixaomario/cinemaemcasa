@@ -71,6 +71,10 @@ export default function AdminPage() {
         Mais assistidos (estatísticas)
       </Link>
       <br />
+      <Link href="/admin/erros" className="text-[12px] text-white underline mb-2 inline-block">
+        Erros do player (o que está falhando)
+      </Link>
+      <br />
       <Link href="/admin/secoes" className="text-[12px] text-white underline mb-6 inline-block">
         Gerenciar seções da Home →
       </Link>

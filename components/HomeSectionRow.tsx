@@ -1,4 +1,5 @@
 import { HorizontalRow } from './HorizontalRow';
+import { ehNovo } from '@/lib/novidades';
 import type { Cinema } from '@/lib/types';
 import { formatarTituloSecao } from '@/lib/titulos';
 import { normalizar } from '@/lib/categorias';
@@ -51,7 +52,8 @@ export function HomeSectionRow({ titulo, items, total, destaque: destaqueRecebid
           tmdbId: item.tmdb_id,
           tipo: 'movie',
           categoria: item.category || item.genre,
-          fundo: item.backdrop || item.banner
+          fundo: item.backdrop || item.banner,
+          novo: ehNovo(item.created_at)
         }))}
       />
     </section>

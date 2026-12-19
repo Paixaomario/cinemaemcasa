@@ -1,3 +1,4 @@
+import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { unstable_cache } from 'next/cache';
 import { tmdbFetch } from './tmdb';
 import { supabasePublic } from './supabase/server';
@@ -128,10 +129,10 @@ async function montarTop10(apenas?: 'series' | 'filmes'): Promise<ItemTop10[]> {
   // Quais desses títulos existem no SEU banco (casamento por tmdb_id).
   const [resFilmes, resSeries] = await Promise.all([
     idsFilmes.length
-      ? supabasePublic.from('cinema').select('*').eq('type', 'movie').in('tmdb_id', idsFilmes)
+      ? supabasePublic.from('cinema').select(COLS_CINEMA_LISTA).eq('type', 'movie').in('tmdb_id', idsFilmes)
       : Promise.resolve({ data: [] as Record<string, unknown>[] }),
     idsSeries.length
-      ? supabasePublic.from('series').select('*').in('tmdb_id', idsSeries)
+      ? supabasePublic.from('series').select(COLS_SERIE_LISTA).in('tmdb_id', idsSeries)
       : Promise.resolve({ data: [] as Record<string, unknown>[] })
   ]);
 
@@ -184,7 +185,7 @@ async function montarTop10(apenas?: 'series' | 'filmes'): Promise<ItemTop10[]> {
     const jaTem = new Set(escolhidos.map((c) => c.id));
     const { data } = await supabasePublic
       .from('series')
-      .select('*')
+      .select(COLS_SERIE_LISTA)
       .not('rating', 'is', null)
       .order('rating', { ascending: false })
       .limit(60);
@@ -212,7 +213,7 @@ async function montarTop10(apenas?: 'series' | 'filmes'): Promise<ItemTop10[]> {
     const jaTem = new Set(escolhidos.filter((c) => c.tipo === 'movie').map((c) => c.id));
     const { data } = await supabasePublic
       .from('cinema')
-      .select('*')
+      .select(COLS_CINEMA_LISTA)
       .eq('type', 'movie')
       .not('rating', 'is', null)
       .order('rating', { ascending: false })

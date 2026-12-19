@@ -3,7 +3,8 @@
 import { formatarTituloSecao } from '@/lib/titulos';
 import { useEffect, useRef, useState } from 'react';
 import { TitleCard } from './TitleCard';
-import { estaEmModoInfantilCliente, filtrarConteudoAdulto, contemTermoAdulto } from '@/lib/kidsMode';
+import { ehNovo } from '@/lib/novidades';
+import { filtroAdultoCliente, filtrarConteudoAdulto, contemTermoAdulto } from '@/lib/kidsMode';
 import type { Cinema } from '@/lib/types';
 
 interface Props {
@@ -43,7 +44,7 @@ export function CategoryCarousel({
   // (o cookie só muda ao trocar de perfil, o que já recarrega a
   // página). Ver lib/kidsMode.ts para a explicação de por que isso
   // roda no cliente, não no servidor.
-  const [infantil] = useState(estaEmModoInfantilCliente);
+  const [infantil] = useState(filtroAdultoCliente);
   const categoriaBloqueada = infantil && contemTermoAdulto(categoria);
 
   const [items, setItems] = useState(
@@ -177,6 +178,7 @@ export function CategoryCarousel({
               tipo={tipo === 'filme' ? 'movie' : 'series'}
               categoria={item.category || item.genre}
               fundo={item.backdrop || item.banner}
+              novo={ehNovo(item.created_at)}
               tall
             />
           </div>

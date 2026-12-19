@@ -27,6 +27,12 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
 
   const isTV = ehSmartTV(plataforma);
 
+  // TV: letra ~12% maior (tudo em rem cresce junto) e foco mais grosso — lê-se de longe.
+  useEffect(() => {
+    if (isTV) document.documentElement.setAttribute('data-tv', '1');
+    else document.documentElement.removeAttribute('data-tv');
+  }, [isTV]);
+
   // Navegação por D-pad é útil em qualquer ambiente sem toque (TV e
   // também desktop com teclado); em mobile o toque já resolve.
   useSpatialNavigation();

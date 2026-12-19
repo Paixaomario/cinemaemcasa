@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { perfilIdAtual } from '@/lib/perfilAtivo';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { SearchResultsGrid } from './SearchResultsGrid';
-import { estaEmModoInfantilCliente, contemTermoAdulto } from '@/lib/kidsMode';
+import { filtroAdultoCliente, contemTermoAdulto } from '@/lib/kidsMode';
 import type { SearchCatalogItem } from '@/lib/types';
 
 // Agente de Busca: pesquisa em tempo real — a cada tecla digitada (com
@@ -20,6 +21,32 @@ export function LiveSearch() {
   const [anoMin, setAnoMin] = useState('');
   const [notaMin, setNotaMin] = useState('');
   const [genero, setGenero] = useState('');
+  const [recentes, setRecentes] = useState<string[]>([]);
+  const [foco, setFoco] = useState(false);
+  const chaveRecentes = () => `buscas_recentes_${perfilIdAtual()}`;
+
+  useEffect(() => {
+    try {
+      setRecentes(JSON.parse(localStorage.getItem(chaveRecentes()) || '[]'));
+    } catch {
+      setRecentes([]);
+    }
+  }, []);
+
+  const guardarBusca = (t: string) => {
+    const limpo = t.trim();
+    if (limpo.length < 3) return;
+    setRecentes((r) => {
+      const novo = [limpo, ...r.filter((x) => x.toLowerCase() !== limpo.toLowerCase())].slice(0, 8);
+      try { localStorage.setItem(chaveRecentes(), JSON.stringify(novo)); } catch { /* sem armazenamento */ }
+      return novo;
+    });
+  };
+  const limparRecentes = () => {
+    setRecentes([]);
+    try { localStorage.removeItem(chaveRecentes()); } catch { /* ignora */ }
+  };
+  const sugestoes = recentes.filter((r) => !termo.trim() || (r.toLowerCase().startsWith(termo.trim().toLowerCase()) && r.toLowerCase() !== termo.trim().toLowerCase())).slice(0, 6);
   const temFiltro = tipo !== 'todos' || !!anoMin || !!notaMin || !!genero.trim();
 
   // Busca por voz (Web Speech API) — só aparece onde o navegador suporta
@@ -108,11 +135,12 @@ export function LiveSearch() {
       ];
       // Modo infantil (Agente de Perfil): nunca mostra resultado
       // marcado como conteúdo adulto (ver lib/kidsMode.ts).
-      const filtrados = estaEmModoInfantilCliente()
+      const filtrados = filtroAdultoCliente()
         ? (data || []).filter((r) => !contemTermoAdulto(r.genero) && !contemTermoAdulto(r.tipo))
         : data || [];
       setResultados(filtrados);
       setBuscando(false);
+      if (filtrados.length > 0) guardarBusca(termoAtual);
     }, 300);
 
     return () => clearTimeout(t);
@@ -124,7 +152,12 @@ export function LiveSearch() {
         <input
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
+          onFocus={() => setFoco(true)}
+          onBlur={() => setTimeout(() => setFoco(false), 200)}
+          onKeyDown={(e) => { if (e.key === 'Enter') guardarBusca(termo); }}
           placeholder="Buscar filmes, séries..."
+          aria-label="Buscar filmes e séries"
+          autoComplete="off"
           autoFocus
           className="w-full bg-card border border-border rounded-card pl-4 pr-12 py-2.5 text-sm text-white placeholder:text-textmuted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         />
@@ -144,6 +177,22 @@ export function LiveSearch() {
           </button>
         )}
       </div>
+
+      {foco && sugestoes.length > 0 && (
+        <div className="mb-4 max-w-md" role="listbox" aria-label="Buscas recentes">
+          <div className="flex items-center justify-between text-[12px] text-white/60 mb-1.5">
+            <span>{termo.trim() ? 'Sugestões' : 'Buscas recentes'}</span>
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={limparRecentes} className="focusable underline">Limpar</button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {sugestoes.map((r) => (
+              <button key={r} type="button" role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => setTermo(r)} className="focusable rounded-full bg-white/10 border border-border px-3 py-1.5 text-[13px]">
+                <i className="ti ti-history mr-1.5 text-white/60" aria-hidden="true" />{r}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 mb-6 max-w-2xl text-[13px]">
         {([['todos', 'Tudo'], ['movie', 'Filmes'], ['series', 'Séries']] as const).map(([valor, rotulo]) => (

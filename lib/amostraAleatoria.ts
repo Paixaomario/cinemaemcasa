@@ -1,3 +1,4 @@
+import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Cinema } from './types';
 
@@ -34,7 +35,7 @@ export async function amostrarCinema(// eslint-disable-next-line @typescript-esl
   const montar = (cabecalho: boolean) => {
     let q = cabecalho
       ? cliente.from('cinema').select('id', { count: 'exact', head: true })
-      : cliente.from('cinema').select('*');
+      : cliente.from('cinema').select(COLS_CINEMA_LISTA);
     if (tipo) q = q.eq('type', tipo);
     // O campo `category` pode ter várias categorias juntas ("Ação, Marvel"),
     // por isso busca por "contém" (ilike), não por igualdade exata.

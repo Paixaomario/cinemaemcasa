@@ -22,6 +22,19 @@ function Avatar({ perfil, tamanho = 112 }: { perfil: Pick<PerfilAssistindo, 'ava
 }
 
 // Recorta o centro da foto em quadrado e reduz para 192x192 (≈10 KB): cabe no banco sem gastar armazenamento.
+function extrasPerfil(e: Partial<PerfilAssistindo>) {
+  return {
+    foto: e.foto || null,
+    maturidade: e.maturidade === 'adolescente' ? 'adolescente' : 'adulto',
+    idioma_legenda: e.idioma_legenda || 'off',
+    idioma_audio: e.idioma_audio || 'auto',
+    autoplay: e.autoplay !== false
+  };
+}
+
+const selectCls =
+  'focusable bg-black border border-border rounded-card px-2 py-1.5 text-[13px] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold';
+
 function fotoParaPerfil(arquivo: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(arquivo);
@@ -135,18 +148,32 @@ export default function PerfilPage() {
     setErro('');
 
     if (editando.id) {
-      const campos: Record<string, unknown> = { nome, avatar: editando.avatar, infantil: !!editando.infantil, foto: editando.foto || null };
-      if (pinNovo) campos.pin_hash = await hashPin(pinNovo, editando.id);
-      const { error } = await supabaseBrowser.from('perfis_assistindo').update(campos).eq('id', editando.id);
-      if (error) return setErro(/foto/i.test(error.message) ? 'Rode o arquivo supabase/PERFIL-FOTO.sql no Supabase para usar fotos.' : 'Não foi possível salvar.');
+      const base: Record<string, unknown> = { nome, avatar: editando.avatar, infantil: !!editando.infantil };
+      if (pinNovo) base.pin_hash = await hashPin(pinNovo, editando.id);
+      const campos = { ...base, ...extrasPerfil(editando) };
+      let { error } = await supabaseBrowser.from('perfis_assistindo').update(campos).eq('id', editando.id);
+      if (error) {
+        // Colunas novas ainda não existem no banco: salva o básico e avisa.
+        const r = await supabaseBrowser.from('perfis_assistindo').update(base).eq('id', editando.id);
+        if (r.error) return setErro('Não foi possível salvar.');
+        return setErro('Nome e avatar salvos, mas foto e preferências precisam do arquivo supabase/MELHORIAS-2.sql rodado no Supabase.');
+      }
     } else {
       if (perfis.length >= MAX_PERFIS) return setErro(`No máximo ${MAX_PERFIS} perfis por conta.`);
-      const { data, error } = await supabaseBrowser
+      let { data, error } = await supabaseBrowser
         .from('perfis_assistindo')
-        .insert({ user_id: userId, nome, avatar: editando.avatar || 'p1', infantil: !!editando.infantil, ...(editando.foto ? { foto: editando.foto } : {}) })
+        .insert({ user_id: userId, nome, avatar: editando.avatar || 'p1', infantil: !!editando.infantil, ...extrasPerfil(editando) })
         .select('*')
         .single();
-      if (error || !data) return setErro('Não foi possível criar o perfil.');
+      if (error || !data) {
+        const r = await supabaseBrowser
+          .from('perfis_assistindo')
+          .insert({ user_id: userId, nome, avatar: editando.avatar || 'p1', infantil: !!editando.infantil })
+          .select('*')
+          .single();
+        if (r.error || !r.data) return setErro('Não foi possível criar o perfil.');
+        data = r.data;
+      }
       if (pinNovo) {
         await supabaseBrowser.from('perfis_assistindo').update({ pin_hash: await hashPin(pinNovo, data.id) }).eq('id', data.id);
       }
@@ -216,13 +243,13 @@ export default function PerfilPage() {
             <Avatar perfil={{ avatar: editando.avatar || 'p1', nome: editando.nome || '', foto: editando.foto }} />
           </div>
           <div className="flex justify-center gap-3">
-            <label className="focusable cursor-pointer bg-white/10 border border-border rounded-card px-4 py-2 text-[13px]">
+            <label className="focusable cursor-pointer bg-white/10 border border-border rounded-card px-4 py-2 text-[13px] focus-within:ring-2 focus-within:ring-gold">
               <i className="ti ti-photo mr-1.5" aria-hidden="true" />
               Escolher foto da galeria
               <input
                 type="file"
                 accept="image/*"
-                className="hidden"
+                className="sr-only"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   if (!f) return;
@@ -269,6 +296,57 @@ export default function PerfilPage() {
               className="w-5 h-5 accent-[#E8C97A]"
             />
           </label>
+          <fieldset className="bg-card border border-border rounded-card px-3 py-2.5 flex flex-col gap-2.5 text-[14px]">
+            <legend className="px-1 text-[12px] text-white/60">Preferências deste perfil</legend>
+            {!editando.infantil && (
+              <label className="flex items-center justify-between gap-3">
+                Classificação
+                <select
+                  value={editando.maturidade || 'adulto'}
+                  onChange={(e) => setEditando({ ...editando, maturidade: e.target.value as 'adulto' | 'adolescente' })}
+                  className={selectCls}
+                >
+                  <option value="adulto">Adulto (tudo)</option>
+                  <option value="adolescente">Adolescente (sem terror/crime)</option>
+                </select>
+              </label>
+            )}
+            <label className="flex items-center justify-between gap-3">
+              Legenda padrão
+              <select
+                value={editando.idioma_legenda || 'off'}
+                onChange={(e) => setEditando({ ...editando, idioma_legenda: e.target.value })}
+                className={selectCls}
+              >
+                <option value="off">Desligada</option>
+                <option value="pt">Português</option>
+                <option value="en">Inglês</option>
+                <option value="es">Espanhol</option>
+              </select>
+            </label>
+            <label className="flex items-center justify-between gap-3">
+              Áudio padrão
+              <select
+                value={editando.idioma_audio || 'auto'}
+                onChange={(e) => setEditando({ ...editando, idioma_audio: e.target.value })}
+                className={selectCls}
+              >
+                <option value="auto">Original</option>
+                <option value="pt">Português</option>
+                <option value="en">Inglês</option>
+                <option value="es">Espanhol</option>
+              </select>
+            </label>
+            <label className="flex items-center justify-between gap-3">
+              Tocar próximo episódio sozinho
+              <input
+                type="checkbox"
+                checked={editando.autoplay !== false}
+                onChange={(e) => setEditando({ ...editando, autoplay: e.target.checked })}
+                className="w-5 h-5 accent-[#E8C97A]"
+              />
+            </label>
+          </fieldset>
           <input
             value={pinNovo}
             onChange={(e) => setPinNovo(e.target.value.replace(/\D/g, '').slice(0, 4))}
