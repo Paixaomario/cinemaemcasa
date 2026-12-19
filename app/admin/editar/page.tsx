@@ -102,11 +102,11 @@ export default function EditarTituloPage() {
 
   return (
     <div className="px-6 pt-10 pb-24 max-w-[760px]">
-      <Link href="/admin" className="text-[12px] underline">← Admin</Link>
+      <Link href="/admin" className="text-[0.75rem] underline">← Admin</Link>
       <h1 className="text-xl font-medium my-3">Editar título</h1>
       <div className="flex gap-2 mb-3">
         {(['cinema', 'series'] as Tipo[]).map((t) => (
-          <button key={t} onClick={() => { setTipo(t); setAchados([]); setItem(null); }} className={`focusable rounded-full px-4 py-1.5 text-[13px] border ${tipo === t ? 'bg-accent border-accent' : 'border-border'}`}>
+          <button key={t} onClick={() => { setTipo(t); setAchados([]); setItem(null); }} className={`focusable rounded-full px-4 py-1.5 text-[0.8125rem] border ${tipo === t ? 'bg-accent border-accent' : 'border-border'}`}>
             {t === 'cinema' ? 'Filmes' : 'Séries'}
           </button>
         ))}
@@ -128,7 +128,7 @@ export default function EditarTituloPage() {
       {item && (
         <div className="flex flex-col gap-3">
           {CAMPOS[tipo].map(({ rotulo, col, grande }) => (
-            <label key={col} className="text-[12px] text-white/70 flex flex-col gap-1">
+            <label key={col} className="text-[0.75rem] text-white/70 flex flex-col gap-1">
               {rotulo}
               {grande ? (
                 <textarea rows={4} value={item[col] ?? ''} onChange={(e) => setItem({ ...item, [col]: e.target.value })} className="bg-card border border-border rounded-card px-3 py-2 text-sm text-white" />
@@ -141,8 +141,8 @@ export default function EditarTituloPage() {
 
           {tipo === 'series' && (
             <fieldset className="border border-border rounded-card p-3 mt-2">
-              <legend className="px-1 text-[12px] text-white/60">Abertura da série (em segundos)</legend>
-              <p className="text-[12px] text-white/60 mb-2">Vale para todos os episódios. Ex.: começa em 0 e termina em 95. Deixe o fim vazio para voltar à estimativa.</p>
+              <legend className="px-1 text-[0.75rem] text-white/60">Abertura da série (em segundos)</legend>
+              <p className="text-[0.75rem] text-white/60 mb-2">Vale para todos os episódios. Ex.: começa em 0 e termina em 95. Deixe o fim vazio para voltar à estimativa.</p>
               <div className="flex gap-2 items-center">
                 <input value={aberIni} onChange={(e) => setAberIni(e.target.value)} placeholder="início" inputMode="numeric" aria-label="Início da abertura" className="w-24 bg-card border border-border rounded-card px-3 py-2 text-sm" />
                 <input value={aberFim} onChange={(e) => setAberFim(e.target.value)} placeholder="fim" inputMode="numeric" aria-label="Fim da abertura" className="w-24 bg-card border border-border rounded-card px-3 py-2 text-sm" />

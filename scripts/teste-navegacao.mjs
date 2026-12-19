@@ -50,10 +50,10 @@ await passo('escolhe o primeiro perfil e abre a Home', async () => {
   await page.waitForURL(URL_BASE + '/', { timeout: 20000 });
 });
 await passo('Home mostra capas', async () => {
-  await page.waitForSelector('a[href^="/filmes/"], a[href^="/series/"]', { timeout: 20000 });
+  await page.waitForSelector('a[href^="/filmes/"]:not([href$="/assistir"]), a[href^="/series/"]', { timeout: 20000 });
 });
 await passo('abre a página de um título', async () => {
-  await page.locator('a[href^="/filmes/"]').first().click();
+  await page.locator('a[href^="/filmes/"]:not([href$="/assistir"])').first().click();
   await page.waitForURL('**/filmes/**', { timeout: 30000 });
   await page.waitForSelector('a[href$="/assistir"]', { timeout: 40000 });
 });
@@ -69,7 +69,7 @@ await passo('histórico abre', async () => {
 await passo('busca mostra resultados em grade', async () => {
   await page.goto(URL_BASE + '/busca');
   await page.fill('input[aria-label="Buscar filmes e séries"]', 'a');
-  await page.waitForSelector('a[href^="/filmes/"], a[href^="/series/"]', { timeout: 15000 });
+  await page.waitForSelector('a[href^="/filmes/"]:not([href$="/assistir"]), a[href^="/series/"]', { timeout: 15000 });
 });
 
 await browser.close();

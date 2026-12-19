@@ -55,35 +55,43 @@ export default function AdminPage() {
   return (
     <div className="px-6 pt-10 pb-10">
       <h1 className="text-xl font-medium mb-2">Usuários autorizados</h1>
-      <Link href="/admin/programacao" className="text-[12px] text-white underline mb-2 inline-block">
+      <Link href="/admin/programacao" className="text-[0.75rem] text-white underline mb-2 inline-block">
         Programar seções (data e hora)
       </Link>
       <br />
-      <Link href="/admin/catalogo" className="text-[12px] text-white underline mb-2 inline-block">
+      <Link href="/admin/catalogo" className="text-[0.75rem] text-white underline mb-2 inline-block">
         Saúde do catálogo (capas, links, duplicados)
       </Link>
       <br />
-      <Link href="/admin/importar" className="text-[12px] text-white underline mb-2 inline-block">
+      <Link href="/admin/importar" className="text-[0.75rem] text-white underline mb-2 inline-block">
         Importar filmes em lote
       </Link>
       <br />
-      <Link href="/admin/estatisticas" className="text-[12px] text-white underline mb-2 inline-block">
+      <Link href="/admin/aovivo" className="text-[0.75rem] text-white underline mb-2 inline-block">
+        Quem está assistindo agora
+      </Link>
+      <br />
+      <Link href="/admin/relatorio" className="text-[0.75rem] text-white underline mb-2 inline-block">
+        Relatório da semana
+      </Link>
+      <br />
+      <Link href="/admin/estatisticas" className="text-[0.75rem] text-white underline mb-2 inline-block">
         Mais assistidos (estatísticas)
       </Link>
       <br />
-      <Link href="/admin/editar" className="text-[12px] text-white underline mb-2 inline-block">
+      <Link href="/admin/editar" className="text-[0.75rem] text-white underline mb-2 inline-block">
         Editar título (capa, sinopse, link, abertura)
       </Link>
       <br />
-      <Link href="/admin/pedidos" className="text-[12px] text-white underline mb-2 inline-block">
+      <Link href="/admin/pedidos" className="text-[0.75rem] text-white underline mb-2 inline-block">
         Pedidos de títulos
       </Link>
       <br />
-      <Link href="/admin/erros" className="text-[12px] text-white underline mb-2 inline-block">
+      <Link href="/admin/erros" className="text-[0.75rem] text-white underline mb-2 inline-block">
         Erros do player (o que está falhando)
       </Link>
       <br />
-      <Link href="/admin/secoes" className="text-[12px] text-white underline mb-6 inline-block">
+      <Link href="/admin/secoes" className="text-[0.75rem] text-white underline mb-6 inline-block">
         Gerenciar seções da Home →
       </Link>
       <div className="flex flex-col gap-2 mt-4">
@@ -94,11 +102,11 @@ export default function AdminPage() {
           >
             <div>
               <p className="text-sm">{p.username || p.full_name}</p>
-              <p className="text-[11px] text-textmuted">
+              <p className="text-[0.6875rem] text-textmuted">
                 Classificação máxima: {p.content_rating_limit}
               </p>
             </div>
-            <div className="flex gap-4 text-[12px]">
+            <div className="flex gap-4 text-[0.75rem]">
               <label className="flex items-center gap-1.5 text-textmuted">
                 <input
                   type="checkbox"

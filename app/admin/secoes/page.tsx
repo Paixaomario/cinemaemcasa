@@ -57,12 +57,12 @@ export default function AdminSecoesPage() {
 
   return (
     <div className="px-6 pt-10 pb-10">
-      <Link href="/admin" className="text-[12px] text-textmuted mb-4 inline-block">
+      <Link href="/admin" className="text-[0.75rem] text-textmuted mb-4 inline-block">
         <i className="ti ti-arrow-left mr-1" aria-hidden="true" />
         Voltar
       </Link>
       <h1 className="text-xl font-medium mb-2">Seções da Home</h1>
-      <p className="text-[13px] text-textmuted mb-6">
+      <p className="text-[0.8125rem] text-textmuted mb-6">
         Liga/desliga seções sem mexer no Supabase. Pra criar uma seção nova, mudar categoria,
         ordenação ou posição, ainda é preciso usar o Supabase Studio — isso aqui cobre só o
         ajuste do dia a dia.
@@ -75,12 +75,12 @@ export default function AdminSecoesPage() {
           >
             <div>
               <p className="text-sm">{s.titulo}</p>
-              <p className="text-[11px] text-textmuted">
+              <p className="text-[0.6875rem] text-textmuted">
                 {s.layout} · posição {s.posicao} ·{' '}
                 {s.categorias.length > 0 ? s.categorias.join(', ') : 'todas as categorias'}
               </p>
             </div>
-            <label className="flex items-center gap-1.5 text-[12px] text-textmuted">
+            <label className="flex items-center gap-1.5 text-[0.75rem] text-textmuted">
               <input
                 type="checkbox"
                 checked={s.ativo}
@@ -91,7 +91,7 @@ export default function AdminSecoesPage() {
           </div>
         ))}
         {secoes.length === 0 && (
-          <p className="text-[13px] text-textmuted">Nenhuma seção cadastrada ainda.</p>
+          <p className="text-[0.8125rem] text-textmuted">Nenhuma seção cadastrada ainda.</p>
         )}
       </div>
     </div>

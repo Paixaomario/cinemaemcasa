@@ -139,6 +139,9 @@ export function PlayerVideoJS({
   const ehEpisodio = Number(contentId) < 0;
   const timerInatividade = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Modo cinema: o movimento do mouse não traz os controles de volta (só clique/toque/teclas).
+  const [modoCinema, setModoCinema] = useState(false);
+  const registrarMouse = () => { if (!modoCinema) registrarAtividade(); };
   const registrarAtividade = () => {
     setControlesVisiveis(true);
     if (timerInatividade.current) clearTimeout(timerInatividade.current);
@@ -597,7 +600,7 @@ export function PlayerVideoJS({
     <div
       ref={raizRef}
       className="fixed inset-0 bg-black overflow-hidden cinema-player-skin select-none"
-      onMouseMove={registrarAtividade}
+      onMouseMove={registrarMouse}
       onKeyDown={registrarAtividade}
       style={{ cursor: mostrar ? 'default' : 'none' }}
     >
@@ -643,14 +646,14 @@ export function PlayerVideoJS({
             {erro !== 'sem-arquivo' && (
               <button
                 onClick={() => setTentativa((n) => n + 1)}
-                className="focusable bg-white/10 border border-border text-white text-[13px] rounded-card px-5 py-2.5"
+                className="focusable bg-white/10 border border-border text-white text-[0.8125rem] rounded-card px-5 py-2.5"
               >
                 Tentar de novo
               </button>
             )}
             <button
               onClick={() => router.push(exitHref)}
-              className="focusable bg-accent text-white text-[13px] font-medium rounded-card px-5 py-2.5"
+              className="focusable bg-accent text-white text-[0.8125rem] font-medium rounded-card px-5 py-2.5"
             >
               Voltar
             </button>
@@ -666,7 +669,7 @@ export function PlayerVideoJS({
       ) && (
         <button
           onClick={() => (aberturaFim ? playerRef.current?.currentTime(aberturaFim) : pular(PULO_ABERTURA_S))}
-          className="focusable absolute right-5 bottom-[7.5em] z-30 bg-black/70 border border-white/60 text-white text-[14px] font-medium rounded-card px-5 py-2.5"
+          className="focusable absolute right-5 bottom-[7.5em] z-30 bg-black/70 border border-white/60 text-white text-[0.875rem] font-medium rounded-card px-5 py-2.5"
         >
           Pular abertura
         </button>
@@ -687,8 +690,8 @@ export function PlayerVideoJS({
         </button>
         {titulo && (
           <div className="min-w-0">
-            <p className="text-[16px] md:text-[20px] font-bold truncate">{titulo}</p>
-            {subtitulo && <p className="text-[12px] md:text-[14px] text-white/70 truncate">{subtitulo}</p>}
+            <p className="text-[1rem] md:text-[1.25rem] font-bold truncate">{titulo}</p>
+            {subtitulo && <p className="text-[0.75rem] md:text-[0.875rem] text-white/70 truncate">{subtitulo}</p>}
           </div>
         )}
       </div>
@@ -757,16 +760,16 @@ export function PlayerVideoJS({
                       backgroundPosition: posicaoQuadro(previa.t, duracao)
                     }}
                   />
-                  <span className="mt-1 bg-black/90 text-[12px] px-2 py-0.5 rounded">{fmt(previa.t)}</span>
+                  <span className="mt-1 bg-black/90 text-[0.75rem] px-2 py-0.5 rounded">{fmt(previa.t)}</span>
                 </div>
               ) : (
-                <div className="absolute -top-8 -translate-x-1/2 bg-black/90 text-[12px] px-2 py-1 rounded pointer-events-none" style={{ left: previa.x }}>
+                <div className="absolute -top-8 -translate-x-1/2 bg-black/90 text-[0.75rem] px-2 py-1 rounded pointer-events-none" style={{ left: previa.x }}>
                   {fmt(previa.t)}
                 </div>
               )
             )}
           </div>
-          <span className="text-[13px] md:text-[15px] tabular-nums text-white/90 w-[64px] text-right">
+          <span className="text-[0.8125rem] md:text-[0.9375rem] tabular-nums text-white/90 w-[64px] text-right">
             -{fmt(Math.max(0, duracao - tempo))}
           </span>
         </div>
@@ -798,18 +801,18 @@ export function PlayerVideoJS({
           <div className="flex-1" />
 
           {nextEpisodeHref && (
-            <button onClick={() => router.push(nextEpisodeHref)} className="focusable flex items-center gap-1 h-11 px-2 text-[14px]" aria-label="Próximo episódio">
+            <button onClick={() => router.push(nextEpisodeHref)} className="focusable flex items-center gap-1 h-11 px-2 text-[0.875rem]" aria-label="Próximo episódio">
               <i className="ti ti-player-skip-forward-filled text-2xl" aria-hidden="true" />
               <span className="hidden md:inline">Próximo episódio</span>
             </button>
           )}
           <button onClick={() => setMenu((m) => (m === 'faixas' ? null : 'faixas'))} aria-label="Áudio e legendas" className="focusable flex items-center gap-1 h-11 px-2">
             <i className="ti ti-badge-cc text-3xl" aria-hidden="true" />
-            <span className="hidden md:inline text-[14px]">Áudio e legendas</span>
+            <span className="hidden md:inline text-[0.875rem]">Áudio e legendas</span>
           </button>
           <button onClick={() => setMenu((m) => (m === 'vel' ? null : 'vel'))} aria-label="Velocidade" className="focusable flex items-center gap-1 h-11 px-2">
             <i className="ti ti-gauge text-3xl" aria-hidden="true" />
-            <span className="hidden md:inline text-[14px]">{velocidade}x</span>
+            <span className="hidden md:inline text-[0.875rem]">{velocidade}x</span>
           </button>
           <button onClick={() => setMenu((m) => (m === 'mais' ? null : 'mais'))} aria-label="Mais opções (sono, miniatura)" className="focusable w-11 h-11 flex items-center justify-center">
             <i className={`ti ti-moon text-3xl ${sonoAte ? 'text-gold' : ''}`} aria-hidden="true" />
@@ -825,11 +828,11 @@ export function PlayerVideoJS({
 
           {/* menu Áudio e legendas */}
           {menu === 'faixas' && temFaixas && (
-            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-4 w-[min(92vw,420px)] grid grid-cols-2 gap-4 text-[14px] max-h-[50vh] overflow-y-auto">
+            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-4 w-[min(92vw,420px)] grid grid-cols-2 gap-4 text-[0.875rem] max-h-[50vh] overflow-y-auto">
               <div>
                 <p className="font-bold mb-2">Áudio</p>
                 {audioTracks.length === 0 ? (
-                  <p className="text-white/60 text-[13px]">Original (único disponível)</p>
+                  <p className="text-white/60 text-[0.8125rem]">Original (único disponível)</p>
                 ) : (
                   audioTracks.map((a) => (
                     <button key={a.lang} onClick={() => setAudioTrack(a.lang)} className="focusable flex items-center gap-2 w-full text-left py-1.5">
@@ -851,12 +854,12 @@ export function PlayerVideoJS({
                     {sb.lang}
                   </button>
                 ))}
-                {subtitles.length === 0 && <p className="text-white/60 text-[13px] mt-1">Sem legendas neste título</p>}
+                {subtitles.length === 0 && <p className="text-white/60 text-[0.8125rem] mt-1">Sem legendas neste título</p>}
               </div>
             </div>
           )}
           {menu === 'mais' && (
-            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[14px] min-w-[220px]">
+            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[0.875rem] min-w-[220px]">
               <p className="font-bold px-2 pb-1">Desligar em</p>
               {[0, 15, 30, 45, 60, 90].map((m) => (
                 <button
@@ -868,6 +871,13 @@ export function PlayerVideoJS({
                   {m === 0 ? 'Desativado' : `${m} minutos`}
                 </button>
               ))}
+              <button
+                onClick={() => { setModoCinema((v) => !v); setControlesVisiveis(false); setMenu(null); }}
+                className="focusable flex items-center gap-2 px-2 py-1.5 mt-1 border-t border-white/15 text-left"
+              >
+                <i className="ti ti-movie text-xl" aria-hidden="true" />
+                {modoCinema ? 'Desativar modo cinema' : 'Modo cinema (tela limpa)'}
+              </button>
               {'pictureInPictureEnabled' in document && (document as any).pictureInPictureEnabled && (
                 <button onClick={entrarPip} className="focusable flex items-center gap-2 px-2 py-1.5 mt-1 border-t border-white/15 text-left">
                   <i className="ti ti-picture-in-picture text-xl" aria-hidden="true" />
@@ -877,7 +887,7 @@ export function PlayerVideoJS({
             </div>
           )}
           {menu === 'vel' && (
-            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[14px]">
+            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[0.875rem]">
               <p className="font-bold px-2 pb-1">Velocidade</p>
               {[0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => (
                 <button key={v} onClick={() => mudarVelocidade(v)} className="focusable flex items-center gap-2 px-2 py-1.5 text-left">
@@ -893,7 +903,7 @@ export function PlayerVideoJS({
       {nextEpisodeHref && countdown === null && duracao > 60 && duracao - tempo <= 25 && duracao - tempo > 0 && !erro && (
         <button
           onClick={() => router.push(nextEpisodeHref)}
-          className="focusable absolute right-5 bottom-[8em] z-30 bg-white text-black text-[15px] font-bold rounded-card px-6 py-3 flex items-center gap-2"
+          className="focusable absolute right-5 bottom-[8em] z-30 bg-white text-black text-[0.9375rem] font-bold rounded-card px-6 py-3 flex items-center gap-2"
         >
           <i className="ti ti-player-skip-forward-filled text-xl" aria-hidden="true" />
           Próximo episódio
@@ -923,13 +933,13 @@ export function PlayerVideoJS({
           <div className="flex gap-2">
             <button
               onClick={() => router.push(nextEpisodeHref)}
-              className="focusable bg-accent text-white text-[13px] font-medium rounded-card px-5 py-2"
+              className="focusable bg-accent text-white text-[0.8125rem] font-medium rounded-card px-5 py-2"
             >
               Assistir agora
             </button>
             <button
               onClick={() => setCountdown(null)}
-              className="focusable bg-white/10 border border-border text-white text-[13px] rounded-card px-5 py-2"
+              className="focusable bg-white/10 border border-border text-white text-[0.8125rem] rounded-card px-5 py-2"
             >
               Cancelar
             </button>

@@ -80,12 +80,12 @@ export function BotaoMinhaLista({ contentId, contentType }: Props) {
       <button
         onClick={alternar}
         disabled={carregando}
-        className="focusable bg-white/10 border border-border text-white text-[15px] md:text-[17px] font-medium rounded-card px-6 py-3 disabled:opacity-60"
+        className="focusable bg-white/10 border border-border text-white text-[clamp(1rem,1.3vw,1.6rem)] px-[clamp(1.2rem,1.8vw,2.4rem)] py-[clamp(0.6rem,0.9vw,1.2rem)] font-medium rounded-card disabled:opacity-60"
       >
         <i className={`ti ${salvo ? 'ti-check' : 'ti-plus'} mr-2`} aria-hidden="true" />
         {salvo ? 'Na minha lista' : 'Minha lista'}
       </button>
-      {erro && <p className="text-[11px] text-red-400">Não foi possível salvar. Tente novamente.</p>}
+      {erro && <p className="text-[0.6875rem] text-red-400">Não foi possível salvar. Tente novamente.</p>}
     </div>
   );
 }

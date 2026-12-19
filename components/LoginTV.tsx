@@ -60,7 +60,7 @@ export function LoginTV() {
 
   if (!aberto) {
     return (
-      <button type="button" onClick={() => setAberto(true)} className="focusable mt-3 text-[13px] text-white/80 underline">
+      <button type="button" onClick={() => setAberto(true)} className="focusable mt-3 text-[0.8125rem] text-white/80 underline">
         Entrar com o celular (QR code)
       </button>
     );
@@ -79,7 +79,7 @@ export function LoginTV() {
             <b>/vincular</b> no celular e digite:
           </p>
           <p className="text-3xl tracking-[0.3em] font-bold text-gold">{codigo}</p>
-          <p className="text-[12px] text-white/50">Aguardando autorização...</p>
+          <p className="text-[0.75rem] text-white/50">Aguardando autorização...</p>
         </>
       ) : (
         <p className="text-sm text-white/70">Gerando código...</p>

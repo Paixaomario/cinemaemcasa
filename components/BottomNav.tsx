@@ -41,7 +41,7 @@ export function BottomNav() {
               style={{ color: active ? '#E8C97A' : '#FFFFFF' }}
               aria-hidden="true"
             />
-            <span className="text-[9px]" style={{ color: active ? '#E8C97A' : 'rgba(255,255,255,0.75)' }}>
+            <span className="text-[0.5625rem]" style={{ color: active ? '#E8C97A' : 'rgba(255,255,255,0.75)' }}>
               {item.label}
             </span>
           </Link>

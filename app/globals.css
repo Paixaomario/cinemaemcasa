@@ -295,7 +295,9 @@ body {
 .cinema-player-skin .vjs-big-play-button { display: none !important; }
 
 /* Acessibilidade na TV: texto maior e anel de foco bem visível a distância */
-html[data-tv] { font-size: 112.5%; }
+/* TV: texto ~35% maior (tudo em rem cresce junto). Telas grandes/projetor: ~20%. */
+html[data-tv] { font-size: 135%; }
+@media (min-width: 1900px) { html:not([data-tv]) { font-size: 120%; } }
 html[data-tv] .focusable:focus-visible,
 html[data-tv] .focusable[data-focused='true'] { box-shadow: 0 0 0 4px #e8c97a; }
 /* Foco visível também para links/botões comuns (teclado) */

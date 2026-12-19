@@ -32,17 +32,17 @@ export default function AdminPedidosPage() {
 
   return (
     <div className="px-6 pt-10 pb-24 max-w-[800px]">
-      <Link href="/admin" className="text-[12px] underline">← Admin</Link>
+      <Link href="/admin" className="text-[0.75rem] underline">← Admin</Link>
       <h1 className="text-xl font-medium my-3">Pedidos de títulos</h1>
       {erro && <p className="text-red-400 text-sm mb-3">{erro}</p>}
       {lista && lista.length === 0 && !erro && <p className="text-sm text-white/70">Nenhum pedido ainda.</p>}
       <ul className="flex flex-col gap-2">
         {(lista || []).map((p) => (
           <li key={p.id} className="bg-card border border-border rounded-card px-3 py-2 text-sm">
-            <p>{p.titulo} <span className="text-white/50">({p.tipo})</span> {(contagem.get(p.titulo.toLowerCase()) || 0) > 1 && p.status === 'pendente' && <span className="text-gold text-[12px]">· pedido {contagem.get(p.titulo.toLowerCase())}×</span>}</p>
-            {p.obs && <p className="text-[12px] text-white/60">{p.obs}</p>}
-            <p className="text-[11px] text-white/40">{new Date(p.criado_em).toLocaleString('pt-BR')} · {p.status}</p>
-            <div className="flex gap-3 mt-1.5 text-[12px]">
+            <p>{p.titulo} <span className="text-white/50">({p.tipo})</span> {(contagem.get(p.titulo.toLowerCase()) || 0) > 1 && p.status === 'pendente' && <span className="text-gold text-[0.75rem]">· pedido {contagem.get(p.titulo.toLowerCase())}×</span>}</p>
+            {p.obs && <p className="text-[0.75rem] text-white/60">{p.obs}</p>}
+            <p className="text-[0.6875rem] text-white/40">{new Date(p.criado_em).toLocaleString('pt-BR')} · {p.status}</p>
+            <div className="flex gap-3 mt-1.5 text-[0.75rem]">
               <button onClick={() => mudar(p.id, 'atendido')} className="focusable underline text-green-400">Marcar adicionado</button>
               <button onClick={() => mudar(p.id, 'recusado')} className="focusable underline text-white/70">Recusar</button>
               <button onClick={() => mudar(p.id, 'pendente')} className="focusable underline text-white/70">Reabrir</button>

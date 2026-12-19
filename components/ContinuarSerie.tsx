@@ -52,7 +52,7 @@ export function ContinuarSerie({ serieId, temporadas }: Props) {
   return (
     <LinkAssistir
       href={`/series/${serieId}/assistir/${alvo.ep}`}
-      className="focusable bg-accent text-white text-[15px] md:text-[17px] font-medium rounded-card px-6 py-3 inline-flex items-center"
+      className="focusable bg-accent text-white text-[0.9375rem] md:text-[1.0625rem] font-medium rounded-card px-6 py-3 inline-flex items-center"
     >
       <i className="ti ti-player-play-filled mr-2" aria-hidden="true" />
       {alvo.rotulo}

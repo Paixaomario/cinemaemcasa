@@ -74,10 +74,10 @@ export function InstalarApp() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" className="w-12 h-12 rounded-xl shrink-0" />
         <div className="flex-1 min-w-0">
-          <p className="text-[14px] font-bold text-white leading-tight">Cinema em Casa</p>
-          <p className="text-[12px] text-white/70 leading-tight">Instale o app na tela inicial</p>
+          <p className="text-[0.875rem] font-bold text-white leading-tight">Cinema em Casa</p>
+          <p className="text-[0.75rem] text-white/70 leading-tight">Instale o app na tela inicial</p>
         </div>
-        <button onClick={instalar} className="focusable bg-accent text-white text-[13px] font-medium rounded-card px-4 py-2">
+        <button onClick={instalar} className="focusable bg-accent text-white text-[0.8125rem] font-medium rounded-card px-4 py-2">
           Instalar
         </button>
         <button onClick={dispensar} aria-label="Agora não" className="focusable text-white/60 px-1">
@@ -85,7 +85,7 @@ export function InstalarApp() {
         </button>
       </div>
       {ajudaIos && (
-        <p className="text-[12px] text-white/80 mt-3 leading-snug">
+        <p className="text-[0.75rem] text-white/80 mt-3 leading-snug">
           No Safari, toque em <i className="ti ti-share-2" aria-hidden="true" /> <b>Compartilhar</b> e depois em{' '}
           <b>“Adicionar à Tela de Início”</b>.
         </p>

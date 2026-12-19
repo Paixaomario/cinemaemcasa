@@ -78,7 +78,7 @@ export default function RootLayout({
         <HeroPreviewProvider>
           <PlatformProvider>
             <Sidebar />
-            <main id="conteudo" className="md:pl-[92px] pb-24 md:pb-0">{children}</main>
+            <main id="conteudo" className="md:pl-[5.75rem] pb-24 md:pb-0">{children}</main>
             <BottomNav />
             <AvisoOffline />
             <InstalarApp />

@@ -12,7 +12,7 @@ async function getFilme(id: string): Promise<Cinema | null> {
 // Página de EXIBIÇÃO — só o player em tela cheia, sem rolagem vertical,
 // separada da página de detalhes (informações ficam em /filmes/[id]).
 // Botão Sair volta para a listagem de Filmes.
-export default async function AssistirFilmePage({ params }: { params: { id: string } }) {
+export default async function AssistirFilmePage({ params, searchParams }: { params: { id: string }; searchParams: { fila?: string } }) {
   const filme = await getFilme(params.id);
   if (!filme) notFound();
 
@@ -21,6 +21,17 @@ export default async function AssistirFilmePage({ params }: { params: { id: stri
   const { data: usuario } = await supabaseServer.auth.getUser();
 
   const startAt = await lerPosicaoSalva(usuario.user?.id, String(filme.id));
+
+  // Maratona de coleção: ?fila=id2,id3,... (só números; o primeiro é o próximo filme)
+  const fila = (searchParams.fila || '').split(',').filter((x) => /^\d+$/.test(x)).slice(0, 30);
+  let proximoHref: string | null = null;
+  let proximoSrc: string | null = null;
+  if (fila.length) {
+    const [prox, ...resto] = fila;
+    proximoHref = `/filmes/${prox}/assistir${resto.length ? `?fila=${resto.join(',')}` : ''}`;
+    const { data: p } = await supabasePublic.from('cinema').select('url').eq('id', prox).maybeSingle();
+    proximoSrc = p?.url ?? null;
+  }
 
   return (
     <Player
@@ -32,7 +43,8 @@ export default async function AssistirFilmePage({ params }: { params: { id: stri
       contentId={String(filme.id)}
       userId={usuario.user?.id ?? null}
       startAt={startAt}
-      nextEpisodeHref={null}
+      nextEpisodeHref={proximoHref}
+      proximoSrc={proximoSrc}
       exitHref="/filmes"
     />
   );

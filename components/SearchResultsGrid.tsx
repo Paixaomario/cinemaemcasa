@@ -30,7 +30,7 @@ function ResultCard({ item, className }: { item: SearchCatalogItem; className?: 
         // eslint-disable-next-line @next/next/no-img-element
         <img src={item.poster} alt={item.titulo || ''} loading="lazy" className="w-full h-full object-cover" />
       ) : (
-        <span className="flex w-full h-full items-center justify-center p-2 text-center text-[12px] text-white/80 bg-gradient-to-b from-[#1D4E7A]/60 to-black">
+        <span className="flex w-full h-full items-center justify-center p-2 text-center text-[0.75rem] text-white/80 bg-gradient-to-b from-[#1D4E7A]/60 to-black">
           {item.titulo}
         </span>
       )}

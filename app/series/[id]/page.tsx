@@ -8,6 +8,7 @@ import { limparTituloExibicao, qualidadeMaximaTMDB } from '@/lib/exibicao';
 import { GuardaModoInfantil } from '@/components/GuardaModoInfantil';
 import { AssistirJuntoButton } from '@/components/AssistirJuntoButton';
 import { BotaoAvaliar } from '@/components/BotaoAvaliar';
+import { BotaoCompartilhar } from '@/components/BotaoCompartilhar';
 import { BotaoMinhaLista } from '@/components/BotaoMinhaLista';
 import { ElencoRow } from '@/components/ElencoRow';
 import { SinopseLerMais } from '@/components/SinopseLerMais';
@@ -99,29 +100,29 @@ export default async function SerieDetalhesPage({
 
       <div className="relative z-10 flex flex-col md:flex-row gap-6 md:gap-10 px-6 md:px-10 pt-20 pb-10 min-h-screen">
         {capa && (
-          <div className="shrink-0 w-[140px] sm:w-[180px] md:w-[220px] mx-auto md:mx-0">
+          <div className="shrink-0 w-[clamp(140px,17vw,380px)] mx-auto md:mx-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={capa} alt={titulo} className="w-full aspect-[2/3] object-cover rounded-lg shadow-2xl" />
           </div>
         )}
 
-        <div className="flex-1 flex flex-col justify-center gap-3 max-w-3xl">
-          <h1 className="font-heading font-bold text-[32px] md:text-[52px] lg:text-[60px] leading-[1.05]">
+        <div className="flex-1 flex flex-col justify-center gap-3 max-w-3xl min-[1600px]:max-w-[64rem]">
+          <h1 className="font-heading font-bold text-[clamp(2rem,4vw,5rem)] leading-[1.05]">
             {titulo}
           </h1>
 
-          <p className="text-[16px] md:text-[20px] text-white/80">{serie.ano}</p>
+          <p className="text-[clamp(1.05rem,1.5vw,1.9rem)] text-white/80">{serie.ano}</p>
 
           {generos.length > 0 && (
-            <p className="text-[14px] md:text-[16px] text-white/70">{generos.join(' · ')}</p>
+            <p className="text-[clamp(0.95rem,1.3vw,1.6rem)] text-white/70">{generos.join(' · ')}</p>
           )}
           {reforco?.diretor && (
-            <p className="text-[14px] md:text-[16px] text-white/70">
+            <p className="text-[clamp(0.95rem,1.3vw,1.6rem)] text-white/70">
               Criação: <span className="text-white/90">{reforco.diretor}</span>
             </p>
           )}
 
-          <div className="flex items-center gap-2.5 flex-wrap text-[13px] md:text-[15px]">
+          <div className="flex items-center gap-2.5 flex-wrap text-[clamp(0.9rem,1.25vw,1.55rem)]">
             {classificacao && (
               <span className="border border-white/40 rounded px-2 py-0.5 text-white/90">
                 {classificacao}
@@ -140,7 +141,7 @@ export default async function SerieDetalhesPage({
           {descricao && (
             <SinopseLerMais
               texto={descricao}
-              className="text-[16px] md:text-[19px] text-white/90 leading-relaxed max-w-none"
+              className="text-[clamp(1.05rem,1.6vw,2rem)] text-white/90 leading-relaxed max-w-none"
             />
           )}
 
@@ -149,6 +150,7 @@ export default async function SerieDetalhesPage({
           <div className="flex gap-3 flex-wrap mt-2">
             <ContinuarSerie serieId={serie.id_n} temporadas={temporadas.map((t) => ({ id_n: t.id_n, numero_temporada: t.numero_temporada }))} />
             <BotaoMinhaLista contentId={serie.id_n} contentType="series" />
+            <BotaoCompartilhar href={`/series/${serie.id_n}`} titulo={titulo} />
             <BotaoAvaliar contentId={serie.id_n} contentType="series" />
             {episodios[0] && (
               <AssistirJuntoButton contentId={String(episodios[0].id_n)} contentType="series" titulo={titulo} />
@@ -158,13 +160,22 @@ export default async function SerieDetalhesPage({
       </div>
 
       <div className="relative z-10 bg-black pt-6 px-6 md:px-10 flex items-center justify-between flex-wrap gap-3">
-        <h2 className="text-[20px] md:text-[32px] lg:text-[40px] font-heading font-bold">Episódios</h2>
+        <h2 className="text-[1.25rem] md:text-[2rem] lg:text-[2.5rem] font-heading font-bold">Episódios</h2>
         <div className="flex gap-2 flex-wrap">
+          {episodios.length > 1 && (
+            <LinkAssistir
+              href={`/series/${serie.id_n}/assistir/${episodios[0].id_n}?proximo=${episodios[1].id_n}`}
+              className="focusable text-[clamp(0.95rem,1.2vw,1.5rem)] rounded px-4 py-2 bg-white text-black font-medium"
+            >
+              <i className="ti ti-playlist mr-2" aria-hidden="true" />
+              Assistir em sequência
+            </LinkAssistir>
+          )}
           {temporadas.map((t) => (
             <Link
               key={t.id_n}
               href={`/series/${serie.id_n}?temporada=${t.numero_temporada}`}
-              className={`focusable text-[14px] rounded px-4 py-2 ${
+              className={`focusable text-[clamp(0.95rem,1.2vw,1.5rem)] rounded px-4 py-2 ${
                 t.id_n === temporadaAtual?.id_n ? 'bg-accent text-white' : 'bg-card text-textmuted'
               }`}
             >
@@ -186,20 +197,20 @@ export default async function SerieDetalhesPage({
               href={`/series/${serie.id_n}/assistir/${ep.id_n}${next ? `?proximo=${next.id_n}` : ''}`}
               className="focusable flex gap-4 items-center bg-panel rounded-card p-3 shadow-card"
             >
-              <div className="w-[140px] md:w-[180px] aspect-video rounded bg-card shrink-0 overflow-hidden">
+              <div className="w-[clamp(140px,16vw,340px)] aspect-video rounded bg-card shrink-0 overflow-hidden">
                 {capaEp && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={capaEp} alt={ep.titulo || ''} className="w-full h-full object-cover" />
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[15px] md:text-[17px] font-medium mb-1">
+                <p className="text-[clamp(1rem,1.4vw,1.8rem)] font-medium mb-1">
                   {ep.numero_episodio}. {ep.titulo}
                 </p>
-                <p className="text-[13px] md:text-[14px] text-textmuted leading-snug line-clamp-2 mb-1">
+                <p className="text-[clamp(0.9rem,1.15vw,1.5rem)] text-textmuted leading-snug line-clamp-2 mb-1">
                   {ep.descricao}
                 </p>
-                <p className="text-[12px] text-gold flex items-center gap-2">
+                <p className="text-[clamp(0.85rem,1vw,1.3rem)] text-gold flex items-center gap-2">
                   {ep.duracao}
                   <span className="selo-assistido hidden items-center gap-1 text-white/70">
                     <i className="ti ti-check" aria-hidden="true" /> Assistido
@@ -213,7 +224,7 @@ export default async function SerieDetalhesPage({
 
       {parecidas.length > 0 && (
         <div className="relative z-10 bg-black pb-10">
-          <h2 className="px-6 md:px-10 text-[20px] md:text-[32px] lg:text-[40px] font-heading font-bold mb-3">
+          <h2 className="px-6 md:px-10 text-[1.25rem] md:text-[2rem] lg:text-[2.5rem] font-heading font-bold mb-3">
             Mais como este
           </h2>
           <HorizontalRow

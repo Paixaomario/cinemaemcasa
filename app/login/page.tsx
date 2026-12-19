@@ -98,7 +98,7 @@ export default function LoginPage() {
       <LoginFundo />
       <form onSubmit={entrar} className="relative z-10 w-full max-w-[320px] flex flex-col items-center bg-black/70 backdrop-blur-sm rounded-card px-6 py-8">
         <Logo width={160} className="mb-6" />
-        <p className="text-[11px] text-textmuted tracking-widest mb-4">{criando ? 'CRIAR CONTA' : 'ENTRAR'}</p>
+        <p className="text-[0.6875rem] text-textmuted tracking-widest mb-4">{criando ? 'CRIAR CONTA' : 'ENTRAR'}</p>
 
         <input
           type="email"
@@ -120,7 +120,7 @@ export default function LoginPage() {
           className="w-full bg-card border border-border rounded-card px-3 py-2.5 text-sm text-white mb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         />
 
-        <label className="flex items-center gap-2 self-start mb-4 text-[13px] text-white/80 cursor-pointer">
+        <label className="flex items-center gap-2 self-start mb-4 text-[0.8125rem] text-white/80 cursor-pointer">
           <input
             type="checkbox"
             checked={manter}
@@ -130,8 +130,8 @@ export default function LoginPage() {
           Manter conectado
         </label>
 
-        {erro && <p className="text-[12px] text-red-400 mb-3">{erro}</p>}
-        {aviso && <p className="text-[12px] text-gold mb-3 text-center">{aviso}</p>}
+        {erro && <p className="text-[0.75rem] text-red-400 mb-3">{erro}</p>}
+        {aviso && <p className="text-[0.75rem] text-gold mb-3 text-center">{aviso}</p>}
 
         <button
           type="submit"
@@ -142,7 +142,7 @@ export default function LoginPage() {
         </button>
         {!criando && <LoginTV />}
         {!criando && (
-          <button type="button" onClick={esqueciSenha} className="focusable mt-3 text-[12px] text-white/70">
+          <button type="button" onClick={esqueciSenha} className="focusable mt-3 text-[0.75rem] text-white/70">
             Esqueci a senha
           </button>
         )}
@@ -152,7 +152,7 @@ export default function LoginPage() {
             setCriando((v) => !v);
             setErro('');
           }}
-          className="focusable mt-4 text-[13px] text-gold"
+          className="focusable mt-4 text-[0.8125rem] text-gold"
         >
           {criando ? 'Já tenho conta — entrar' : 'Não tenho conta — criar'}
         </button>

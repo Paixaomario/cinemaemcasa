@@ -45,10 +45,10 @@ export function AtivarAvisos() {
   return (
     <div className="border-t border-border mt-1 pt-2 px-2 pb-1">
       {estado === 'pronto' && (
-        <button onClick={ativar} className="focusable text-[12px] text-gold underline">Avisar neste aparelho quando chegar filme novo</button>
+        <button onClick={ativar} className="focusable text-[0.75rem] text-gold underline">Avisar neste aparelho quando chegar filme novo</button>
       )}
-      {estado === 'ativo' && <p className="text-[12px] text-white/60">Avisos ativados neste aparelho.</p>}
-      {estado === 'negado' && <p className="text-[12px] text-white/60">Avisos bloqueados no navegador.</p>}
+      {estado === 'ativo' && <p className="text-[0.75rem] text-white/60">Avisos ativados neste aparelho.</p>}
+      {estado === 'negado' && <p className="text-[0.75rem] text-white/60">Avisos bloqueados no navegador.</p>}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { tmdbFetch } from '@/lib/tmdb';
 import { supabasePublic } from '@/lib/supabase/server';
 import { COLS_CINEMA_LISTA } from '@/lib/colunas';
+import { SinopseLerMais } from '@/components/SinopseLerMais';
 import { SearchResultsGrid } from '@/components/SearchResultsGrid';
 import type { SearchCatalogItem } from '@/lib/types';
 
@@ -11,11 +12,19 @@ export const revalidate = 86400; // 1 dia: poucas chamadas ao TMDB e ao Supabase
 export default async function AtorPage({ searchParams }: { searchParams: { nome?: string } }) {
   const nome = (searchParams.nome || '').trim().slice(0, 80);
   let itens: SearchCatalogItem[] = [];
+  let foto: string | null = null;
+  let bio = '';
+  let nascimento = '';
 
   if (nome) {
     const busca = await tmdbFetch(`/search/person?language=pt-BR&query=${encodeURIComponent(nome)}`);
     const pessoa = busca?.results?.[0];
     if (pessoa?.id) {
+      const det = await tmdbFetch(`/person/${pessoa.id}?language=pt-BR`);
+      if (det?.profile_path) foto = `https://image.tmdb.org/t/p/w342${det.profile_path}`;
+      else if (pessoa.profile_path) foto = `https://image.tmdb.org/t/p/w342${pessoa.profile_path}`;
+      bio = String(det?.biography || '').trim(); // só se existir em português
+      nascimento = det?.birthday ? new Date(det.birthday + 'T12:00:00').toLocaleDateString('pt-BR') : '';
       const cred = await tmdbFetch(`/person/${pessoa.id}/combined_credits?language=pt-BR`);
       const cast: any[] = cred?.cast || [];
       const filmes = Array.from(new Set(cast.filter((c) => c.media_type === 'movie').map((c) => c.id))).slice(0, 200);
@@ -33,8 +42,19 @@ export default async function AtorPage({ searchParams }: { searchParams: { nome?
 
   return (
     <main className="px-4 md:px-12 pt-8 pb-28">
-      <Link href="/busca" className="focusable text-[13px] underline text-white/80">← Voltar</Link>
-      <h1 className="text-xl md:text-2xl font-medium my-4">{nome ? `Com ${nome} no catálogo` : 'Ator ou atriz'}</h1>
+      <Link href="/busca" className="focusable text-[0.8125rem] underline text-white/80">← Voltar</Link>
+      <div className="flex gap-5 items-start my-4">
+        {foto && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={foto} alt={nome} className="w-[clamp(7rem,12vw,14rem)] rounded-card object-cover shrink-0" />
+        )}
+        <div className="min-w-0">
+          <h1 className="text-[clamp(1.5rem,2.6vw,3.2rem)] font-medium">{nome || 'Ator ou atriz'}</h1>
+          {nascimento && <p className="text-[clamp(0.9rem,1.1vw,1.4rem)] text-white/60">Nascimento: {nascimento}</p>}
+          {bio && <SinopseLerMais texto={bio} className="text-[clamp(1rem,1.3vw,1.7rem)] text-white/85 mt-2 max-w-3xl" />}
+          {nome && <p className="text-[clamp(0.9rem,1.1vw,1.4rem)] text-gold mt-2">{itens.length} {itens.length === 1 ? 'título' : 'títulos'} no seu catálogo</p>}
+        </div>
+      </div>
       {itens.length === 0 ? (
         <p className="text-white/70 text-sm">Não encontramos outros títulos com essa pessoa no seu catálogo.</p>
       ) : (

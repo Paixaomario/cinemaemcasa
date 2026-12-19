@@ -27,7 +27,7 @@ export function EmojiPicker({ onSelect, onClose }: Props) {
               onSelect(e);
               onClose();
             }}
-            className="focusable emoji-fonte text-[30px]"
+            className="focusable emoji-fonte text-[1.875rem]"
             aria-label={`Enviar reação ${e}`}
           >
             {e}
@@ -42,7 +42,7 @@ export function EmojiPicker({ onSelect, onClose }: Props) {
               onSelect(e);
               onClose();
             }}
-            className="focusable emoji-fonte text-[27px]"
+            className="focusable emoji-fonte text-[1.6875rem]"
             aria-label={`Enviar emoji ${e}`}
           >
             {e}

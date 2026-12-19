@@ -356,7 +356,7 @@ export function HeroBanner({ heroes }: Props) {
   if (!emPrevia && !heroRotativo) return null;
 
   return (
-    <div ref={rootRef} className="relative w-full h-[68vh] md:h-full overflow-hidden bg-accent-soft md:-ml-[92px] md:w-[calc(100%+92px)] [--hh:68vh] md:[--hh:var(--hero-h)]">
+    <div ref={rootRef} className="relative w-full h-[68vh] md:h-full overflow-hidden bg-accent-soft md:-ml-[5.75rem] md:w-[calc(100%+5.75rem)] [--hh:68vh] md:[--hh:var(--hero-h)]">
       {videoDireto ? (
         <video
           ref={videoRef}
@@ -433,20 +433,20 @@ export function HeroBanner({ heroes }: Props) {
       {trailerTocando ? (
         // Com trailer: só título + categoria, pequenos, embaixo à esquerda.
         <div className="absolute left-4 md:left-[124px] bottom-4 md:bottom-8 right-20 pointer-events-none">
-          <h1 className="font-heading font-bold text-[15px] md:text-[20px] leading-tight drop-shadow-lg">
+          <h1 className="font-heading font-bold text-[0.9375rem] md:text-[1.25rem] leading-tight drop-shadow-lg">
             {titulo}
           </h1>
-          {categoria && <p className="text-[11px] md:text-[13px] text-white/75 mt-0.5">{categoria}</p>}
+          {categoria && <p className="text-[0.6875rem] md:text-[0.8125rem] text-white/75 mt-0.5">{categoria}</p>}
         </div>
       ) : (
         <div className="absolute left-5 md:left-[124px] bottom-6 md:bottom-10 right-5 md:right-1/3 pointer-events-none">
-          <h1 className="font-heading font-bold text-[28px] md:text-[42px] lg:text-[48px] leading-tight mb-2 drop-shadow-lg">
+          <h1 className="font-heading font-bold text-[1.75rem] md:text-[2.625rem] lg:text-[3rem] leading-tight mb-2 drop-shadow-lg">
             {titulo}
           </h1>
-          <div className="flex items-center gap-2 text-[14px] md:text-[17px] text-white/90 mb-2">
+          <div className="flex items-center gap-2 text-[0.875rem] md:text-[1.0625rem] text-white/90 mb-2">
             {bandeira && <span>{bandeira}</span>}
             {classificacao && (
-              <span className="border border-white/40 rounded px-1.5 py-0.5 text-[11px] md:text-[13px]">
+              <span className="border border-white/40 rounded px-1.5 py-0.5 text-[0.6875rem] md:text-[0.8125rem]">
                 {classificacao}
               </span>
             )}
@@ -454,7 +454,7 @@ export function HeroBanner({ heroes }: Props) {
             {categoria && <span className="text-white/70">{categoria}</span>}
           </div>
           {descricao && (
-            <p className="text-[14px] md:text-[17px] text-white/85 leading-snug line-clamp-2 max-w-xl">
+            <p className="text-[0.875rem] md:text-[1.0625rem] text-white/85 leading-snug line-clamp-2 max-w-xl">
               {descricao}
             </p>
           )}

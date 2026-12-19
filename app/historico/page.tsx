@@ -106,7 +106,7 @@ export default function HistoricoPage() {
       <div className="flex items-center justify-between mb-5">
         <h1 className="text-xl font-medium">Meu histórico</h1>
         {itens && itens.length > 0 && (
-          <button onClick={limpar} className="focusable text-[13px] text-white/70 underline">
+          <button onClick={limpar} className="focusable text-[0.8125rem] text-white/70 underline">
             Limpar tudo
           </button>
         )}
@@ -117,7 +117,7 @@ export default function HistoricoPage() {
         <div className="text-center py-16 text-white/70">
           <i className="ti ti-history text-5xl block mb-3" aria-hidden="true" />
           <p className="mb-1">Nada por aqui ainda.</p>
-          <p className="text-[13px] mb-5">O que você assistir neste perfil aparece nesta lista.</p>
+          <p className="text-[0.8125rem] mb-5">O que você assistir neste perfil aparece nesta lista.</p>
           <Link href="/filmes" className="focusable inline-block bg-accent text-white text-sm rounded-card px-5 py-2.5">
             Explorar filmes
           </Link>
@@ -135,8 +135,8 @@ export default function HistoricoPage() {
               )}
               <div className="min-w-0 flex-1">
                 <p className="text-sm truncate">{i.titulo}</p>
-                {i.sub && <p className="text-[12px] text-white/60 truncate">{i.sub}</p>}
-                <p className="text-[11px] text-white/50 mt-0.5">
+                {i.sub && <p className="text-[0.75rem] text-white/60 truncate">{i.sub}</p>}
+                <p className="text-[0.6875rem] text-white/50 mt-0.5">
                   {i.quando} · {i.pct >= 95 ? 'Concluído' : `${i.pct}% assistido`}
                 </p>
                 <div className="h-1 bg-white/15 rounded mt-1.5">

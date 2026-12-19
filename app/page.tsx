@@ -212,16 +212,38 @@ async function getSectionItems(section: HomeSection, jaUsados: Set<number>): Pro
   // conjunto diferente, respeitando as categorias configuradas na
   // seção. IDs já usados em outra seção desta mesma carga são
   // excluídos — nunca repete capa entre seções.
-  return amostrarCinema(supabaseServer, {
-    // Home: sempre 8 capas por seção.
-    quantidade: 8,
-    tipo: 'movie',
-    categorias: section.categorias,
-    excluirIds: jaUsados
-  }).then((itens) => {
-    itens.forEach((i) => jaUsados.add(i.id));
-    return itens;
-  });
+  const QTD = 8; // Home: sempre 8 capas por seção.
+
+  // Seção de LANÇAMENTO: os filmes novos (categoria Lançamento, ano 2025 ou mais) vêm
+  // primeiro, do cadastrado mais recentemente para o mais antigo; o que faltar para
+  // completar as 8 capas é preenchido pelos já salvos (sorteio, como nas outras seções).
+  let prioritarios: Cinema[] = [];
+  if (section.categorias.some((c) => /lan[cç]amento/i.test(c))) {
+    const { data } = await supabaseServer
+      .from('cinema')
+      .select(COLS_CINEMA_LISTA)
+      .eq('type', 'movie')
+      .ilike('category', '%lançamento%')
+      .gte('year', 2025)
+      .order('created_at', { ascending: false, nullsFirst: false })
+      .order('year', { ascending: false })
+      .limit(QTD * 2);
+    prioritarios = ((data || []) as Cinema[]).filter((c) => !jaUsados.has(c.id)).slice(0, QTD);
+  }
+
+  const idsPrioritarios = new Set<number>([...Array.from(jaUsados), ...prioritarios.map((p) => p.id)]);
+  const complemento =
+    prioritarios.length >= QTD
+      ? []
+      : await amostrarCinema(supabaseServer, {
+          quantidade: QTD - prioritarios.length,
+          tipo: 'movie',
+          categorias: section.categorias,
+          excluirIds: idsPrioritarios
+        });
+  const itens = [...prioritarios, ...complemento];
+  itens.forEach((i) => jaUsados.add(i.id));
+  return itens;
 }
 
 async function getHeroes(featuredSection: HomeSection | undefined, infantil: boolean): Promise<Cinema[]> {
@@ -245,7 +267,7 @@ export const dynamic = 'force-dynamic';
 function SecaoColecao({ titulo, itens }: { titulo: string; itens: ItemColecao[] }) {
   return (
     <section className="secao-tela-cheia py-6 md:py-4">
-      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+      <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
         {formatarTituloSecao(titulo)}
       </h2>
       <HorizontalRow items={itens.slice(0, 16)} />
@@ -351,7 +373,7 @@ export default async function HomePage() {
   const secaoTop10 = (chave: string, titulo: string, itens: ItemTop10[], extra?: string) =>
     itens.length > 0 ? (
       <section key={chave} className="secao-tela-cheia py-6 md:py-4">
-        <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+        <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
           {titulo}
           {extra && <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">{extra}</span>}
         </h2>
@@ -376,7 +398,7 @@ export default async function HomePage() {
           <section key="ia" className="secao-tela-cheia py-6 md:py-4">
             <div className="flex items-center gap-2 mb-4 px-3 relative z-[101] pointer-events-none">
               <i className="ti ti-sparkles text-gold text-base" aria-hidden="true" />
-              <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white">Escolhido para Você</h2>
+              <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white">Escolhido para Você</h2>
             </div>
             <HorizontalRow
               items={recomendados.map((item) => ({
@@ -395,7 +417,7 @@ export default async function HomePage() {
                 fundo: item.backdrop || item.banner
               }))}
             />
-            <p className="text-[10px] text-textmuted mt-2 px-3">Indicações geradas apenas com títulos do seu catálogo.</p>
+            <p className="text-[0.625rem] text-textmuted mt-2 px-3">Indicações geradas apenas com títulos do seu catálogo.</p>
           </section>
         )
       });
@@ -408,7 +430,7 @@ export default async function HomePage() {
       titulo,
       node: (
         <section key={chave} className="secao-tela-cheia py-6 md:py-4">
-          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+          <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
             {titulo}
           </h2>
           <HorizontalRow items={itens} />
@@ -424,7 +446,7 @@ export default async function HomePage() {
       titulo: porqueAssistiu.titulo,
       node: (
         <section key="porque-assistiu" className="secao-tela-cheia py-6 md:py-4">
-          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+          <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
             {porqueAssistiu.titulo}
           </h2>
           <HorizontalRow items={porqueAssistiu.itens} />
@@ -476,7 +498,7 @@ export default async function HomePage() {
           'Recém Chegados',
           (
             <section key="recem-chegados" className="secao-tela-cheia py-6 md:py-4">
-              <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+              <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
                 Recém Chegados
                 <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">últimos 7 dias</span>
               </h2>
@@ -499,7 +521,7 @@ export default async function HomePage() {
 
       {continuarAssistindo.length > 0 && (
         <section className="secao-tela-cheia py-6 md:py-4">
-          <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+          <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
             Continuar Assistindo
           </h2>
           <HorizontalRow items={continuarAssistindo} />

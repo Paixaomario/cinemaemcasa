@@ -35,21 +35,21 @@ export default function ErrosPlayerPage() {
 
   return (
     <div className="px-6 pt-10 pb-10 max-w-[900px]">
-      <Link href="/admin" className="text-[12px] underline">← Admin</Link>
+      <Link href="/admin" className="text-[0.75rem] underline">← Admin</Link>
       <h1 className="text-xl font-medium my-3">Erros do player (últimos 30 dias)</h1>
       {erro && <p className="text-red-400 text-sm mb-3">{erro}</p>}
       {linhas === null && <p className="text-white/60 text-sm">Carregando…</p>}
       {linhas && linhas.length === 0 && !erro && <p className="text-white/70 text-sm">Nenhum erro registrado. 🎉</p>}
       {topo.length > 0 && (
-        <p className="text-[13px] text-white/80 mb-4">
+        <p className="text-[0.8125rem] text-white/80 mb-4">
           Mais frequentes (id do título): {topo.map(([id, n]) => `${id} (${n}×)`).join(' · ')} — ids negativos são episódios.
         </p>
       )}
       <ul className="flex flex-col gap-2">
         {(linhas || []).map((l) => (
-          <li key={l.id} className="bg-card border border-border rounded-card px-3 py-2 text-[12px] flex gap-3 items-start">
+          <li key={l.id} className="bg-card border border-border rounded-card px-3 py-2 text-[0.75rem] flex gap-3 items-start">
             <div className="flex-1 min-w-0">
-              <p className="text-[13px]">{NOMES[l.tipo] || l.tipo} · título {l.content_id}</p>
+              <p className="text-[0.8125rem]">{NOMES[l.tipo] || l.tipo} · título {l.content_id}</p>
               <p className="text-white/60">{new Date(l.criado_em).toLocaleString('pt-BR')}</p>
               {l.detalhe && <p className="text-white/50 truncate">{l.detalhe}</p>}
               {l.aparelho && <p className="text-white/40 truncate">{l.aparelho}</p>}

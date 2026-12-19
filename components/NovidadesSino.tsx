@@ -127,25 +127,25 @@ export function NovidadesSino() {
   };
 
   return (
-    <div className="fixed top-3 right-3 z-[120]">
+    <div data-sino className="fixed top-3 right-3 z-[120]">
       <button
         onClick={alternar}
         aria-label="Novidades"
-        className="focusable relative w-10 h-10 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white"
+        className="focusable relative w-11 h-11 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white"
       >
         <i className="ti ti-bell text-lg" aria-hidden="true" />
         {novos > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-black text-[11px] font-bold flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-gold text-black text-[0.6875rem] font-bold flex items-center justify-center">
             {novos}
           </span>
         )}
       </button>
       {aberto && (
         <div className="absolute right-0 mt-2 w-[310px] max-w-[calc(100vw-24px)] max-h-[70vh] overflow-y-auto bg-panel border border-border rounded-card p-2 shadow-[0_6px_24px_rgba(0,0,0,0.7)]">
-          <p className="text-[12px] text-textmuted px-2 py-1">Chegou nos últimos 7 dias</p>
-          {itens.length === 0 && <p className="text-[13px] px-2 py-2 text-white/70">Nada novo por enquanto.</p>}
+          <p className="text-[0.75rem] text-textmuted px-2 py-1">Chegou nos últimos 7 dias</p>
+          {itens.length === 0 && <p className="text-[0.8125rem] px-2 py-2 text-white/70">Nada novo por enquanto.</p>}
           {itens.map((i) => (
-            <Link key={i.id} href={i.href || `/filmes/${i.id}`} onClick={() => setAberto(false)} className="focusable flex items-center gap-3 px-2 py-2 text-[13px] text-white rounded hover:bg-white/10">
+            <Link key={i.id} href={i.href || `/filmes/${i.id}`} onClick={() => setAberto(false)} className="focusable flex items-center gap-3 px-2 py-2 text-[0.8125rem] text-white rounded hover:bg-white/10">
               {i.capa ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={i.capa} alt="" loading="lazy" className="w-[44px] h-[66px] object-cover rounded shrink-0 bg-black" />
@@ -156,7 +156,7 @@ export function NovidadesSino() {
               )}
               <span className="min-w-0">
                 <span className="block leading-snug line-clamp-2">{i.titulo}</span>
-                <span className="block text-[11px] text-textmuted mt-0.5">
+                <span className="block text-[0.6875rem] text-textmuted mt-0.5">
                   {i.tipo === 'serie' ? 'Série' : 'Filme'} · {tempoAtras(i.created_at)}
                 </span>
               </span>

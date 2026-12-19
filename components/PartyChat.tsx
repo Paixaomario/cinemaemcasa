@@ -98,7 +98,7 @@ export function PartyChat({ roomId, nome }: Props) {
       "
     >
       <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-        <p className="text-[11px] text-textmuted">Chat da sessão</p>
+        <p className="text-[0.6875rem] text-textmuted">Chat da sessão</p>
         <button onClick={() => setAberto(false)} aria-label="Fechar chat" className="text-textmuted">
           <i className="ti ti-chevron-down md:ti-x" aria-hidden="true" />
         </button>
@@ -107,8 +107,8 @@ export function PartyChat({ roomId, nome }: Props) {
       <div className="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-1.5">
         {mensagens.map((m) => (
           <div key={m.id}>
-            <span className="text-[13px] font-semibold text-gold">{m.sender_name}</span>
-            <p className="emoji-fonte text-[15px] text-white/90 leading-snug line-clamp-2">{m.message}</p>
+            <span className="text-[0.8125rem] font-semibold text-gold">{m.sender_name}</span>
+            <p className="emoji-fonte text-[0.9375rem] text-white/90 leading-snug line-clamp-2">{m.message}</p>
           </div>
         ))}
         <div ref={fimRef} />
@@ -121,7 +121,7 @@ export function PartyChat({ roomId, nome }: Props) {
           onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && enviar(texto)}
           placeholder="Mensagem..."
-          className="flex-1 bg-card rounded-full px-3 py-1.5 text-[12px] text-white placeholder:text-textmuted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="flex-1 bg-card rounded-full px-3 py-1.5 text-[0.75rem] text-white placeholder:text-textmuted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         />
         <button
           onClick={() => setEmojiAberto((v) => !v)}

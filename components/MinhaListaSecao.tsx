@@ -59,7 +59,7 @@ export function MinhaListaSecao({ titulo, itensIniciais }: Props) {
 
   return (
     <div className="mb-6">
-      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-3 px-2 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+      <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-3 px-2 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
         {titulo}
       </h2>
       <div
@@ -89,7 +89,7 @@ export function MinhaListaSecao({ titulo, itensIniciais }: Props) {
               aria-label={`Remover ${item.titulo} da minha lista`}
               className="focusable absolute top-2 right-2 z-[110] w-7 h-7 rounded-full bg-black/70 backdrop-blur flex items-center justify-center text-white"
             >
-              <i className="ti ti-trash text-[14px]" aria-hidden="true" />
+              <i className="ti ti-trash text-[0.875rem]" aria-hidden="true" />
             </button>
           </div>
         ))}

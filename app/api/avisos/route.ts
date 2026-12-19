@@ -35,7 +35,7 @@ export async function GET(req: Request) {
   const corpo = novos.length === 1 ? `Novo ${novos[0].tipo}: ${novos[0].titulo}` : `${novos.length} novidades, entre elas ${novos[0].titulo}`;
   // 1 novidade: abre o próprio título; várias: abre a Home. A capa do primeiro vai junto.
   const carga = JSON.stringify({
-    titulo: 'Cinema em Casa',
+    titulo: 'Temos novidades',
     corpo,
     url: novos.length === 1 ? novos[0].url : '/',
     imagem: novos[0].imagem || null

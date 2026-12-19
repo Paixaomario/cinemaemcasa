@@ -14,7 +14,7 @@ export function SinopseLerMais({ texto, className = '' }: { texto: string; class
           type="button"
           onClick={() => setAberta((v) => !v)}
           aria-expanded={aberta}
-          className="focusable mt-1 text-[14px] text-gold underline"
+          className="focusable mt-1 text-[0.875rem] text-gold underline"
         >
           {aberta ? 'Ler menos' : 'Ler mais'}
         </button>

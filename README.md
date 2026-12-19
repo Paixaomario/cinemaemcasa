@@ -1141,3 +1141,13 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 ## 71. Recém Chegados com séries, notificações com capa
 - Recém Chegados (cache 10 min): filmes novos + séries novas + séries que ganharam episódio nos últimos 7 dias (até 12).
 - Sino: capa, tipo (Filme/Série) e "há X dias" em cada item, tudo clicável. Aviso push diário: filmes e séries novos, com a capa na notificação; 1 novidade abre o próprio título.
+
+## 72. Novidades desta versão
+- **Foco no controle remoto**: navegação geométrica em todas as páginas (detalhes, busca, pedidos, perfil, admin) e acesso ao sino de notificações.
+- **Menu lateral fixo** (100dvh, sempre com os 10 itens) e **ícone de perfil = avatar/foto escolhida**.
+- **Textos em rem**: na TV (`data-tv`) a escala é 135%; telas grandes 120%. Páginas de detalhes seguem tamanhos fluidos estilo Netflix.
+- **Lançamento**: filmes com categoria Lançamento e ano ≥ 2025 têm prioridade na seção; o restante completa.
+- **Trailer segue o foco** também na TV (corrigido o `hover: none`).
+- **Assistir em sequência** (temporada e coleção), **Compartilhar** (WhatsApp/menu do aparelho), **Modo cinema** (menu 🌙 do player).
+- **/admin/aovivo** e **/admin/relatorio** — exigem rodar `supabase/MELHORIAS-4.sql` (e MELHORIAS-3.sql, se ainda não rodou).
+- **/ator**: foto, nascimento, biografia (se existir em português) e quantidade de títulos no seu catálogo.

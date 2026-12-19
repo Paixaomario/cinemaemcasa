@@ -107,15 +107,15 @@ export function SplashScreen() {
       <div className="w-[260px] md:w-[420px] h-1.5 bg-white/15 rounded-full overflow-hidden mt-2">
         <div className="h-full bg-gold" style={{ width: `${pct}%` }} />
       </div>
-      <p className="text-[22px] md:text-[28px] font-heading font-bold text-white tabular-nums">{pct}%</p>
+      <p className="text-[1.375rem] md:text-[1.75rem] font-heading font-bold text-white tabular-nums">{pct}%</p>
 
       <div className="text-center text-white/70 leading-relaxed px-6">
-        <p className="text-[14px] md:text-[18px]">{texto}</p>
-        <p className="text-[12px] md:text-[15px] mt-3">
+        <p className="text-[0.875rem] md:text-[1.125rem]">{texto}</p>
+        <p className="text-[0.75rem] md:text-[0.9375rem] mt-3">
           Cinema em Casa · versão 1.0
         </p>
-        <p className="text-[12px] md:text-[15px]">Seu acervo pessoal de filmes e séries, em qualquer tela</p>
-        <p className="text-[11px] md:text-[13px] text-white/45 mt-2">
+        <p className="text-[0.75rem] md:text-[0.9375rem]">Seu acervo pessoal de filmes e séries, em qualquer tela</p>
+        <p className="text-[0.6875rem] md:text-[0.8125rem] text-white/45 mt-2">
           Use as setas do controle para navegar · OK para assistir · Voltar para sair
         </p>
       </div>

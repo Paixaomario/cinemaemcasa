@@ -29,7 +29,7 @@ export function AvisoOffline() {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed top-0 inset-x-0 z-[250] text-center text-[13px] font-medium py-1.5 px-3 ${offline ? 'bg-[#8B2A2A] text-white' : 'bg-[#2A6B45] text-white'}`}
+      className={`fixed top-0 inset-x-0 z-[250] text-center text-[0.8125rem] font-medium py-1.5 px-3 ${offline ? 'bg-[#8B2A2A] text-white' : 'bg-[#2A6B45] text-white'}`}
     >
       {offline ? 'Sem internet. Você pode navegar pelo que já abriu, mas não assistir.' : 'Conexão restabelecida.'}
     </div>

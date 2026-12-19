@@ -29,6 +29,15 @@ export default async function AssistirEpisodioPage({
     proximoSrc = prox?.arquivo ?? null;
   }
 
+  // Encadeia a sequência: descobre o episódio seguinte ao "próximo" (maratona).
+  let depoisDoProximo: string | null = null;
+  if (searchParams.proximo && episodio.temporada_id) {
+    const { data: lista } = await supabasePublic.from('episodios').select('id_n').eq('temporada_id', episodio.temporada_id).order('numero_episodio', { ascending: true });
+    const ids = (lista || []).map((e: any) => String(e.id_n));
+    const i = ids.indexOf(String(searchParams.proximo));
+    if (i >= 0 && ids[i + 1]) depoisDoProximo = ids[i + 1];
+  }
+
   const { data: marca } = await supabasePublic.from('marcas_abertura').select('inicio,fim').eq('serie_id', params.id).maybeSingle();
 
   const startAt = await lerPosicaoSalva(usuario.user?.id, String(-episodio.id_n));
@@ -48,7 +57,7 @@ export default async function AssistirEpisodioPage({
       userId={usuario.user?.id ?? null}
       startAt={startAt}
       nextEpisodeHref={
-        searchParams.proximo ? `/series/${params.id}/assistir/${searchParams.proximo}` : null
+        searchParams.proximo ? `/series/${params.id}/assistir/${searchParams.proximo}${depoisDoProximo ? `?proximo=${depoisDoProximo}` : ''}` : null
       }
       proximoSrc={proximoSrc}
       aberturaInicio={marca?.inicio ?? null}

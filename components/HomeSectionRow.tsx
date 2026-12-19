@@ -23,7 +23,7 @@ export function HomeSectionRow({ titulo, items, total, destaque: destaqueRecebid
 
   return (
     <section className={`secao-tela-cheia py-6 md:py-4 ${destaque === 'neon' ? 'secao-neon' : ''} ${destaque === 'natal' ? 'secao-natal' : ''}`}>
-      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+      <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
         {destaque === 'neon' && <span aria-hidden="true" className="mr-2">✨</span>}
         {destaque === 'natal' && <span aria-hidden="true" className="mr-2">🎄</span>}
         {formatarTituloSecao(titulo)}

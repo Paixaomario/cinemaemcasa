@@ -77,42 +77,42 @@ export default function AdminProgramacaoPage() {
 
   return (
     <div className="px-6 md:px-10 pt-10 pb-24 max-w-[820px]">
-      <Link href="/admin" className="text-[12px] text-white underline">← Administração</Link>
+      <Link href="/admin" className="text-[0.75rem] text-white underline">← Administração</Link>
       <h1 className="text-xl font-medium mt-3 mb-1">Programação de seções</h1>
-      <p className="text-[13px] text-textmuted mb-5">
+      <p className="text-[0.8125rem] text-textmuted mb-5">
         A seção cujo nome contém o trecho aparece só entre as datas (horário do seu aparelho). Sem datas = sempre visível.
       </p>
 
       <form onSubmit={criar} className="bg-panel border border-border rounded-card p-4 flex flex-col gap-3 mb-6">
         <input value={nova.chave} onChange={(e) => setNova({ ...nova, chave: e.target.value })} placeholder="Trecho do nome (ex.: natal)" className="bg-card border border-border rounded-card px-3 py-2 text-sm text-white" />
-        <label className="text-[12px] text-textmuted">Aparece em
+        <label className="text-[0.75rem] text-textmuted">Aparece em
           <input type="datetime-local" value={nova.de} onChange={(e) => setNova({ ...nova, de: e.target.value })} className="block mt-1 bg-card border border-border rounded-card px-3 py-2 text-sm text-white" />
         </label>
-        <label className="text-[12px] text-textmuted">Some em
+        <label className="text-[0.75rem] text-textmuted">Some em
           <input type="datetime-local" value={nova.ate} onChange={(e) => setNova({ ...nova, ate: e.target.value })} className="block mt-1 bg-card border border-border rounded-card px-3 py-2 text-sm text-white" />
         </label>
-        <label className="text-[12px] text-textmuted">Destaque
+        <label className="text-[0.75rem] text-textmuted">Destaque
           <select value={nova.destaque} onChange={(e) => setNova({ ...nova, destaque: e.target.value })} className="block mt-1 bg-card border border-border rounded-card px-3 py-2 text-sm text-white">
             <option value="">Normal</option>
             <option value="neon">Neon (título brilhante)</option>
             <option value="natal">Natalino (luzes, neve, fundo vermelho e verde)</option>
           </select>
         </label>
-        {erro && <p className="text-[12px] text-red-400">{erro}</p>}
+        {erro && <p className="text-[0.75rem] text-red-400">{erro}</p>}
         <button type="submit" className="focusable bg-accent text-white text-sm rounded-card py-2.5">Adicionar</button>
       </form>
 
       <ul className="flex flex-col gap-2">
         {regras.map((r) => (
           <li key={r.id} className="bg-panel border border-border rounded-card p-3 flex items-center gap-3">
-            <div className="flex-1 text-[13px]">
+            <div className="flex-1 text-[0.8125rem]">
               <p className="font-medium">“{r.chave}” {r.destaque && <span className="text-gold">· {r.destaque}</span>} {!r.ativo && <span className="text-textmuted">· desligada</span>}</p>
               <p className="text-textmuted">
                 {r.exibir_de ? new Date(r.exibir_de).toLocaleString('pt-BR') : 'já visível'} → {r.exibir_ate ? new Date(r.exibir_ate).toLocaleString('pt-BR') : 'sem data para sumir'}
               </p>
             </div>
-            <button onClick={() => alternar(r)} className="focusable text-[12px] text-white/80 underline">{r.ativo ? 'Desligar' : 'Ligar'}</button>
-            <button onClick={() => apagar(r)} className="focusable text-[12px] text-red-400">Apagar</button>
+            <button onClick={() => alternar(r)} className="focusable text-[0.75rem] text-white/80 underline">{r.ativo ? 'Desligar' : 'Ligar'}</button>
+            <button onClick={() => apagar(r)} className="focusable text-[0.75rem] text-red-400">Apagar</button>
           </li>
         ))}
       </ul>

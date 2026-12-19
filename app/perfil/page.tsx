@@ -34,7 +34,7 @@ function extrasPerfil(e: Partial<PerfilAssistindo>) {
 }
 
 const selectCls =
-  'focusable bg-black border border-border rounded-card px-2 py-1.5 text-[13px] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold';
+  'focusable bg-black border border-border rounded-card px-2 py-1.5 text-[0.8125rem] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold';
 
 function fotoParaPerfil(arquivo: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -57,6 +57,20 @@ function fotoParaPerfil(arquivo: File): Promise<string> {
 // perfil infantil (só conteúdo livre) e PIN opcional por perfil.
 export default function PerfilPage() {
   const router = useRouter();
+  // Avatares grandes em telas grandes/TV (leitura a ~3 m de distância).
+  const [tamAvatar, setTamAvatar] = useState(112);
+  useEffect(() => {
+    const calc = () => {
+      const tv = document.documentElement.hasAttribute('data-tv');
+      const w = window.innerWidth;
+      setTamAvatar(tv ? (w >= 1600 ? 240 : 190) : w >= 1600 ? 200 : w >= 1024 ? 150 : 112);
+    };
+    calc();
+    // a marca de TV é colocada logo depois da 1ª renderização
+    const t = setTimeout(calc, 600);
+    window.addEventListener('resize', calc);
+    return () => { window.removeEventListener('resize', calc); clearTimeout(t); };
+  }, []);
   const [userId, setUserId] = useState<string | null>(null);
   const [perfis, setPerfis] = useState<PerfilAssistindo[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -210,7 +224,7 @@ export default function PerfilPage() {
     return (
       <div className="fixed inset-0 z-[500] bg-black flex flex-col items-center justify-center gap-5">
         <Avatar perfil={entrando} tamanho={112} />
-        <p className="text-[18px] text-white/90">{entrando.nome}</p>
+        <p className="text-[1.125rem] text-white/90">{entrando.nome}</p>
         <div className="w-[200px] h-1 bg-white/15 rounded-full overflow-hidden">
           <div className="h-full w-1/2 bg-gold rounded-full animate-pulse" />
         </div>
@@ -227,7 +241,7 @@ export default function PerfilPage() {
           Não foi possível carregar os perfis. Rode <b>supabase/corrigir-permissoes.sql</b> no SQL Editor e
           recarregue.
         </p>
-        {detalheErro && <p className="text-[11px] text-white/50 mt-3 break-words">Erro: {detalheErro}</p>}
+        {detalheErro && <p className="text-[0.6875rem] text-white/50 mt-3 break-words">Erro: {detalheErro}</p>}
       </div>
     );
   }
@@ -237,14 +251,14 @@ export default function PerfilPage() {
     return (
       <div className="min-h-screen flex items-center justify-center px-5 py-10">
         <form onSubmit={salvar} className="w-full max-w-[340px] flex flex-col gap-4">
-          <h1 className="text-[24px] font-heading font-bold text-center">
+          <h1 className="text-[1.5rem] font-heading font-bold text-center">
             {editando.id ? 'Editar perfil' : perfis.length === 0 ? 'Crie seu perfil' : 'Novo perfil'}
           </h1>
           <div className="flex justify-center">
             <Avatar perfil={{ avatar: editando.avatar || 'p1', nome: editando.nome || '', foto: editando.foto }} />
           </div>
           <div className="flex justify-center gap-3">
-            <label className="focusable cursor-pointer bg-white/10 border border-border rounded-card px-4 py-2 text-[13px] focus-within:ring-2 focus-within:ring-gold">
+            <label className="focusable cursor-pointer bg-white/10 border border-border rounded-card px-4 py-2 text-[0.8125rem] focus-within:ring-2 focus-within:ring-gold">
               <i className="ti ti-photo mr-1.5" aria-hidden="true" />
               Escolher foto da galeria
               <input
@@ -263,7 +277,7 @@ export default function PerfilPage() {
               />
             </label>
             {editando.foto && (
-              <button type="button" onClick={() => setEditando({ ...editando, foto: null })} className="focusable text-[13px] text-white/70 underline">
+              <button type="button" onClick={() => setEditando({ ...editando, foto: null })} className="focusable text-[0.8125rem] text-white/70 underline">
                 Remover foto
               </button>
             )}
@@ -277,7 +291,7 @@ export default function PerfilPage() {
                 className={`focusable rounded-md ${!editando.foto && editando.avatar === k ? 'ring-2 ring-gold' : ''}`}
                 aria-label={`Avatar ${k}`}
               >
-                <Avatar perfil={{ avatar: k, nome: '' }} tamanho={44} />
+                <Avatar perfil={{ avatar: k, nome: '' }} tamanho={Math.round(tamAvatar * 0.45)} />
               </button>
             ))}
           </div>
@@ -288,7 +302,7 @@ export default function PerfilPage() {
             placeholder="Nome do perfil"
             className="w-full bg-card border border-border rounded-card px-3 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           />
-          <label className="flex items-center justify-between text-[14px] bg-card border border-border rounded-card px-3 py-2.5">
+          <label className="flex items-center justify-between text-[0.875rem] bg-card border border-border rounded-card px-3 py-2.5">
             Perfil infantil (só conteúdo livre)
             <input
               type="checkbox"
@@ -297,8 +311,8 @@ export default function PerfilPage() {
               className="w-5 h-5 accent-[#E8C97A]"
             />
           </label>
-          <fieldset className="bg-card border border-border rounded-card px-3 py-2.5 flex flex-col gap-2.5 text-[14px]">
-            <legend className="px-1 text-[12px] text-white/60">Preferências deste perfil</legend>
+          <fieldset className="bg-card border border-border rounded-card px-3 py-2.5 flex flex-col gap-2.5 text-[0.875rem]">
+            <legend className="px-1 text-[0.75rem] text-white/60">Preferências deste perfil</legend>
             {!editando.infantil && (
               <label className="flex items-center justify-between gap-3">
                 Classificação
@@ -372,17 +386,17 @@ export default function PerfilPage() {
             placeholder={editando.pin_hash ? 'Novo PIN de 4 números (opcional)' : 'PIN de 4 números (opcional)'}
             className="w-full bg-card border border-border rounded-card px-3 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           />
-          {erro && <p className="text-[12px] text-red-400 text-center">{erro}</p>}
+          {erro && <p className="text-[0.75rem] text-red-400 text-center">{erro}</p>}
           <button type="submit" className="focusable bg-accent text-white text-sm font-medium rounded-card py-2.5">
             Salvar
           </button>
           {editando.pin_hash && (
-            <button type="button" onClick={removerPin} className="focusable text-[13px] text-white/70">
+            <button type="button" onClick={removerPin} className="focusable text-[0.8125rem] text-white/70">
               Remover PIN
             </button>
           )}
           {editando.id && (
-            <button type="button" onClick={apagar} className="focusable text-[13px] text-red-400">
+            <button type="button" onClick={apagar} className="focusable text-[0.8125rem] text-red-400">
               Excluir perfil
             </button>
           )}
@@ -393,7 +407,7 @@ export default function PerfilPage() {
                 setEditando(null);
                 setErro('');
               }}
-              className="focusable text-[13px] text-white/70"
+              className="focusable text-[0.8125rem] text-white/70"
             >
               Cancelar
             </button>
@@ -409,7 +423,7 @@ export default function PerfilPage() {
       <div className="min-h-screen flex items-center justify-center px-5">
         <form onSubmit={conferirPin} className="w-full max-w-[260px] flex flex-col items-center gap-4">
           <Avatar perfil={pedirPin} tamanho={88} />
-          <p className="text-[14px]">PIN de {pedirPin.nome}</p>
+          <p className="text-[0.875rem]">PIN de {pedirPin.nome}</p>
           <input
             autoFocus
             type="password"
@@ -418,11 +432,11 @@ export default function PerfilPage() {
             onChange={(e) => setPinDigitado(e.target.value.replace(/\D/g, '').slice(0, 4))}
             className="w-32 text-center tracking-[0.5em] bg-card border border-border rounded-card px-3 py-2.5 text-lg text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           />
-          {erro && <p className="text-[12px] text-red-400">{erro}</p>}
+          {erro && <p className="text-[0.75rem] text-red-400">{erro}</p>}
           <button type="submit" className="focusable w-full bg-accent text-white text-sm font-medium rounded-card py-2.5">
             Entrar
           </button>
-          <button type="button" onClick={() => setPedirPin(null)} className="focusable text-[13px] text-white/70">
+          <button type="button" onClick={() => setPedirPin(null)} className="focusable text-[0.8125rem] text-white/70">
             Voltar
           </button>
         </form>
@@ -433,21 +447,21 @@ export default function PerfilPage() {
   // ---- Quem está assistindo?
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-5 py-10 gap-8">
-      <h1 className="text-[28px] md:text-[44px] font-heading font-bold text-center">
+      <h1 className="text-[1.75rem] md:text-[2.75rem] font-heading font-bold text-center">
         {gerenciando ? 'Gerenciar perfis' : 'Quem está assistindo?'}
       </h1>
-      <div className="flex flex-wrap justify-center gap-5 md:gap-8 max-w-[900px]">
+      <div className="flex flex-wrap justify-center gap-5 md:gap-8 max-w-[1400px]">
         {perfis.map((p) => (
-          <button key={p.id} onClick={() => escolher(p)} className="focusable flex flex-col items-center gap-2 w-[112px]">
+          <button key={p.id} onClick={() => escolher(p)} style={{ width: tamAvatar }} className="focusable flex flex-col items-center gap-2 rounded-md">
             <div className="relative">
-              <Avatar perfil={p as any} />
-              {p.pin_hash && <span className="absolute bottom-1 right-1 text-[16px]">🔒</span>}
+              <Avatar perfil={p as any} tamanho={tamAvatar} />
+              {p.pin_hash && <span className="absolute bottom-1 right-1 text-[1rem]">🔒</span>}
               {gerenciando && (
-                <span className="absolute inset-0 rounded-md bg-black/55 flex items-center justify-center text-[28px]">✏️</span>
+                <span className="absolute inset-0 rounded-md bg-black/55 flex items-center justify-center text-[1.75rem]">✏️</span>
               )}
             </div>
-            <span className="text-[14px] text-white/90">{p.nome}</span>
-            {p.infantil && <span className="text-[11px] text-gold -mt-1">Infantil</span>}
+            <span className="text-[1.0625rem] md:text-[1.25rem] text-white/90">{p.nome}</span>
+            {p.infantil && <span className="text-[0.8125rem] text-gold -mt-1">Infantil</span>}
           </button>
         ))}
         {perfis.length < MAX_PERFIS && (
@@ -456,20 +470,21 @@ export default function PerfilPage() {
               setPinNovo('');
               setEditando({ nome: '', avatar: 'p1', infantil: false });
             }}
-            className="focusable flex flex-col items-center gap-2 w-[112px]"
+            style={{ width: tamAvatar }}
+            className="focusable flex flex-col items-center gap-2 rounded-md"
           >
-            <div className="w-[112px] h-[112px] rounded-md border-2 border-dashed border-white/40 flex items-center justify-center text-[44px] text-white/60">
+            <div style={{ width: tamAvatar, height: tamAvatar }} className="rounded-md border-2 border-dashed border-white/40 flex items-center justify-center text-[2.75rem] text-white/60">
               +
             </div>
-            <span className="text-[14px] text-white/70">Adicionar perfil</span>
+            <span className="text-[1.0625rem] md:text-[1.25rem] text-white/70">Adicionar perfil</span>
           </button>
         )}
       </div>
       <div className="flex gap-6">
-        <button onClick={() => setGerenciando((v) => !v)} className="focusable border border-white/40 text-white/80 text-[14px] rounded-card px-6 py-2">
+        <button onClick={() => setGerenciando((v) => !v)} className="focusable border border-white/40 text-white/80 text-[0.875rem] rounded-card px-6 py-2">
           {gerenciando ? 'Concluído' : 'Gerenciar perfis'}
         </button>
-        <button onClick={sair} className="focusable text-[14px] text-white/60">
+        <button onClick={sair} className="focusable text-[0.875rem] text-white/60">
           Sair da conta
         </button>
       </div>

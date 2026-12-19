@@ -45,9 +45,9 @@ export default function RedefinirSenhaPage() {
     <div className="min-h-screen flex items-center justify-center px-5">
       <form onSubmit={salvar} className="w-full max-w-[280px] flex flex-col items-center">
         <Logo width={160} className="mb-6" />
-        <p className="text-[11px] text-textmuted tracking-widest mb-4">NOVA SENHA</p>
+        <p className="text-[0.6875rem] text-textmuted tracking-widest mb-4">NOVA SENHA</p>
         {!pronto && !ok && (
-          <p className="text-[12px] text-white/70 text-center mb-3">
+          <p className="text-[0.75rem] text-white/70 text-center mb-3">
             Abra esta página pelo link enviado ao seu e-mail.
           </p>
         )}
@@ -60,8 +60,8 @@ export default function RedefinirSenhaPage() {
           onChange={(e) => setSenha(e.target.value)}
           className="w-full bg-card border border-border rounded-card px-3 py-2.5 text-sm text-white mb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         />
-        {erro && <p className="text-[12px] text-red-400 mb-3 text-center">{erro}</p>}
-        {ok && <p className="text-[12px] text-gold mb-3">Senha alterada! Entrando…</p>}
+        {erro && <p className="text-[0.75rem] text-red-400 mb-3 text-center">{erro}</p>}
+        {ok && <p className="text-[0.75rem] text-gold mb-3">Senha alterada! Entrando…</p>}
         <button
           type="submit"
           disabled={!pronto || ok}

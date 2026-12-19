@@ -49,6 +49,72 @@ function trazerParaVista(el: HTMLElement | null) {
   }
 }
 
+const SELETOR_FOCAVEL =
+  'a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),.focusable';
+
+function visivel(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect();
+  if (r.width < 4 || r.height < 4) return false;
+  const st = getComputedStyle(el);
+  return st.visibility !== 'hidden' && st.display !== 'none' && st.opacity !== '0';
+}
+
+/** Todos os elementos que podem receber foco na página (poucos, fora das linhas de capas). */
+function focaveisDaPagina(excluirMenu: boolean): HTMLElement[] {
+  const aside = document.querySelector('aside');
+  return Array.from(document.querySelectorAll<HTMLElement>(SELETOR_FOCAVEL)).filter(
+    (el) =>
+      visivel(el) &&
+      !(excluirMenu && aside?.contains(el)) &&
+      !el.closest('[aria-hidden="true"]') &&
+      !(el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'file')
+  );
+}
+
+/**
+ * Navegação geométrica para telas SEM carrossel (detalhes, busca, pedidos, perfil, admin…):
+ * vai para o elemento mais próximo na direção da seta. Devolve o alvo ou null.
+ */
+function vizinhoGeometrico(atual: HTMLElement, direcao: Direcao): HTMLElement | null {
+  const a = atual.getBoundingClientRect();
+  const ax = a.left + a.width / 2;
+  const ay = a.top + a.height / 2;
+  let melhor: HTMLElement | null = null;
+  let melhorNota = Infinity;
+  for (const el of focaveisDaPagina(true)) {
+    if (el === atual || atual.contains(el) || el.contains(atual)) continue;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const dx = cx - ax;
+    const dy = cy - ay;
+    let principal: number;
+    let lateral: number;
+    if (direcao === 'right') { if (r.left < a.right - 2 && dx <= 4) continue; principal = dx; lateral = Math.abs(dy); }
+    else if (direcao === 'left') { if (r.right > a.left + 2 && dx >= -4) continue; principal = -dx; lateral = Math.abs(dy); }
+    else if (direcao === 'down') { if (r.top < a.bottom - 2 && dy <= 4) continue; principal = dy; lateral = Math.abs(dx); }
+    else { if (r.bottom > a.top + 2 && dy >= -4) continue; principal = -dy; lateral = Math.abs(dx); }
+    if (principal <= 0) continue;
+    const nota = principal + lateral * 2.5;
+    if (nota < melhorNota) { melhorNota = nota; melhor = el; }
+  }
+  return melhor;
+}
+
+function primeiroDoConteudo(): HTMLElement | null {
+  const lista = focaveisDaPagina(true).filter((el) => !el.closest('[data-sino]'));
+  lista.sort((x, y) => {
+    const a = x.getBoundingClientRect();
+    const b = y.getBoundingClientRect();
+    return Math.abs(a.top - b.top) > 12 ? a.top - b.top : a.left - b.left;
+  });
+  return lista[0] || null;
+}
+
+function rolarParaVista(el: HTMLElement) {
+  el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
+}
+
 /**
  * Navegação espacial por D-pad (setas do controle remoto / teclado).
  *
@@ -105,6 +171,15 @@ export function useSpatialNavigation() {
           ultimoProcessadoRef.current = agora;
           focar(alvo);
           trazerParaVista(alvo);
+          return;
+        }
+        // Página sem carrossel (detalhes, busca, pedidos…): primeiro botão/campo do conteúdo.
+        const primeiro = primeiroDoConteudo();
+        if (primeiro) {
+          e.preventDefault();
+          ultimoProcessadoRef.current = agora;
+          focar(primeiro);
+          rolarParaVista(primeiro);
         }
         return;
       }
@@ -124,7 +199,28 @@ export function useSpatialNavigation() {
         return;
       }
 
-      if (!emConteudo || !card || !linha) return;
+      // Fora das linhas de capas (sino, detalhes, busca, pedidos, perfil, admin…): navegação geométrica.
+      if (!card || !linha) {
+        const noCampoDeTexto = current.tagName === 'TEXTAREA' || (current.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes((current as HTMLInputElement).type));
+        if (noCampoDeTexto && (direction === 'left' || direction === 'right')) return; // cursor do texto
+        const alvo = vizinhoGeometrico(current, direction);
+        if (alvo) {
+          e.preventDefault();
+          ultimoProcessadoRef.current = agora;
+          focar(alvo);
+          rolarParaVista(alvo);
+        } else if (direction === 'left' && !!aside) {
+          // sem nada à esquerda → volta ao menu lateral (item da página atual, ou Início)
+          const itemAtual = aside.querySelector<HTMLElement>('a[aria-current="page"]') || aside.querySelector<HTMLElement>('a[href="/"]');
+          if (itemAtual) {
+            e.preventDefault();
+            ultimoProcessadoRef.current = agora;
+            focar(itemAtual);
+          }
+        }
+        return;
+      }
+      if (!emConteudo) return;
 
       // Esquerda / direita: vizinho direto, com volta nas pontas.
       if (direction === 'left' || direction === 'right') {
@@ -160,6 +256,15 @@ export function useSpatialNavigation() {
         ?.parentElement as HTMLElement | null;
 
       if (!linhaAlvo) {
+        // Primeira linha + seta para cima: vai ao sino de notificações (se existir).
+        if (direction === 'up') {
+          const sino = document.querySelector<HTMLElement>('[data-sino] button');
+          if (sino) {
+            e.preventDefault();
+            ultimoProcessadoRef.current = agora;
+            focar(sino);
+          }
+        }
         // Sem linha acima/abaixo: deixa a página rolar normalmente.
         return;
       }

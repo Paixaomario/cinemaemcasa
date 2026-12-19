@@ -180,13 +180,13 @@ export function LiveSearch() {
 
       {foco && sugestoes.length > 0 && (
         <div className="mb-4 max-w-md" role="listbox" aria-label="Buscas recentes">
-          <div className="flex items-center justify-between text-[12px] text-white/60 mb-1.5">
+          <div className="flex items-center justify-between text-[0.75rem] text-white/60 mb-1.5">
             <span>{termo.trim() ? 'Sugestões' : 'Buscas recentes'}</span>
             <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={limparRecentes} className="focusable underline">Limpar</button>
           </div>
           <div className="flex flex-wrap gap-2">
             {sugestoes.map((r) => (
-              <button key={r} type="button" role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => setTermo(r)} className="focusable rounded-full bg-white/10 border border-border px-3 py-1.5 text-[13px]">
+              <button key={r} type="button" role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => setTermo(r)} className="focusable rounded-full bg-white/10 border border-border px-3 py-1.5 text-[0.8125rem]">
                 <i className="ti ti-history mr-1.5 text-white/60" aria-hidden="true" />{r}
               </button>
             ))}
@@ -194,7 +194,7 @@ export function LiveSearch() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 mb-6 max-w-2xl text-[13px]">
+      <div className="flex flex-wrap items-center gap-2 mb-6 max-w-2xl text-[0.8125rem]">
         {([['todos', 'Tudo'], ['movie', 'Filmes'], ['series', 'Séries']] as const).map(([valor, rotulo]) => (
           <button
             key={valor}

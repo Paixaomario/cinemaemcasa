@@ -143,7 +143,7 @@ export function CategoryCarousel({
 
   return (
     <section className="secao-tela-cheia py-6 md:py-4">
-      <h2 className="text-[20px] md:text-[24px] lg:text-[28px] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
+      <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
         {formatarTituloSecao(titulo)}
         {typeof total === 'number' && total > 0 && (
           <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">

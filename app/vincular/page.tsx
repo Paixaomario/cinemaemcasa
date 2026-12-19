@@ -39,7 +39,7 @@ function Conteudo() {
             placeholder="CÓDIGO"
             className="bg-card border border-border rounded-card px-4 py-3 text-center text-2xl tracking-[0.3em] w-[260px]"
           />
-          {erro && <p className="text-[13px] text-red-400">{erro}</p>}
+          {erro && <p className="text-[0.8125rem] text-red-400">{erro}</p>}
           <button
             onClick={autorizar}
             disabled={codigo.length !== 8 || estado === 'enviando'}

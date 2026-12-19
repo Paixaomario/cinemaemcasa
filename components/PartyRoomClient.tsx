@@ -139,7 +139,7 @@ export function PartyRoomClient({ room, videoSrc, poster, titulo, exitHref }: Pr
           }}
           className="w-full max-w-[260px] text-center"
         >
-          <p className="text-[13px] text-textmuted mb-3">
+          <p className="text-[0.8125rem] text-textmuted mb-3">
             Como você quer aparecer no chat desta sessão?
           </p>
           <input
@@ -196,7 +196,7 @@ export function PartyRoomClient({ room, videoSrc, poster, titulo, exitHref }: Pr
         {!iniciado && !erroVideo && (
           <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
             <div className="text-center px-6">
-              <p className="text-[12px] text-gold mb-3">
+              <p className="text-[0.75rem] text-gold mb-3">
                 {souHost ? 'Todos já estão com o vídeo carregando. Inicie quando quiser.' : 'Aguardando o anfitrião iniciar...'}
               </p>
               {souHost && (

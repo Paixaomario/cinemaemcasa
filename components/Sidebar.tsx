@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Logo } from './Logo';
+import { AvatarHumano } from './AvatarHumano';
+import { lerPerfilAtivo } from '@/lib/perfilAtivo';
 
 const ITEMS = [
   { href: '/', label: 'Início', icon: 'home' },
@@ -25,6 +27,11 @@ const ITEMS = [
 export function Sidebar() {
   const pathname = usePathname();
   const [forcarFechado, setForcarFechado] = useState(false);
+  const [perfil, setPerfil] = useState<{ avatar: string; foto?: string | null } | null>(null);
+  useEffect(() => {
+    const p = lerPerfilAtivo();
+    setPerfil(p ? { avatar: p.avatar, foto: p.foto } : null);
+  }, [pathname]);
 
   useEffect(() => {
     setForcarFechado(false);
@@ -40,18 +47,19 @@ export function Sidebar() {
   return (
     <aside
       onMouseLeave={() => setForcarFechado(false)}
-      style={forcarFechado ? { width: 92 } : undefined}
+      style={forcarFechado ? { width: '5.75rem' } : undefined}
       className="
         group hidden md:flex md:flex-col md:justify-between
-        fixed inset-y-0 left-0 z-[130]
-        w-[92px] hover:w-[192px] focus-within:w-[192px]
+        fixed top-0 bottom-0 left-0 z-[130] h-[100dvh]
+        w-[5.75rem] hover:w-[12rem] focus-within:w-[12rem]
         transition-[width] duration-300 ease-out
-        bg-black/60
-        py-5 overflow-hidden
+        bg-black/70 backdrop-blur-md
+        py-[clamp(0.5rem,2vh,1.25rem)] overflow-y-auto overflow-x-hidden
+        [transform:translateZ(0)]
       "
     >
       <div>
-        <div className="px-[14px] mb-8 h-16 flex items-center relative">
+        <div className="px-[14px] mb-[clamp(0.5rem,2.5vh,2rem)] h-[clamp(2.5rem,7vh,4rem)] flex items-center relative">
           <Logo
             iconOnly
             width={64}
@@ -68,7 +76,7 @@ export function Sidebar() {
           />
         </div>
 
-        <nav className="flex flex-col gap-1">
+        <nav className="flex flex-col gap-[2px]">
           {ITEMS.map((item) => {
             const active = pathname === item.href;
             return (
@@ -76,16 +84,17 @@ export function Sidebar() {
                 key={item.href}
                 href={item.href}
                 onClick={aoClicarItem}
-                className={`focusable flex items-center gap-3 pl-[26px] pr-[3px] py-3 text-sm whitespace-nowrap ${
+                aria-current={active ? 'page' : undefined}
+                className={`focusable flex items-center gap-3 pl-[1.5rem] pr-[3px] py-[clamp(0.3rem,1.3vh,0.75rem)] text-sm whitespace-nowrap ${
                   active ? 'bg-accent/70 text-white border-l-2 border-gold' : 'text-white/90 hover:text-white'
                 }`}
               >
-                <i className={`ti ti-${item.icon} text-[30px] shrink-0 text-white`} aria-hidden="true" />
+                <i className={`ti ti-${item.icon} text-[clamp(1.4rem,3.4vh,1.875rem)] shrink-0 text-white`} aria-hidden="true" />
                 <span
                   className="
                     max-w-0 opacity-0 overflow-hidden
-                    group-hover:max-w-[115px] group-hover:opacity-100
-                    group-focus-within:max-w-[115px] group-focus-within:opacity-100
+                    group-hover:max-w-[7.5rem] group-hover:opacity-100
+                    group-focus-within:max-w-[7.5rem] group-focus-within:opacity-100
                     transition-all duration-300
                   "
                 >
@@ -97,18 +106,18 @@ export function Sidebar() {
         </nav>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-[2px] mt-2">
         <Link
           href="/admin"
           onClick={aoClicarItem}
-          className="focusable flex items-center gap-3 pl-[26px] pr-[3px] py-3 text-sm text-white/90 hover:text-white whitespace-nowrap"
+          className="focusable flex items-center gap-3 pl-[1.5rem] pr-[3px] py-[clamp(0.3rem,1.3vh,0.75rem)] text-sm text-white/90 hover:text-white whitespace-nowrap"
         >
-          <i className="ti ti-settings text-[30px] shrink-0 text-white" aria-hidden="true" />
+          <i className="ti ti-settings text-[clamp(1.4rem,3.4vh,1.875rem)] shrink-0 text-white" aria-hidden="true" />
           <span
             className="
               max-w-0 opacity-0 overflow-hidden
-              group-hover:max-w-[115px] group-hover:opacity-100
-              group-focus-within:max-w-[115px] group-focus-within:opacity-100
+              group-hover:max-w-[7.5rem] group-hover:opacity-100
+              group-focus-within:max-w-[7.5rem] group-focus-within:opacity-100
               transition-all duration-300
             "
           >
@@ -118,16 +127,24 @@ export function Sidebar() {
         <Link
           href="/perfil"
           onClick={aoClicarItem}
-          className="focusable flex items-center gap-3 pl-[26px] pr-[3px] py-3 text-sm text-white/90 hover:text-white whitespace-nowrap"
+          className="focusable flex items-center gap-3 pl-[1.5rem] pr-[3px] py-[clamp(0.3rem,1.3vh,0.75rem)] text-sm text-white/90 hover:text-white whitespace-nowrap"
         >
-          <span className="w-[22px] h-[22px] rounded-full bg-accent flex items-center justify-center text-[10px] shrink-0">
-            <i className="ti ti-user text-white" aria-hidden="true" />
+          {/* ícone do perfil = avatar ou foto escolhida pelo usuário */}
+          <span className="w-[clamp(1.6rem,3.6vh,2rem)] h-[clamp(1.6rem,3.6vh,2rem)] rounded-full bg-accent flex items-center justify-center shrink-0 overflow-hidden">
+            {perfil?.foto ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={perfil.foto} alt="" className="w-full h-full object-cover" />
+            ) : perfil ? (
+              <AvatarHumano chave={perfil.avatar} tamanho={32} className="w-full h-full" />
+            ) : (
+              <i className="ti ti-user text-white" aria-hidden="true" />
+            )}
           </span>
           <span
             className="
               max-w-0 opacity-0 overflow-hidden
-              group-hover:max-w-[115px] group-hover:opacity-100
-              group-focus-within:max-w-[115px] group-focus-within:opacity-100
+              group-hover:max-w-[7.5rem] group-hover:opacity-100
+              group-focus-within:max-w-[7.5rem] group-focus-within:opacity-100
               transition-all duration-300
             "
           >

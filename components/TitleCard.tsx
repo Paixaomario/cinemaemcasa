@@ -159,7 +159,10 @@ export function TitleCard({
     // Em telas de toque (celular/tablet) não existe "passar o mouse": o
     // toque dispara esse evento, troca o banner e, no iOS, faz o PRIMEIRO
     // toque virar só "hover" — o botão parecia não funcionar.
-    if (typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches) return;
+    // (Na TV o foco do controle remoto NUNCA deve ser ignorado: muitas TVs dizem
+    // "hover: none" por não terem mouse, e isso desligava a prévia do trailer.)
+    const naTV = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-tv');
+    if (!naTV && typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches) return;
     definirPrevia({
       id: href,
       titulo,
@@ -206,21 +209,21 @@ export function TitleCard({
         />
       ) : (
         <div className="w-full h-full bg-gradient-to-br from-accent to-card flex items-center justify-center p-2 text-center">
-          <span className="text-[12px] md:text-[14px] font-heading font-bold text-white/90 leading-tight line-clamp-4">
+          <span className="text-[0.75rem] md:text-[0.875rem] font-heading font-bold text-white/90 leading-tight line-clamp-4">
             {titulo}
           </span>
         </div>
       )}
 
       {(epNovo || novo) && (
-        <span className="absolute top-1.5 left-0 bg-gold text-black text-[10px] md:text-[11px] font-extrabold tracking-wide px-2 py-0.5 rounded-r-sm shadow">
+        <span className="absolute top-1.5 left-0 bg-gold text-black text-[0.625rem] md:text-[0.6875rem] font-extrabold tracking-wide px-2 py-0.5 rounded-r-sm shadow">
           {epNovo ? 'NOVO EPISÓDIO' : 'NOVO'}
         </span>
       )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2 pt-9 pb-2 flex items-center justify-between">
-        {ano ? <span className="text-[13px] leading-none font-bold text-white/90">{ano}</span> : <span />}
+        {ano ? <span className="text-[0.8125rem] leading-none font-bold text-white/90">{ano}</span> : <span />}
         {rating !== null && rating !== undefined && rating > 0 && (
-          <span className="flex items-center gap-1 text-[13px] leading-none font-bold text-gold">
+          <span className="flex items-center gap-1 text-[0.8125rem] leading-none font-bold text-gold">
             <IconeEstrela className="w-[11px] h-[11px]" />
             {rating.toFixed(1)}
           </span>
