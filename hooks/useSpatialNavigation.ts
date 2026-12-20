@@ -153,7 +153,8 @@ export function useSpatialNavigation() {
         e.preventDefault();
         ultimoProcessadoRef.current = agora;
         const primeira = focavelDentro(main?.querySelector('section [data-carousel-card]'));
-        const alvo = primeira || document.querySelector<HTMLElement>('aside a[href="/"]');
+        // Sem carrossel (perfil, detalhes, busca…): primeiro elemento do conteúdo; por último o menu.
+        const alvo = primeira || primeiroDoConteudo() || document.querySelector<HTMLElement>('aside a[href="/"]');
         if (focar(alvo)) trazerParaVista(alvo);
         return;
       }

@@ -16,7 +16,7 @@ export default function AdminPage() {
   const router = useRouter();
   const [alertaErros, setAlertaErros] = useState(0);
   const [mostrarUsuarios, setMostrarUsuarios] = useState(false);
-  const [resumo, setResumo] = useState<{ pedidos: number; telas: number | string; horas: number | null; filmes: number | null; series: number | null }>({ pedidos: 0, telas: '—', horas: null, filmes: null, series: null });
+  const [resumo, setResumo] = useState<any>({ pedidos: 0, telas: '—', horas: null, filmes: null, series: null });
 
   useEffect(() => {
     (async () => {
@@ -42,20 +42,34 @@ export default function AdminPage() {
       const c = new Map<string, number>();
       (er || []).forEach((x: any) => c.set(x.content_id, (c.get(x.content_id) || 0) + 1));
       setAlertaErros(Array.from(c.values()).filter((n) => n >= 3).length);
+      const erosHoje = (er || []).length;
       // números dos botões (consultas leves; as que falharem ficam com "—")
-      const [ped, filmes, series, telas, rel] = await Promise.all([
-        supabaseBrowser.from('pedidos_titulo').select('id', { count: 'exact', head: true }).eq('status', 'pendente'),
-        supabaseBrowser.from('cinema').select('id', { count: 'exact', head: true }).eq('type', 'movie'),
-        supabaseBrowser.from('series').select('id_n', { count: 'exact', head: true }),
+      const cont = (t: string, col: string, f?: (q: any) => any) => {
+        const q = supabaseBrowser.from(t).select(col, { count: 'exact', head: true });
+        return f ? f(q) : q;
+      };
+      const [ped, pedOk, pedTot, filmes, series, eps, telas, rel, er7, ultF, ultS] = await Promise.all([
+        cont('pedidos_titulo', 'id', (q) => q.eq('status', 'pendente')),
+        cont('pedidos_titulo', 'id', (q) => q.eq('status', 'atendido')),
+        cont('pedidos_titulo', 'id'),
+        cont('cinema', 'id', (q) => q.eq('type', 'movie')),
+        cont('series', 'id_n'),
+        cont('episodios', 'id_n'),
         supabaseBrowser.rpc('aparelhos_ativos', { minutos: 15 }),
-        supabaseBrowser.rpc('relatorio_resumo', { dias: 7 })
+        supabaseBrowser.rpc('relatorio_resumo', { dias: 7 }),
+        cont('erros_player', 'id', (q) => q.gte('criado_em', new Date(Date.now() - 7 * 86400000).toISOString())),
+        supabaseBrowser.from('cinema').select('titulo,created_at').eq('type', 'movie').order('created_at', { ascending: false }).limit(1),
+        supabaseBrowser.from('series').select('titulo').order('id_n', { ascending: false }).limit(1)
       ]);
+      const r0: any = rel.error ? null : rel.data?.[0];
+      const contas = new Set((telas.error ? [] : (telas.data || [])).map((x: any) => x.email)).size;
       setResumo({
-        pedidos: ped.count || 0,
-        filmes: filmes.count ?? null,
-        series: series.count ?? null,
-        telas: telas.error ? '—' : (telas.data || []).length,
-        horas: rel.error || !rel.data?.[0] ? null : Number(rel.data[0].horas)
+        pedidos: ped.count || 0, atendidos: pedOk.count ?? null, totalPedidos: pedTot.count ?? null,
+        filmes: filmes.count ?? null, series: series.count ?? null, episodios: eps.count ?? null,
+        telas: telas.error ? '—' : (telas.data || []).length, contas: telas.error ? null : contas,
+        horas: r0 ? Number(r0.horas) : null, pessoas: r0 ? Number(r0.pessoas) : null, itens: r0 ? Number(r0.itens) : null,
+        erros7: er7.count ?? null, errosDia: erosHoje,
+        ultFilme: (ultF.data as any)?.[0]?.titulo ?? null, ultSerie: (ultS.data as any)?.[0]?.titulo ?? null
       });
     })();
   }, [router]);
@@ -84,14 +98,14 @@ export default function AdminPage() {
       <h1 className="text-[clamp(1.5rem,2.6vw,3.4rem)] font-heading font-bold mb-1">Painel de controle</h1>
       <p className="text-white/60 text-[clamp(0.85rem,1.1vw,1.4rem)] mb-5">Toque num botão para ver os detalhes ou configurar.</p>
       <div className="grid gap-[clamp(0.75rem,1.2vw,1.75rem)] grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-        <BotaoTresD href="/admin/pedidos" icone="message-plus" legenda="Pedidos de títulos" valor={resumo.pedidos} sub={resumo.pedidos ? 'aguardando você' : 'nenhum pendente'} variante={resumo.pedidos ? 'ouro' : 'normal'} />
-        <BotaoTresD href="/admin/erros" icone="alert-triangle" legenda="Erros do player" valor={alertaErros} sub={alertaErros ? 'títulos com vários erros (24 h)' : 'tudo certo nas últimas 24 h'} variante={alertaErros ? 'alerta' : 'normal'} />
-        <BotaoTresD href="/admin/aovivo" icone="users" legenda="Assistindo agora" valor={resumo.telas} sub="telas ativas (15 min)" />
-        <BotaoTresD href="/admin/relatorio" icone="report-analytics" legenda="Relatório da semana" valor={resumo.horas !== null ? `${resumo.horas} h` : '—'} sub="horas assistidas em 7 dias" />
+        <BotaoTresD href="/admin/pedidos" icone="message-plus" legenda="Pedidos de títulos" valor={resumo.pedidos} sub={resumo.pedidos ? 'aguardando você' : 'nenhum pendente'} linhas={[['Atendidos', resumo.atendidos], ['Total', resumo.totalPedidos]]} variante={resumo.pedidos ? 'ouro' : 'normal'} />
+        <BotaoTresD href="/admin/erros" icone="alert-triangle" legenda="Erros do player" valor={alertaErros} sub={alertaErros ? 'títulos com vários erros (24 h)' : 'tudo certo nas últimas 24 h'} linhas={[['Erros em 24 h', resumo.errosDia], ['Erros em 7 dias', resumo.erros7]]} variante={alertaErros ? 'alerta' : 'normal'} />
+        <BotaoTresD href="/admin/aovivo" icone="users" legenda="Assistindo agora" valor={resumo.telas} sub="telas ativas (15 min)" linhas={[['Contas', resumo.contas], ['Telas', resumo.telas]]} />
+        <BotaoTresD href="/admin/relatorio" icone="report-analytics" legenda="Relatório da semana" valor={resumo.horas !== null ? `${resumo.horas} h` : '—'} sub="horas assistidas em 7 dias" linhas={[['Pessoas ativas', resumo.pessoas], ['Vistos', resumo.itens]]} />
         <BotaoTresD href="/admin/estatisticas" icone="chart-bar" legenda="Mais assistidos" sub="ranking de títulos" />
         <BotaoTresD href="/admin/editar" icone="edit" legenda="Editar título" sub="capa, sinopse, link, legenda, abertura" />
-        <BotaoTresD href="/admin/catalogo" icone="heart-rate-monitor" legenda="Saúde do catálogo" valor={resumo.filmes !== null ? resumo.filmes : '—'} sub={`filmes · ${resumo.series ?? '—'} séries`} />
-        <BotaoTresD href="/admin/recentes" icone="clock-search" legenda="Últimos cadastros" sub="confira o que entrou hoje e por que aparece (ou não) em Recém Chegados" />
+        <BotaoTresD href="/admin/catalogo" icone="heart-rate-monitor" legenda="Saúde do catálogo" valor={resumo.filmes !== null ? resumo.filmes : '—'} sub="filmes cadastrados" linhas={[['Séries', resumo.series], ['Episódios', resumo.episodios]]} />
+        <BotaoTresD href="/admin/recentes" icone="clock-search" legenda="Últimos cadastros" sub="o que entrou hoje e se aparece em Recém Chegados" linhas={[['Último filme', (resumo.ultFilme || '—').slice(0, 18)], ['Última série', (resumo.ultSerie || '—').slice(0, 18)]]} />
         <BotaoTresD href="/admin/importar" icone="file-import" legenda="Importar em lote" sub="vários filmes de uma vez" />
         <BotaoTresD href="/admin/programacao" icone="calendar-time" legenda="Programar seções" sub="data e hora (Natal etc.)" />
         <BotaoTresD href="/admin/secoes" icone="layout-list" legenda="Seções da Home" sub="ordem e visibilidade" />

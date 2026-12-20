@@ -4,6 +4,9 @@ import { limparTituloExibicao, tamanhoTMDB } from './exibicao';
 import type { Cinema } from './types';
 
 const TAMANHO_PAGINA = 24;
+const DIAS_RECENTE = 14;
+const MAX_RECENTES = 12;
+const desdeRecente = () => new Date(Date.now() - DIAS_RECENTE * 86_400_000).toISOString();
 
 /**
  * Busca uma "página" de filmes de uma categoria — usada tanto na
@@ -28,19 +31,28 @@ export async function buscarFilmesPorCategoria(
   limit: number = TAMANHO_PAGINA,
   ordem: OrdemCatalogo = 'nota'
 ): Promise<{ items: Cinema[]; fim: boolean }> {
-  let q = supabasePublic
-    .from('cinema')
-    .select(COLS_CINEMA_LISTA)
-    .eq('type', 'movie')
-    .ilike('category', `%${categoria}%`);
+  const base = () => supabasePublic.from('cinema').select(COLS_CINEMA_LISTA).eq('type', 'movie').ilike('category', `%${categoria}%`);
+
+  // Chegadas recentes (últimos 14 dias) sempre abrem a categoria, do mais novo para o mais velho.
+  let recentes: Cinema[] = [];
+  if (ordem === 'nota') {
+    const r = await base().gte('created_at', desdeRecente()).order('created_at', { ascending: false }).limit(MAX_RECENTES);
+    recentes = (r.data || []) as Cinema[];
+  }
+  const idsRecentes = recentes.map((x) => x.id);
+
+  let q = base();
+  if (idsRecentes.length) q = q.not('id', 'in', `(${idsRecentes.join(',')})`);
   q =
     ordem === 'titulo'
       ? q.order('titulo', { ascending: true }).order('id', { ascending: true })
       : q.order('rating', { ascending: false }).order('id', { ascending: true });
-  const { data } = await q.range(offset, offset + limit - 1);
+  const deslocamento = Math.max(0, offset - idsRecentes.length);
+  const { data } = await q.range(deslocamento, deslocamento + limit - 1);
 
-  const items = data || [];
-  return { items: ajustarExibicao(removerPosterDeColecaoDuplicado(items)), fim: items.length < limit };
+  const resto = (data || []) as Cinema[];
+  const items = offset === 0 ? [...recentes, ...resto] : resto;
+  return { items: ajustarExibicao(removerPosterDeColecaoDuplicado(items)), fim: resto.length < limit };
 }
 
 /**
@@ -98,14 +110,24 @@ export async function buscarSeriesPorGenero(
   limit: number = TAMANHO_PAGINA,
   ordem: OrdemCatalogo = 'nota'
 ): Promise<{ items: Cinema[]; fim: boolean }> {
-  let q = supabasePublic.from('series').select(COLS_SERIE_LISTA).eq('genero', genero);
+  const base = () => supabasePublic.from('series').select(COLS_SERIE_LISTA).eq('genero', genero);
+  let recentes: any[] = [];
+  if (ordem === 'nota') {
+    const r = await base().gte('created_at', desdeRecente()).order('created_at', { ascending: false }).limit(MAX_RECENTES);
+    recentes = r.data || [];
+  }
+  const idsRecentes = recentes.map((x) => x.id_n);
+  let q = base();
+  if (idsRecentes.length) q = q.not('id_n', 'in', `(${idsRecentes.join(',')})`);
   q =
     ordem === 'titulo'
       ? q.order('titulo', { ascending: true }).order('id_n', { ascending: true })
       : q.order('rating', { ascending: false }).order('id_n', { ascending: true });
-  const { data } = await q.range(offset, offset + limit - 1);
+  const deslocamento = Math.max(0, offset - idsRecentes.length);
+  const { data } = await q.range(deslocamento, deslocamento + limit - 1);
+  const resto = data || [];
 
-  const items: Cinema[] = (data || []).map((s) => ({
+  const items: Cinema[] = (offset === 0 ? [...recentes, ...resto] : resto).map((s: any) => ({
     id: s.id_n,
     titulo: s.titulo || '',
     description: s.descricao,
@@ -129,7 +151,7 @@ export async function buscarSeriesPorGenero(
     relacionados: null
   }));
 
-  return { items: ajustarExibicao(removerPosterDeColecaoDuplicado(items)), fim: items.length < limit };
+  return { items: ajustarExibicao(removerPosterDeColecaoDuplicado(items)), fim: resto.length < limit };
 }
 
 export { TAMANHO_PAGINA };

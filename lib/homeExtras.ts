@@ -4,6 +4,9 @@ import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { unstable_cache } from 'next/cache';
 import { supabasePublic, supabaseServer } from './supabase/server';
 import { contemTermoAdulto } from './kidsMode';
+
+// Só conteúdo explicitamente adulto (+18). Terror/crime/policial são filtrados apenas nos perfis infantil/adolescente.
+const explicitamenteAdulto = (t: string | null | undefined) => /adulto|\+18|adult/i.test(t || '');
 import { tmdbFetch } from './tmdb';
 import { limparTituloExibicao, tamanhoTMDB } from './exibicao';
 import type { ItemTop10 } from './top10';
@@ -60,7 +63,7 @@ async function montarTop10Mensal(mes: string): Promise<ItemTop10[]> {
     .not('poster', 'is', null)
     .order('rating', { ascending: false })
     .limit(300);
-  const pool = ((data || []) as Linha[]).filter((f) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre));
+  const pool = ((data || []) as Linha[]).filter((f) => !explicitamenteAdulto(f.category) && !explicitamenteAdulto(f.genre));
   const rand = semente(`cinema-em-casa-${mes}`);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
@@ -103,7 +106,7 @@ async function montarRecemChegados() {
   ]);
 
   const itens = ((rf.data || []) as Linha[])
-    .filter((f) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
+    .filter((f) => !explicitamenteAdulto(f.category) && !explicitamenteAdulto(f.genre))
     .map((f) => ({ quando: String(f.created_at), item: filmeParaItem(f) }));
 
   // série -> data mais recente (cadastro da série ou do último episódio)
@@ -145,7 +148,7 @@ async function montarRecemChegados() {
   }
   for (const [id, quando] of quandoSerie) {
     const s = linhasSerie.get(id);
-    if (!s || contemTermoAdulto(s.genero)) continue;
+    if (!s || explicitamenteAdulto(s.genero)) continue;
     itens.push({
       quando,
       item: {
@@ -239,7 +242,7 @@ export async function getPorqueAssistiu(perfilId: string): Promise<{ titulo: str
           .order('rating', { ascending: false, nullsFirst: false })
           .limit(30);
         const itens = unicosPorFranquia(
-          ((data || []) as Linha[]).filter((x) => !contemTermoAdulto(x.genero)).sort(() => Math.random() - 0.5),
+          ((data || []) as Linha[]).filter((x) => !explicitamenteAdulto(x.genero)).sort(() => Math.random() - 0.5),
           new Set<string>(),
           12
         ).map((x: Linha) => ({
@@ -290,7 +293,7 @@ export async function getPorqueAssistiu(perfilId: string): Promise<{ titulo: str
     .limit(30);
   const itens = unicosPorFranquia(
     (data || [])
-      .filter((f: Linha) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
+      .filter((f: Linha) => !explicitamenteAdulto(f.category) && !explicitamenteAdulto(f.genre))
       .sort(() => Math.random() - 0.5) as Linha[],
     new Set<string>([chaveFranquia(base.titulo || '')]),
     12
@@ -313,7 +316,7 @@ const montarEstreias = unstable_cache(
     if (ids.length === 0) return [];
     const { data } = await supabasePublic.from('cinema').select(COLS_CINEMA_LISTA).eq('type', 'movie').in('tmdb_id', ids).limit(16);
     return ((data || []) as Linha[])
-      .filter((f) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
+      .filter((f) => !explicitamenteAdulto(f.category) && !explicitamenteAdulto(f.genre))
       .map((f) => filmeParaItem(f));
   },
   ['home-estreias-v1'],
@@ -360,7 +363,7 @@ export async function getGenerosFavoritos(perfilId: string): Promise<{ titulo: s
     .order('rating', { ascending: false, nullsFirst: false })
     .limit(30);
   const itens = (data || [])
-    .filter((f: Linha) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
+    .filter((f: Linha) => !explicitamenteAdulto(f.category) && !explicitamenteAdulto(f.genre))
     .sort(() => Math.random() - 0.5)
     .slice(0, 12)
     .map((f: Linha) => filmeParaItem(f));

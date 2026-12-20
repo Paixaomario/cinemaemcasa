@@ -596,6 +596,13 @@ export function PlayerVideoJS({
         return;
       }
 
+      // Menu aberto mas o foco se perdeu (clique com mouse etc.): volta para o primeiro item do menu.
+      if (ehSeta && menuRef.current !== null && !alvo?.closest?.('[data-menu-player]') && !alvo?.closest?.('.focusable')) {
+        e.preventDefault();
+        e.stopPropagation();
+        raizRef.current?.querySelector<HTMLElement>('[data-menu-player] .focusable')?.focus({ preventScroll: true });
+        return;
+      }
       // Setas com foco num botão/menu: navegam entre os controles (não pulam o vídeo).
       if (ehSeta && emControle) {
         e.preventDefault();

@@ -1174,3 +1174,9 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - **Categorias de Filmes**: "Lançamento" sem ano não aparece mais; "Lançamento AAAA" é dinâmico (2027 entra sozinho e fica em 1º).
 - **Avisos neste aparelho**: regrava o aparelho no banco automaticamente, mostra erros e tem "Reativar".
 - **/admin/recentes**: diagnóstico dos últimos cadastros e se entram em Recém Chegados.
+
+## 76. Novos primeiro, séries em Recém Chegados, foco no perfil/player
+- Títulos dos últimos 14 dias abrem cada linha da Home e das páginas de categoria/gênero.
+- Séries com gênero "Crime" voltaram a aparecer em Recém Chegados (só termos explicitamente adultos são ocultados; perfis infantil/adolescente continuam filtrando terror/crime).
+- Foco automático na página de perfil; navegação por foco recupera o foco no menu do player.
+- Painel admin: botões 3D com blocos em colunas.

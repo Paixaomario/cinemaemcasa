@@ -8,12 +8,14 @@ interface Props {
   legenda: string;
   valor?: number | string | null;
   sub?: string;
+  /** Mini-tabela dentro do botão: [rótulo, valor] em colunas. */
+  linhas?: [string, string | number | null | undefined][];
   variante?: 'normal' | 'alerta' | 'ouro';
   children?: ReactNode;
 }
 
 // Botão em relevo (3D) com ícone, legenda, número (quando existir) e detalhe. Link ou botão.
-export function BotaoTresD({ href, onClick, icone, legenda, valor, sub, variante = 'normal' }: Props) {
+export function BotaoTresD({ href, onClick, icone, legenda, valor, sub, linhas, variante = 'normal' }: Props) {
   const cls = `focusable btn3d ${variante === 'alerta' ? 'btn3d-alerta' : variante === 'ouro' ? 'btn3d-ouro' : ''}`;
   const conteudo = (
     <>
@@ -25,6 +27,16 @@ export function BotaoTresD({ href, onClick, icone, legenda, valor, sub, variante
         <span className="btn3d-legenda block">{legenda}</span>
         {sub && <span className="btn3d-sub block mt-0.5">{sub}</span>}
       </span>
+      {linhas && linhas.length > 0 && (
+        <span className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-white/20 pt-2 btn3d-sub">
+          {linhas.map(([r, v]) => (
+            <span key={r} className="flex flex-col">
+              <span className="opacity-70 text-[0.85em]">{r}</span>
+              <span className="font-bold text-[1.15em]">{v ?? '—'}</span>
+            </span>
+          ))}
+        </span>
+      )}
     </>
   );
   return href ? (

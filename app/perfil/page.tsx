@@ -118,6 +118,16 @@ export default function PerfilPage() {
   }, []);
 
   const [entrando, setEntrando] = useState<PerfilAssistindo | null>(null);
+
+  // Controle remoto: ao abrir a tela (ou trocar entre escolher/editar/PIN) o foco vai ao primeiro botão.
+  useEffect(() => {
+    if (carregando) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector<HTMLElement>('main .focusable, main button, main input');
+      if (el && (document.activeElement === document.body || !document.activeElement)) el.focus({ preventScroll: true });
+    }, 150);
+    return () => clearTimeout(t);
+  }, [carregando, editando, pedirPin, gerenciando]);
   const entrar = (p: PerfilAssistindo) => {
     definirPerfilAtivo(p);
     setEntrando(p);

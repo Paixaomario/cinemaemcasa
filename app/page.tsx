@@ -234,6 +234,18 @@ async function getSectionItems(section: HomeSection, jaUsados: Set<number>, fran
       .order('year', { ascending: false })
       .limit(QTD * 2);
     prioritarios = ((data || []) as Cinema[]).filter((c) => !jaUsados.has(c.id)).slice(0, QTD);
+  } else if (section.categorias.length > 0) {
+    // Demais seções: as chegadas dos últimos 14 dias nessa categoria abrem a linha (até 3), uma por franquia.
+    const filtro = section.categorias.map((c) => `category.ilike.%${String(c).replace(/[,()]/g, ' ')}%`).join(',');
+    const { data } = await supabaseServer
+      .from('cinema')
+      .select(COLS_CINEMA_LISTA)
+      .eq('type', 'movie')
+      .or(filtro)
+      .gte('created_at', new Date(Date.now() - 14 * 86_400_000).toISOString())
+      .order('created_at', { ascending: false })
+      .limit(8);
+    prioritarios = unicosPorFranquia(((data || []) as Cinema[]).filter((c) => !jaUsados.has(c.id)), franquiasUsadas, 3);
   }
 
   const ehLancamento = section.categorias.some((c) => /lan[cç]amento/i.test(c));
@@ -521,7 +533,9 @@ export default async function HomePage() {
                 <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">últimos 7 dias</span>
               </h2>
               <HorizontalRow
-                items={recemChegados.map((r) => ({ ...r, tipo: r.tipo as 'movie' | 'series' }))}
+                items={recemChegados
+                  .filter((r) => !infantil || !contemTermoAdulto(r.categoria))
+                  .map((r) => ({ ...r, tipo: r.tipo as 'movie' | 'series' }))}
               />
             </section>
           )
