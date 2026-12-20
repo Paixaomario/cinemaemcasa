@@ -20,7 +20,7 @@ export default async function AssistirFilmePage({ params, searchParams }: { para
   // "Continuar assistindo" nunca aparecia.
   const { data: usuario } = await supabaseServer.auth.getUser();
 
-  const startAt = Number(searchParams.t) > 0 ? Number(searchParams.t) : await lerPosicaoSalva(usuario.user?.id, String(filme.id));
+  const startAt = searchParams.t !== undefined && Number.isFinite(Number(searchParams.t)) ? Number(searchParams.t) : await lerPosicaoSalva(usuario.user?.id, String(filme.id));
 
   // Maratona de coleção: ?fila=id2,id3,... (só números; o primeiro é o próximo filme)
   const fila = (searchParams.fila || '').split(',').filter((x) => /^\d+$/.test(x)).slice(0, 30);

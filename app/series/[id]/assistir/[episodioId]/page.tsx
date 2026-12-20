@@ -52,7 +52,7 @@ export default async function AssistirEpisodioPage({
 
   const { data: marca } = await supabasePublic.from('marcas_abertura').select('inicio,fim').eq('serie_id', params.id).maybeSingle();
 
-  const startAt = Number(searchParams.t) > 0 ? Number(searchParams.t) : await lerPosicaoSalva(usuario.user?.id, String(-episodio.id_n));
+  const startAt = searchParams.t !== undefined && Number.isFinite(Number(searchParams.t)) ? Number(searchParams.t) : await lerPosicaoSalva(usuario.user?.id, String(-episodio.id_n));
 
   return (
     <Player

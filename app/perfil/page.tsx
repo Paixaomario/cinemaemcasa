@@ -519,6 +519,7 @@ export default function PerfilPage() {
         </button>
       </div>
       <a href="/juntos" className="focusable text-gold underline text-[1.0625rem]">Assistir juntos: combinar listas de dois perfis</a>
+      <button onClick={() => window.dispatchEvent(new Event('cec-instalar'))} className="focusable text-gold underline text-[1.0625rem]">Instalar como aplicativo</button>
       <EscalaTextoControle />
     </div>
   );

@@ -231,7 +231,7 @@ export function PlayerVideoJS({
         controls: false,
         fluid: false,
         fill: true,
-        preload: 'auto',
+        preload: (typeof localStorage !== 'undefined' && localStorage.getItem('cec-economia') === '1') ? 'metadata' : 'auto',
         playbackRates: [0.5, 1, 1.25, 1.5, 2],
         sources: [{ src: srcSeguro, type: guessType(srcSeguro) }],
         poster: poster || undefined
@@ -391,6 +391,14 @@ export function PlayerVideoJS({
   const [tocando, setTocando] = useState(false);
   const [duracao, setDuracao] = useState(0);
   const [tempo, setTempo] = useState(0);
+  // Pular abertura sozinho (opção deste aparelho, só quando a abertura tem marcas cadastradas).
+  useEffect(() => {
+    if (!aberturaFim || !ehEpisodio) return;
+    let ligado = false;
+    try { ligado = localStorage.getItem('cec-auto-abertura') === '1'; } catch { /* ok */ }
+    if (ligado && tempoAtual >= (aberturaInicio ?? 0) && tempoAtual < aberturaFim - 1) playerRef.current?.currentTime(aberturaFim);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Math.floor(tempoAtual)]);
   const [bufferAte, setBufferAte] = useState(0);
   const [volume, setVolume] = useState(1);
   const [mudo, setMudo] = useState(false);
@@ -736,7 +744,7 @@ export function PlayerVideoJS({
         <video ref={videoElRef} className="video-js w-full h-full" playsInline />
         {preCarregar && proximoSrc && (
           // Baixa o começo do próximo episódio em segundo plano (invisível e mudo).
-          <video src={normalizarUrlVideo(proximoSrc)} preload="auto" muted playsInline aria-hidden="true" className="hidden" />
+          <video src={normalizarUrlVideo(proximoSrc)} preload={(typeof localStorage !== 'undefined' && localStorage.getItem('cec-economia') === '1') ? 'none' : 'auto'} muted playsInline aria-hidden="true" className="hidden" />
         )}
       </div>
 

@@ -20,6 +20,17 @@ export function EscalaTextoAplicar() {
   return null;
 }
 
+function Interruptor({ chave, rotulo }: { chave: string; rotulo: string }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => { try { setOn(localStorage.getItem(chave) === '1'); } catch { /* ok */ } }, [chave]);
+  const alternar = () => { const v = !on; setOn(v); try { localStorage.setItem(chave, v ? '1' : '0'); } catch { /* ok */ } };
+  return (
+    <button onClick={alternar} aria-pressed={on} className={`focusable px-4 py-2 rounded-card text-[1rem] ${on ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>
+      {on ? '✓ ' : ''}{rotulo}
+    </button>
+  );
+}
+
 export function EscalaTextoControle() {
   const [atual, setAtual] = useState('');
   useEffect(() => { try { setAtual(localStorage.getItem(CHAVE) || ''); } catch { /* ok */ } }, []);
@@ -31,6 +42,10 @@ export function EscalaTextoControle() {
         {OPCOES.map((o) => (
           <button key={o.v} onClick={() => escolher(o.v)} aria-pressed={atual === o.v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${atual === o.v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{o.rotulo}</button>
         ))}
+      </div>
+      <div className="flex flex-wrap justify-center gap-2 mt-1">
+        <Interruptor chave="cec-auto-abertura" rotulo="Pular abertura sozinho" />
+        <Interruptor chave="cec-economia" rotulo="Economia de dados" />
       </div>
     </div>
   );

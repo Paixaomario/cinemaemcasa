@@ -134,6 +134,7 @@ export default function AdminPage() {
         <BotaoTresD href="/admin/editar" icone="edit" legenda="Editar título" sub="capa, sinopse, link, legenda, abertura" />
         <BotaoTresD href="/admin/catalogo" icone="heart-rate-monitor" legenda="Saúde do catálogo" valor={resumo.filmes !== null ? resumo.filmes : '—'} sub="filmes cadastrados" linhas={[['Séries', resumo.series], ['Episódios', resumo.episodios]]} />
         <BotaoTresD href="/admin/recentes" icone="clock-search" legenda="Últimos cadastros" sub="o que entrou hoje e se aparece em Recém Chegados" linhas={[['Último filme', (resumo.ultFilme || '—').slice(0, 18)], ['Última série', (resumo.ultSerie || '—').slice(0, 18)]]} />
+        <BotaoTresD href="/admin/duplicados" icone="copy" legenda="Títulos duplicados" sub="mesmo nome e ano" />
         <BotaoTresD href="/admin/importar" icone="file-import" legenda="Importar em lote" sub="vários filmes de uma vez" />
         <BotaoTresD href="/admin/programacao" icone="calendar-time" legenda="Programar seções" sub="data e hora (Natal etc.)" />
         <BotaoTresD href="/admin/secoes" icone="layout-list" legenda="Seções da Home" sub="ordem e visibilidade" />

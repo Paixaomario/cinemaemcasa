@@ -1192,3 +1192,12 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - Selo "✓ Visto" nas capas de filmes assistidos ≥90% (lib/vistos.ts, 1 consulta por sessão).
 - supabase/MELHORIAS-6.sql: `top_casa`, `relatorio_por_perfil`, tabela `saude_links` + agendamento semanal; rota `/api/saude-links`.
 - Notificação com botão "▶ Assistir"; página `/juntos`; `PreAquecer` na página do filme.
+
+## 79. Pop-up de instalação em todas as plataformas, extras
+- `InstalarApp`: pop-up central (Chrome/Edge/Brave/Opera/Samsung via instalador nativo; iPhone/iPad e Safari no Mac com passo a passo; Android sem evento com instrução manual). Não aparece na TV nem se já instalado; dispensado volta em 7 dias.
+- Pular abertura sozinho e Economia de dados (tela de perfis), "Recomeçar do início" em Continuar assistindo, página `/status`.
+
+## 79. Aviso com capa + sinopse, instalar app, duplicados, status
+- Push: um aviso por título (até 3 por rodada) com capa e ~3 linhas de sinopse; resumo semanal em lista.
+- Pop-up de instalar app cobre Chrome/Edge/Brave, Android, iPhone, Safari Mac e navegadores sem instalador (passo a passo); botão "Instalar como aplicativo" na tela de perfis.
+- /admin/duplicados e /status. sw.js v5.

@@ -31,12 +31,12 @@ export async function GET(req: Request) {
   const dias = umSo ? 365 : 7;
   const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString();
   const [{ data: filmes }, { data: series }] = await Promise.all([
-    admin.from('cinema').select('id,titulo,poster,banner,created_at').eq('type', 'movie').gte('created_at', desde).order('created_at', { ascending: false }).limit(umSo ? 1 : 30),
-    admin.from('series').select('id_n,titulo,poster,capa,created_at').gte('created_at', desde).order('created_at', { ascending: false }).limit(umSo ? 1 : 30)
+    admin.from('cinema').select('id,titulo,poster,banner,description,created_at').eq('type', 'movie').gte('created_at', desde).order('created_at', { ascending: false }).limit(umSo ? 1 : 30),
+    admin.from('series').select('id_n,titulo,poster,capa,descricao,created_at').gte('created_at', desde).order('created_at', { ascending: false }).limit(umSo ? 1 : 30)
   ]);
   let novos = [
-    ...(filmes || []).map((f: any) => ({ chave: `f${f.id}`, quando: f.created_at, titulo: f.titulo, imagem: f.poster || f.banner, url: `/filmes/${f.id}`, tipo: 'filme' })),
-    ...(series || []).map((s: any) => ({ chave: `s${s.id_n}`, quando: s.created_at, titulo: s.titulo, imagem: s.poster || s.capa, url: `/series/${s.id_n}`, tipo: 'série' }))
+    ...(filmes || []).map((f: any) => ({ chave: `f${f.id}`, quando: f.created_at, titulo: f.titulo, imagem: f.banner || f.poster, sinopse: f.description, url: `/filmes/${f.id}`, tipo: 'filme' })),
+    ...(series || []).map((s: any) => ({ chave: `s${s.id_n}`, quando: s.created_at, titulo: s.titulo, imagem: s.capa || s.poster, sinopse: s.descricao, url: `/series/${s.id_n}`, tipo: 'série' }))
   ].sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
 
   // Modo normal: cada título é avisado UMA vez (tabela avisos_enviados), então pode rodar várias vezes ao dia.
@@ -56,16 +56,24 @@ export async function GET(req: Request) {
   if (novos.length === 0) return NextResponse.json({ enviados: 0, motivo: 'sem novidades' });
 
   webpush.setVapidDetails('mailto:avisos@cinema-em-casa.local', pub, priv);
-  const nomes = novos.slice(0, 4).map((n) => n.titulo).join(', ');
-  const corpo = semana
-    ? `${novos.length} novidades nos últimos 7 dias: ${nomes}${novos.length > 4 ? ' e mais' : ''}`
-    : novos.length === 1 ? `Novo ${novos[0].tipo}: ${novos[0].titulo}` : `${novos.length} novidades: ${nomes}${novos.length > 4 ? ' e mais' : ''}`;
-  const carga = JSON.stringify({
-    titulo: semana ? 'Novidades da semana' : 'Temos novidades',
-    corpo,
-    url: novos.length === 1 && !semana ? novos[0].url : '/',
-    imagem: novos[0].imagem || null
-  });
+  const resumo = (t?: string | null) => {
+    const x = String(t || '').replace(/\s+/g, ' ').trim();
+    return x.length > 210 ? x.slice(0, 207).replace(/\s+\S*$/, '') + '…' : x;
+  };
+  // Cada título vira um aviso próprio com CAPA e SINOPSE (≈3 linhas): dá para ver a novidade sem abrir o app.
+  // Até 3 por rodada; o que sobrar vai na próxima (só os enviados são marcados como avisados).
+  const enviar = semana ? [] : novos.slice(0, 3);
+  const cargas = semana
+    ? [{
+        titulo: 'Novidades da semana',
+        corpo: `${novos.length} novidades nos últimos 7 dias:\n` + novos.slice(0, 5).map((n) => `• ${n.titulo}`).join('\n') + (novos.length > 5 ? '\n e mais…' : ''),
+        url: '/', imagem: novos[0].imagem || null, tag: 'semana'
+      }]
+    : enviar.map((n) => ({
+        titulo: `Novo ${n.tipo}: ${n.titulo}`,
+        corpo: resumo(n.sinopse) || 'Já está disponível no Cinema em Casa.',
+        url: n.url, imagem: n.imagem || null, tag: n.chave
+      }));
 
   // active nulo conta como ativo (aparelhos cadastrados antes sem esse campo preenchido)
   const { data: subs, error: erroSubs } = await admin.from('push_subscriptions').select('id,subscription_data').or('active.is.null,active.eq.true').limit(500);
@@ -73,13 +81,13 @@ export async function GET(req: Request) {
   const falhas: string[] = [];
   for (const s of subs || []) {
     try {
-      await webpush.sendNotification(s.subscription_data as any, carga);
+      for (const c of cargas) await webpush.sendNotification(s.subscription_data as any, JSON.stringify(c));
       enviados++;
     } catch (e: any) {
       falhas.push(String(e?.statusCode || e?.message || 'erro').slice(0, 60));
       if (e?.statusCode === 404 || e?.statusCode === 410) await admin.from('push_subscriptions').update({ active: false }).eq('id', s.id);
     }
   }
-  if (marcar && enviados > 0) await admin.from('avisos_enviados').upsert(novos.map((n) => ({ chave: n.chave })));
+  if (marcar && enviados > 0) await admin.from('avisos_enviados').upsert(enviar.map((n) => ({ chave: n.chave })));
   return NextResponse.json({ enviados, aparelhos: (subs || []).length, falhas: falhas.slice(0, 5), erroBanco: erroSubs?.message ?? null });
 }

@@ -59,6 +59,10 @@ function Cartao({ item }: { item: Item }) {
   );
 }
 
+function Recomecar({ href }: { href: string }) {
+  return <a href={`${href.split('?')[0]}?t=0`} className="focusable inline-block text-[0.75rem] text-gold underline px-0.5 pt-0.5">Recomeçar do início</a>;
+}
+
 export function ContinuarRow({ items }: { items: Item[] }) {
   const ref = useRef<HTMLDivElement>(null);
   if (items.length === 0) return null;
@@ -71,6 +75,7 @@ export function ContinuarRow({ items }: { items: Item[] }) {
       {items.map((item) => (
         <div key={item.id} data-carousel-card="true" className="shrink-0 w-[62vw] sm:w-[34vw] md:w-[24vw] lg:w-[19vw] xl:w-[16vw]" style={{ scrollSnapAlign: 'start' }}>
           <Cartao item={item} />
+          <Recomecar href={item.href} />
         </div>
       ))}
     </div>
