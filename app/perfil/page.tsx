@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { AvatarHumano, CHAVES_AVATAR } from '@/components/AvatarHumano';
@@ -29,7 +30,9 @@ function extrasPerfil(e: Partial<PerfilAssistindo>) {
     idioma_legenda: e.idioma_legenda || 'off',
     idioma_audio: e.idioma_audio || 'auto',
     autoplay: e.autoplay !== false,
-    limite_minutos: e.infantil && e.limite_minutos ? e.limite_minutos : null
+    limite_minutos: e.infantil && e.limite_minutos ? e.limite_minutos : null,
+    // só envia quando usado (exige MELHORIAS-4.sql); nulo apaga o horário
+    ...(e.id || e.horario_ate ? { horario_ate: e.infantil && e.horario_ate ? e.horario_ate : null } : {})
   };
 }
 
@@ -201,6 +204,7 @@ export default function PerfilPage() {
   const apagar = async () => {
     if (!editando?.id || !userId) return;
     if (perfis.length <= 1) return setErro('A conta precisa ter pelo menos um perfil.');
+    if (!window.confirm('Apagar este perfil e o histórico dele?')) return;
     await supabaseBrowser.from('perfis_assistindo').delete().eq('id', editando.id);
     limparPerfilAtivo();
     setEditando(null);
@@ -221,14 +225,16 @@ export default function PerfilPage() {
   };
 
   if (entrando) {
-    return (
-      <div className="fixed inset-0 z-[500] bg-black flex flex-col items-center justify-center gap-5">
-        <Avatar perfil={entrando} tamanho={112} />
-        <p className="text-[1.125rem] text-white/90">{entrando.nome}</p>
-        <div className="w-[200px] h-1 bg-white/15 rounded-full overflow-hidden">
+    // Portal no <body>: a tela "entrando" fica SEMPRE centralizada, mesmo com animações/rolagem na página.
+    return createPortal(
+      <div style={{ position: 'fixed', left: 0, top: 0, width: '100vw', height: '100vh', zIndex: 500, background: '#000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1.25rem' }}>
+        <Avatar perfil={entrando} tamanho={tamAvatar} />
+        <p style={{ fontSize: 'clamp(1.125rem,2vw,2.4rem)' }} className="text-white/90">{entrando.nome}</p>
+        <div className="w-[min(60vw,260px)] h-1 bg-white/15 rounded-full overflow-hidden">
           <div className="h-full w-1/2 bg-gold rounded-full animate-pulse" />
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
@@ -352,6 +358,19 @@ export default function PerfilPage() {
                 <option value="es">Espanhol</option>
               </select>
             </label>
+            {editando.infantil && (
+              <label className="flex items-center justify-between gap-3">
+                Só pode assistir até
+                <select
+                  value={editando.horario_ate || 0}
+                  onChange={(e) => setEditando({ ...editando, horario_ate: Number(e.target.value) || null })}
+                  className={selectCls}
+                >
+                  <option value={0}>Qualquer horário</option>
+                  {[18, 19, 20, 21, 22].map((h) => <option key={h} value={h}>{h}h</option>)}
+                </select>
+              </label>
+            )}
             {editando.infantil && (
               <label className="flex items-center justify-between gap-3">
                 Limite de tela por dia

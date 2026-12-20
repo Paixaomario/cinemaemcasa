@@ -35,3 +35,7 @@ revoke all on function public.relatorio_resumo(int) from public, anon;
 grant execute on function public.relatorio_resumo(int) to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- Horário permitido do perfil infantil (hora a partir da qual não assiste mais)
+alter table public.perfis_assistindo add column if not exists horario_ate smallint;
+notify pgrst, 'reload schema';

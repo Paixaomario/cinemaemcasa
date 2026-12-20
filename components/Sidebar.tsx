@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Logo } from './Logo';
 import { AvatarHumano } from './AvatarHumano';
 import { lerPerfilAtivo } from '@/lib/perfilAtivo';
+import { useAdmin, Bolinha } from '@/lib/useAdmin';
 
 const ITEMS = [
   { href: '/', label: 'Início', icon: 'home' },
@@ -27,6 +28,7 @@ const ITEMS = [
 export function Sidebar() {
   const pathname = usePathname();
   const [forcarFechado, setForcarFechado] = useState(false);
+  const { pedidos } = useAdmin();
   const [perfil, setPerfil] = useState<{ avatar: string; foto?: string | null } | null>(null);
   useEffect(() => {
     const p = lerPerfilAtivo();
@@ -112,7 +114,10 @@ export function Sidebar() {
           onClick={aoClicarItem}
           className="focusable flex items-center gap-3 pl-[1.5rem] pr-[3px] py-[clamp(0.3rem,1.3vh,0.75rem)] text-sm text-white/90 hover:text-white whitespace-nowrap"
         >
-          <i className="ti ti-settings text-[clamp(1.4rem,3.4vh,1.875rem)] shrink-0 text-white" aria-hidden="true" />
+          <span className="relative shrink-0">
+            <i className="ti ti-settings text-[clamp(1.4rem,3.4vh,1.875rem)] text-white" aria-hidden="true" />
+            <Bolinha n={pedidos} />
+          </span>
           <span
             className="
               max-w-0 opacity-0 overflow-hidden

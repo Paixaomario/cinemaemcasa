@@ -33,6 +33,29 @@ export function NovidadesSino() {
   const [itens, setItens] = useState<Novo[]>([]);
   const [aberto, setAberto] = useState(false);
   const [vistoEm, setVistoEm] = useState(0);
+  const [pedidos, setPedidos] = useState<{ id: string; titulo: string }[]>([]);
+
+  // Pedidos de título já atendidos (aviso único por pedido)
+  useEffect(() => {
+    if (pathname.includes('/assistir') || pathname.startsWith('/login')) return;
+    (async () => {
+      try {
+        const { data: u } = await supabaseBrowser.auth.getUser();
+        if (!u.user) return;
+        const { data } = await supabaseBrowser.from('pedidos_titulo').select('id,titulo').eq('user_id', u.user.id).eq('status', 'atendido').order('criado_em', { ascending: false }).limit(5);
+        const vistos: string[] = JSON.parse(localStorage.getItem('pedidos_vistos') || '[]');
+        setPedidos(((data || []) as any[]).filter((p) => !vistos.includes(p.id)));
+      } catch { /* tabela ausente ou sem login */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const marcarPedidoVisto = (id: string) => {
+    setPedidos((l) => l.filter((p) => p.id !== id));
+    try {
+      const vistos: string[] = JSON.parse(localStorage.getItem('pedidos_vistos') || '[]');
+      localStorage.setItem('pedidos_vistos', JSON.stringify([...vistos, id].slice(-100)));
+    } catch { /* ignora */ }
+  };
 
   const oculto = pathname.includes('/assistir') || pathname.startsWith('/login') || pathname.startsWith('/perfil') || pathname.startsWith('/redefinir');
 
@@ -111,7 +134,7 @@ export function NovidadesSino() {
 
   if (oculto) return null;
 
-  const novos = itens.filter((i) => new Date(i.created_at).getTime() > vistoEm).length;
+  const novos = itens.filter((i) => new Date(i.created_at).getTime() > vistoEm).length + pedidos.length;
 
   const alternar = () => {
     setAberto((v) => !v);
@@ -141,11 +164,17 @@ export function NovidadesSino() {
         )}
       </button>
       {aberto && (
-        <div className="absolute right-0 mt-2 w-[310px] max-w-[calc(100vw-24px)] max-h-[70vh] overflow-y-auto bg-panel border border-border rounded-card p-2 shadow-[0_6px_24px_rgba(0,0,0,0.7)]">
+        <div className="absolute right-0 mt-2 w-[clamp(310px,26vw,640px)] max-w-[calc(100vw-24px)] max-h-[70vh] overflow-y-auto bg-panel border border-border rounded-card p-2 shadow-[0_6px_24px_rgba(0,0,0,0.7)]">
           <p className="text-[0.75rem] text-textmuted px-2 py-1">Chegou nos últimos 7 dias</p>
-          {itens.length === 0 && <p className="text-[0.8125rem] px-2 py-2 text-white/70">Nada novo por enquanto.</p>}
+          {pedidos.map((p) => (
+            <Link key={p.id} href={`/busca`} onClick={() => { marcarPedidoVisto(p.id); setAberto(false); }} className="focusable flex items-center gap-3 px-2 py-2 text-[0.8125rem] text-white rounded hover:bg-white/10 border-b border-white/10">
+              <i className="ti ti-circle-check text-2xl text-green-400 shrink-0" aria-hidden="true" />
+              <span className="leading-snug">Seu pedido &ldquo;{p.titulo}&rdquo; foi adicionado! Procure na busca.</span>
+            </Link>
+          ))}
+          {itens.length === 0 && pedidos.length === 0 && <p className="text-[0.8125rem] px-2 py-2 text-white/70">Nada novo por enquanto.</p>}
           {itens.map((i) => (
-            <Link key={i.id} href={i.href || `/filmes/${i.id}`} onClick={() => setAberto(false)} className="focusable flex items-center gap-3 px-2 py-2 text-[0.8125rem] text-white rounded hover:bg-white/10">
+            <Link key={i.id} href={i.href || `/filmes/${i.id}`} onClick={() => setAberto(false)} className="focusable flex items-center gap-3 px-2 py-2 text-[clamp(0.8125rem,1.1vw,1.5rem)] text-white rounded hover:bg-white/10">
               {i.capa ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={i.capa} alt="" loading="lazy" className="w-[44px] h-[66px] object-cover rounded shrink-0 bg-black" />

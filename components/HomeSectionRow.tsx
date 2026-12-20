@@ -19,7 +19,7 @@ interface Props {
 export function HomeSectionRow({ titulo, items, total, destaque: destaqueRecebido }: Props) {
   if (items.length === 0) return null;
   // Seção de Natal sempre ganha o layout natalino (a programação define quando aparece).
-  const destaque = destaqueRecebido || (normalizar(titulo).includes('natal') ? 'natal' : null);
+  const destaque = normalizar(titulo).includes('natal') ? 'natal' : destaqueRecebido || null;
 
   return (
     <section className={`secao-tela-cheia py-6 md:py-4 ${destaque === 'neon' ? 'secao-neon' : ''} ${destaque === 'natal' ? 'secao-natal' : ''}`}>

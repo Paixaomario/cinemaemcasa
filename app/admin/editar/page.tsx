@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { VoltarAdmin } from '@/components/BotaoTresD';
 import { AreaRestrita } from '@/components/AreaRestrita';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -43,6 +44,8 @@ export default function EditarTituloPage() {
   const [msg, setMsg] = useState('');
   const [aberIni, setAberIni] = useState('');
   const [aberFim, setAberFim] = useState('');
+  const [legPt, setLegPt] = useState('');
+  const [audPt, setAudPt] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -70,6 +73,8 @@ export default function EditarTituloPage() {
     setMsg('');
     setAberIni('');
     setAberFim('');
+    setLegPt(data?.subtitles?.pt || '');
+    setAudPt(data?.audio_tracks?.pt || '');
     if (tipo === 'series' && data) {
       const { data: m } = await supabaseBrowser.from('marcas_abertura').select('inicio,fim').eq('serie_id', id).maybeSingle();
       if (m) { setAberIni(String(m.inicio)); setAberFim(String(m.fim)); }
@@ -83,6 +88,16 @@ export default function EditarTituloPage() {
       const v = item[col];
       mudancas[col] = v === '' || v === undefined ? null : (col === 'year' || col === 'ano') ? Number(v) || null : v;
     });
+    if (tipo === 'cinema') {
+      // legenda/áudio em português: junta ao que já existe (outros idiomas ficam intactos)
+      const junta = (atual: any, url: string) => {
+        const o = { ...(atual && typeof atual === 'object' ? atual : {}) } as Record<string, string>;
+        if (url.trim()) o.pt = url.trim(); else delete o.pt;
+        return o;
+      };
+      mudancas.subtitles = junta(item.subtitles, legPt);
+      mudancas.audio_tracks = junta(item.audio_tracks, audPt);
+    }
     const { error } = await supabaseBrowser.from(tipo).update(mudancas).eq(idCol, item[idCol]);
     setMsg(error ? `Não salvou: ${error.message} (rode supabase/MELHORIAS-3.sql)` : 'Salvo!');
   };
@@ -103,7 +118,7 @@ export default function EditarTituloPage() {
 
   return (
     <div className="px-6 pt-10 pb-24 max-w-[760px]">
-      <Link href="/admin" className="text-[0.75rem] underline">← Admin</Link>
+      <VoltarAdmin />
       <h1 className="text-xl font-medium my-3">Editar título</h1>
       <div className="flex gap-2 mb-3">
         {(['cinema', 'series'] as Tipo[]).map((t) => (
@@ -138,6 +153,18 @@ export default function EditarTituloPage() {
               )}
             </label>
           ))}
+          {tipo === 'cinema' && (
+            <>
+              <label className="text-[0.75rem] text-white/70 flex flex-col gap-1">
+                Legenda em português (link .vtt) — vazio remove
+                <input value={legPt} onChange={(e) => setLegPt(e.target.value)} placeholder="https://…/arquivo.vtt" className="bg-card border border-border rounded-card px-3 py-2 text-sm text-white" />
+              </label>
+              <label className="text-[0.75rem] text-white/70 flex flex-col gap-1">
+                Áudio em português (link do arquivo de áudio) — vazio remove
+                <input value={audPt} onChange={(e) => setAudPt(e.target.value)} placeholder="https://…/audio.mp3" className="bg-card border border-border rounded-card px-3 py-2 text-sm text-white" />
+              </label>
+            </>
+          )}
           <button onClick={salvar} className="focusable bg-accent rounded-card px-5 py-2.5 text-sm font-medium self-start">Salvar alterações</button>
 
           {tipo === 'series' && (

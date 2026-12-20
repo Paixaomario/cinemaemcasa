@@ -12,6 +12,7 @@ export interface PerfilAssistindo {
   idioma_audio?: string | null; // 'auto' | 'pt' | 'en' | 'es'
   autoplay?: boolean | null; // toca o próximo episódio sozinho
   limite_minutos?: number | null; // limite diário de tela (perfil infantil)
+  horario_ate?: number | null; // hora (0-23) a partir da qual o perfil infantil não assiste mais
 }
 
 export const AVATARES: Record<string, { emoji: string; cor: string }> = {

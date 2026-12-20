@@ -47,6 +47,8 @@ interface TitleCardProps {
   tall?: boolean;
   /** Adicionado há menos de 14 dias (mostra o selo NOVO). */
   novo?: boolean;
+  /** 0–100: barra de progresso (Continuar assistindo). */
+  progresso?: number | null;
 }
 
 // Ícones em SVG embutido (não dependem de nenhuma fonte de ícones
@@ -84,7 +86,8 @@ export function TitleCard({
   tmdbId,
   tipo,
   tall,
-  novo
+  novo,
+  progresso
 }: TitleCardProps) {
   // Série com episódio novo: 1 consulta por sessão, compartilhada (lib/novidades.ts).
   const [epNovo, setEpNovo] = useState(false);
@@ -219,6 +222,11 @@ export function TitleCard({
         <span className="absolute top-1.5 left-0 bg-gold text-black text-[0.625rem] md:text-[0.6875rem] font-extrabold tracking-wide px-2 py-0.5 rounded-r-sm shadow">
           {epNovo ? 'NOVO EPISÓDIO' : 'NOVO'}
         </span>
+      )}
+      {typeof progresso === 'number' && progresso > 0 && (
+        <div className="absolute inset-x-0 bottom-0 h-[5px] bg-white/25 z-10" aria-label={`${Math.round(progresso)}% assistido`}>
+          <div className="h-full bg-gold" style={{ width: `${Math.min(100, progresso)}%` }} />
+        </div>
       )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2 pt-9 pb-2 flex items-center justify-between">
         {ano ? <span className="text-[0.8125rem] leading-none font-bold text-white/90">{ano}</span> : <span />}

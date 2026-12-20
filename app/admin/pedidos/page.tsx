@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { VoltarAdmin } from '@/components/BotaoTresD';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -22,6 +23,7 @@ export default function AdminPedidosPage() {
     await supabaseBrowser.from('pedidos_titulo').update({ status }).eq('id', id);
   };
   const apagar = async (id: string) => {
+    if (!window.confirm('Apagar este pedido?')) return;
     setLista((l) => (l || []).filter((p) => p.id !== id));
     await supabaseBrowser.from('pedidos_titulo').delete().eq('id', id);
   };
@@ -32,7 +34,7 @@ export default function AdminPedidosPage() {
 
   return (
     <div className="px-6 pt-10 pb-24 max-w-[800px]">
-      <Link href="/admin" className="text-[0.75rem] underline">← Admin</Link>
+      <VoltarAdmin />
       <h1 className="text-xl font-medium my-3">Pedidos de títulos</h1>
       {erro && <p className="text-red-400 text-sm mb-3">{erro}</p>}
       {lista && lista.length === 0 && !erro && <p className="text-sm text-white/70">Nenhum pedido ainda.</p>}

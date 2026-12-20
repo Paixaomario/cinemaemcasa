@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   const admin = createClient(url, chave, { auth: { persistSession: false } });
   const { data: link, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email });
   const hash = link?.properties?.hashed_token;
-  if (error || !hash) return NextResponse.json({ erro: 'Não foi possível autorizar a TV.' }, { status: 500 });
+  if (error || !hash) return NextResponse.json({ erro: 'Não foi possível autorizar a TV: ' + (error?.message || 'sem token') }, { status: 500 });
 
   const { data: ok, error: e2 } = await admin
     .from('vinculos_tv')

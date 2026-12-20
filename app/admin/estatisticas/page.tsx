@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { VoltarAdmin } from '@/components/BotaoTresD';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -43,7 +44,7 @@ export default function EstatisticasPage() {
 
   return (
     <div className="min-h-screen px-6 md:px-10 pt-20 pb-10">
-      <Link href="/admin" className="text-textmuted text-sm">← Admin</Link>
+      <VoltarAdmin />
       <h1 className="text-3xl font-heading font-bold my-4">Mais assistidos</h1>
       <div className="flex gap-2 mb-6">
         {[7, 30, 90].map((d) => (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { VoltarAdmin } from '@/components/BotaoTresD';
 import { AreaRestrita } from '@/components/AreaRestrita';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -96,7 +97,7 @@ export default function CatalogoPage() {
 
   return (
     <div className="min-h-screen px-6 md:px-10 pt-20 pb-10 max-w-4xl">
-      <Link href="/admin" className="text-textmuted text-sm">← Admin</Link>
+      <VoltarAdmin />
       <h1 className="text-3xl font-heading font-bold my-4">Saúde do catálogo</h1>
       {carregando ? (
         <p className="text-textmuted">Lendo o catálogo…</p>

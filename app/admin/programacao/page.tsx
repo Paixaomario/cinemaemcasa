@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { VoltarAdmin } from '@/components/BotaoTresD';
 import { AreaRestrita } from '@/components/AreaRestrita';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -69,6 +70,7 @@ export default function AdminProgramacaoPage() {
     carregar();
   };
   const apagar = async (r: Regra) => {
+    if (!window.confirm('Apagar esta regra de programação?')) return;
     await supabaseBrowser.from('secoes_programadas').delete().eq('id', r.id);
     carregar();
   };
@@ -78,7 +80,7 @@ export default function AdminProgramacaoPage() {
 
   return (
     <div className="px-6 md:px-10 pt-10 pb-24 max-w-[820px]">
-      <Link href="/admin" className="text-[0.75rem] text-white underline">← Administração</Link>
+      <VoltarAdmin />
       <h1 className="text-xl font-medium mt-3 mb-1">Programação de seções</h1>
       <p className="text-[0.8125rem] text-textmuted mb-5">
         A seção cujo nome contém o trecho aparece só entre as datas (horário do seu aparelho). Sem datas = sempre visível.

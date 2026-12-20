@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { VoltarAdmin } from '@/components/BotaoTresD';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -29,7 +30,7 @@ export default function AoVivoPage() {
 
   return (
     <div className="px-6 pt-10 pb-10 max-w-[900px]">
-      <Link href="/admin" className="text-[0.875rem] underline">← Admin</Link>
+      <VoltarAdmin />
       <h1 className="text-2xl font-medium my-3">Quem está assistindo agora</h1>
       <p className="text-white/60 text-sm mb-4">Telas ativas nos últimos 15 minutos · {linhas?.length ?? 0} tela(s) · {porConta.size} conta(s)</p>
       {erro && <p className="text-red-400 text-sm mb-3">{erro}</p>}

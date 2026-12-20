@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { VoltarAdmin } from '@/components/BotaoTresD';
 import { AreaRestrita } from '@/components/AreaRestrita';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -56,10 +57,7 @@ export default function AdminSecoesPage() {
 
   return (
     <div className="px-6 pt-10 pb-10">
-      <Link href="/admin" className="text-[0.75rem] text-textmuted mb-4 inline-block">
-        <i className="ti ti-arrow-left mr-1" aria-hidden="true" />
-        Voltar
-      </Link>
+      <VoltarAdmin />
       <h1 className="text-xl font-medium mb-2">Seções da Home</h1>
       <p className="text-[0.8125rem] text-textmuted mb-6">
         Liga/desliga seções sem mexer no Supabase. Pra criar uma seção nova, mudar categoria,

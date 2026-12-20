@@ -15,26 +15,14 @@ function chaveParaBytes(b64: string) {
 // navegador suporta e a chave VAPID estiver configurada na Vercel.
 export function AtivarAvisos() {
   const [msgErro, setMsgErro] = useState('');
-  const [estado, setEstado] = useState<'oculto' | 'pronto' | 'ativo' | 'negado'>('oculto');
+  const [estado, setEstado] = useState<'oculto' | 'pronto' | 'ativo' | 'negado' | 'semsuporte' | 'semchave'>('oculto');
 
-  useEffect(() => {
-    if (!CHAVE_PUBLICA || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
-    if (Notification.permission === 'denied') return setEstado('negado');
-    navigator.serviceWorker.ready
-      .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setEstado(sub ? 'ativo' : 'pronto'))
-      .catch(() => {});
-  }, []);
-
-  const ativar = async () => {
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') return setEstado('negado');
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(CHAVE_PUBLICA) });
+  // Grava (ou regrava) o aparelho no banco. Também roda sozinho quando o navegador já tinha
+  // permissão de antes, mas o aparelho nunca chegou a ser salvo (versões antigas).
+  const salvar = async (sub: PushSubscription) => {
     const { data: u } = await supabaseBrowser.auth.getUser();
-    if (!u.user) return;
+    if (!u.user) return 'Entre na sua conta para ativar os avisos.';
     const nome = navigator.userAgent.slice(0, 80);
-    // evita duplicar o mesmo aparelho
     await supabaseBrowser.from('push_subscriptions').delete().eq('user_id', u.user.id).eq('device_name', nome);
     let { error } = await supabaseBrowser.from('push_subscriptions').insert({
       user_id: u.user.id,
@@ -44,11 +32,47 @@ export function AtivarAvisos() {
       active: true
     });
     if (error) {
-      // tabela sem alguma coluna: tenta o mínimo
       ({ error } = await supabaseBrowser.from('push_subscriptions').insert({ user_id: u.user.id, subscription_data: sub.toJSON() }));
     }
-    if (error) { setMsgErro('Não foi possível salvar o aparelho: ' + error.message); return; }
-    setEstado('ativo');
+    return error ? 'Não foi possível salvar o aparelho: ' + error.message : '';
+  };
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      setEstado('semsuporte');
+      return;
+    }
+    if (!CHAVE_PUBLICA) return setEstado('semchave');
+    if (Notification.permission === 'denied') return setEstado('negado');
+    navigator.serviceWorker.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then(async (sub) => {
+        if (sub) {
+          setEstado('ativo');
+          const e = await salvar(sub); // garante que o aparelho está no banco
+          if (e) setMsgErro(e);
+        } else setEstado('pronto');
+      })
+      .catch(() => setEstado('pronto'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const ativar = async () => {
+    setMsgErro('');
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return setEstado('negado');
+      const reg = await navigator.serviceWorker.ready;
+      const antiga = await reg.pushManager.getSubscription();
+      if (antiga) await antiga.unsubscribe().catch(() => {}); // recomeça limpo (chave nova)
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(CHAVE_PUBLICA) });
+      const e = await salvar(sub);
+      if (e) return setMsgErro(e);
+      setEstado('ativo');
+      try { await reg.showNotification('Avisos ativados ✅', { body: 'Você vai receber as novidades do Cinema em Casa neste aparelho.', icon: '/icons/icon-192.png' }); } catch { /* sem permissão */ }
+    } catch (e: any) {
+      setMsgErro('Não foi possível ativar: ' + (e?.message || 'erro desconhecido') + (/iPhone|iPad/.test(navigator.userAgent) ? ' (no iPhone, instale o app na Tela de Início primeiro)' : ''));
+    }
   };
 
   if (estado === 'oculto') return null;
@@ -57,7 +81,14 @@ export function AtivarAvisos() {
       {estado === 'pronto' && (
         <button onClick={ativar} className="focusable text-[0.75rem] text-gold underline">Avisar neste aparelho quando chegar filme novo</button>
       )}
-      {estado === 'ativo' && <p className="text-[0.75rem] text-white/60">Avisos ativados neste aparelho.</p>}
+      {estado === 'ativo' && (
+        <p className="text-[0.75rem] text-white/60">
+          Avisos ativados neste aparelho.{' '}
+          <button onClick={ativar} className="focusable underline text-gold">Reativar</button>
+        </p>
+      )}
+      {estado === 'semsuporte' && <p className="text-[0.75rem] text-white/60">Este navegador não recebe avisos. No iPhone, instale o app na Tela de Início.</p>}
+      {estado === 'semchave' && <p className="text-[0.75rem] text-white/60">Avisos ainda não configurados (falta a chave na Vercel).</p>}
       {msgErro && <p className="text-[0.75rem] text-red-400">{msgErro}</p>}
       {estado === 'negado' && <p className="text-[0.75rem] text-white/60">Avisos bloqueados no navegador.</p>}
     </div>

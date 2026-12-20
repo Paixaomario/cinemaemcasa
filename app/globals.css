@@ -358,3 +358,42 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 @media (prefers-reduced-motion: reduce) {
   .entrada-pagina, .esqueleto { animation: none; }
 }
+
+/* Botões 3D (admin e atalhos): relevo azul profundo com borda dourada, afundam ao clicar/focar */
+.btn3d {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  padding: clamp(0.9rem, 1.4vw, 1.8rem);
+  min-height: clamp(7.5rem, 11vw, 13rem);
+  border-radius: 1rem;
+  color: #fff;
+  background: linear-gradient(160deg, #2a6aa0 0%, #1d4e7a 45%, #123456 100%);
+  border: 1px solid rgba(232, 201, 122, 0.45);
+  border-bottom-width: 0;
+  box-shadow: 0 0.4rem 0 #0a2238, 0 0.9rem 1.4rem rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+  cursor: pointer;
+}
+.btn3d:hover { filter: brightness(1.12); }
+.btn3d:active, .btn3d:focus-visible {
+  transform: translateY(0.3rem);
+  box-shadow: 0 0.1rem 0 #0a2238, 0 0.4rem 0.8rem rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.btn3d-alerta {
+  background: linear-gradient(160deg, #a63a3a 0%, #7a1d1d 50%, #4f1010 100%);
+  box-shadow: 0 0.4rem 0 #2e0808, 0 0.9rem 1.4rem rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.btn3d-ouro {
+  background: linear-gradient(160deg, #f1d98f 0%, #e8c97a 45%, #b8963f 100%);
+  color: #1a1204;
+  box-shadow: 0 0.4rem 0 #6e5818, 0 0.9rem 1.4rem rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.btn3d-num { font-size: clamp(1.8rem, 3.2vw, 4rem); font-weight: 800; line-height: 1; color: #e8c97a; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+.btn3d-ouro .btn3d-num { color: #1a1204; text-shadow: none; }
+.btn3d-legenda { font-size: clamp(0.95rem, 1.3vw, 1.7rem); font-weight: 600; line-height: 1.2; }
+.btn3d-sub { font-size: clamp(0.75rem, 1vw, 1.3rem); opacity: 0.8; }
+.btn3d-icone { font-size: clamp(1.4rem, 2vw, 2.6rem); opacity: 0.95; }

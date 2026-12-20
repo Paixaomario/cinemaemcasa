@@ -20,6 +20,7 @@ interface Item {
   categoria?: string | null;
   fundo?: string | null;
   novo?: boolean;
+  progresso?: number | null;
 }
 
 interface Props {
@@ -75,6 +76,7 @@ export function HorizontalRow({ items }: Props) {
             categoria={item.categoria}
             fundo={item.fundo}
             novo={item.novo}
+            progresso={item.progresso}
             tall
           />
         </div>

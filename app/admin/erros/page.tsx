@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { VoltarAdmin } from '@/components/BotaoTresD';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -24,6 +25,7 @@ export default function ErrosPlayerPage() {
   useEffect(() => { carregar(); }, []);
 
   const apagar = async (id: string) => {
+    if (!window.confirm('Apagar este registro de erro?')) return;
     setLinhas((l) => (l || []).filter((x) => x.id !== id));
     await supabaseBrowser.from('erros_player').delete().eq('id', id);
   };
@@ -52,7 +54,7 @@ export default function ErrosPlayerPage() {
 
   return (
     <div className="px-6 pt-10 pb-10 max-w-[900px]">
-      <Link href="/admin" className="text-[0.75rem] underline">← Admin</Link>
+      <VoltarAdmin />
       <h1 className="text-xl font-medium my-3">Erros do player (últimos 30 dias)</h1>
       {erro && <p className="text-red-400 text-sm mb-3">{erro}</p>}
       {linhas === null && <p className="text-white/60 text-sm">Carregando…</p>}

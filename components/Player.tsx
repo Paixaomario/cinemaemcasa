@@ -156,7 +156,7 @@ export function PlayerVideoJS({
   const registrarAtividade = () => {
     setControlesVisiveis(true);
     if (timerInatividade.current) clearTimeout(timerInatividade.current);
-    timerInatividade.current = setTimeout(() => setControlesVisiveis(false), 3000);
+    timerInatividade.current = setTimeout(() => setControlesVisiveis(false), document.documentElement.hasAttribute('data-tv') ? 8000 : 3000);
   };
 
   useEffect(() => {
@@ -379,6 +379,18 @@ export function PlayerVideoJS({
   const [velocidade, setVelocidade] = useState(1);
   const [telaCheia, setTelaCheia] = useState(false);
   const [menu, setMenu] = useState<null | 'faixas' | 'vel' | 'mais'>(null);
+  const mostrarRef = useRef(true);
+  const menuRef = useRef<null | 'faixas' | 'vel' | 'mais'>(null);
+  const menuAnteriorRef = useRef<null | 'faixas' | 'vel' | 'mais'>(null);
+  // Controle remoto: ao abrir um menu o foco entra nele; ao fechar volta ao botão de play.
+  useEffect(() => {
+    if (menu) {
+      setTimeout(() => raizRef.current?.querySelector<HTMLElement>('[data-menu-player] .focusable')?.focus({ preventScroll: true }), 50);
+    } else if (menuAnteriorRef.current) {
+      setTimeout(() => raizRef.current?.querySelector<HTMLElement>('[data-foco-inicial]')?.focus({ preventScroll: true }), 50);
+    }
+    menuAnteriorRef.current = menu;
+  }, [menu]);
 
   // Temporizador de sono: pausa o vídeo depois de X minutos.
   const [sonoAte, setSonoAte] = useState<number | null>(null);
@@ -397,6 +409,23 @@ export function PlayerVideoJS({
 
   // Limite diário de tela do perfil (minutos). Contado no aparelho, a cada 30 s de vídeo tocando.
   const [limiteAtingido, setLimiteAtingido] = useState(false);
+  const [foraDoHorario, setForaDoHorario] = useState(false);
+  // Horário permitido (perfil infantil): depois das X h (até as 6 h) o vídeo não toca.
+  useEffect(() => {
+    const pf = lerPerfilAtivo();
+    const ate = pf?.horario_ate;
+    if (!pf || !ate) return;
+    const checar = () => {
+      const h = new Date().getHours();
+      if (h >= ate || h < 6) {
+        (playerRef.current as any)?.pause();
+        setForaDoHorario(true);
+      }
+    };
+    checar();
+    const t = setInterval(checar, 60000);
+    return () => clearInterval(t);
+  }, []);
   const tocandoRef = useRef(false);
   useEffect(() => { tocandoRef.current = tocando; }, [tocando]);
   useEffect(() => {
@@ -526,26 +555,80 @@ export function PlayerVideoJS({
     return { x, t: (x / r.width) * duracao };
   };
 
-  // atalhos de teclado (como na Netflix)
+  // atalhos de teclado (como na Netflix) + navegação por controle remoto
   useEffect(() => {
+    // Vizinho focável na direção da seta, só entre os controles visíveis do player.
+    const vizinho = (atual: HTMLElement, dir: string): HTMLElement | null => {
+      const a = atual.getBoundingClientRect();
+      const ax = a.left + a.width / 2;
+      const ay = a.top + a.height / 2;
+      let melhor: HTMLElement | null = null;
+      let nota = Infinity;
+      raizRef.current?.querySelectorAll<HTMLElement>('.focusable').forEach((el) => {
+        if (el === atual || el.closest('.pointer-events-none')) return;
+        const r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) return;
+        const dx = r.left + r.width / 2 - ax;
+        const dy = r.top + r.height / 2 - ay;
+        const [principal, lateral] = dir === 'right' ? [dx, Math.abs(dy)] : dir === 'left' ? [-dx, Math.abs(dy)] : dir === 'down' ? [dy, Math.abs(dx)] : [-dy, Math.abs(dx)];
+        if (principal <= 2) return;
+        const n = principal + lateral * 2.5;
+        if (n < nota) { nota = n; melhor = el; }
+      });
+      return melhor;
+    };
+
     const aoTeclar = (e: KeyboardEvent) => {
       const alvo = e.target as HTMLElement;
       if (alvo && /INPUT|SELECT|TEXTAREA/.test(alvo.tagName)) return;
       const pl = playerRef.current as any;
       if (!pl) return;
       const k = e.key.toLowerCase();
-      if (k === ' ' || k === 'k' || k === 'enter') { e.preventDefault(); alternarPlay(); }
-      else if (k === 'arrowleft' || k === 'j') { pular(-10); registrarAtividade(); }
-      else if (k === 'arrowright' || k === 'l') { pular(10); registrarAtividade(); }
-      else if (k === 'arrowup') { e.preventDefault(); mudarVolume((pl.volume() || 0) + 0.1); registrarAtividade(); }
-      else if (k === 'arrowdown') { e.preventDefault(); mudarVolume((pl.volume() || 0) - 0.1); registrarAtividade(); }
+      const ehSeta = k.startsWith('arrow');
+      const emControle = !!alvo?.closest?.('.focusable') && !alvo.closest('.pointer-events-none') && (mostrarRef.current || menuRef.current !== null);
+      const voltar = (k === 'escape' && !document.fullscreenElement) || e.keyCode === 461 || e.keyCode === 10009 || k === 'goback' || k === 'backspace';
+
+      if (voltar && k !== 'backspace') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (menuRef.current !== null) setMenu(null); // Voltar fecha o menu antes de sair
+        else router.push(exitHref);
+        return;
+      }
+
+      // Setas com foco num botão/menu: navegam entre os controles (não pulam o vídeo).
+      if (ehSeta && emControle) {
+        e.preventDefault();
+        e.stopPropagation(); // impede a navegação geral do sistema de agir ao mesmo tempo
+        const dir = k.replace('arrow', '');
+        const prox = vizinho(alvo.closest('.focusable') as HTMLElement, dir);
+        if (prox) prox.focus({ preventScroll: true });
+        else if (dir === 'down' && menuRef.current === null) {
+          // sai dos controles
+          (document.activeElement as HTMLElement | null)?.blur();
+        }
+        registrarAtividade();
+        return;
+      }
+      // Enter/espaço num botão = clique do próprio botão (não alterna o play também).
+      if ((k === 'enter' || k === ' ') && alvo?.closest?.('.focusable')) return;
+
+      if (k === ' ' || k === 'k' || k === 'enter') { e.preventDefault(); alternarPlay(); registrarAtividade(); }
+      else if (k === 'arrowleft' || k === 'j') { e.stopPropagation(); pular(-10); registrarAtividade(); }
+      else if (k === 'arrowright' || k === 'l') { e.stopPropagation(); pular(10); registrarAtividade(); }
+      else if (k === 'arrowup' || k === 'arrowdown') {
+        e.preventDefault();
+        e.stopPropagation();
+        // Sem controles na tela: mostra e leva o foco ao play (depois as setas navegam pelos botões).
+        registrarAtividade();
+        setTimeout(() => raizRef.current?.querySelector<HTMLElement>('[data-foco-inicial]')?.focus({ preventScroll: true }), 60);
+      }
       else if (k === 'm') alternarMudo();
       else if (k === 'f') alternarTelaCheia();
       else if (k === 'c') setSubtitleTrack((t) => (t === 'off' && subtitles[0] ? subtitles[0].lang : 'off'));
-      else if ((k === 'escape' && !document.fullscreenElement) || e.keyCode === 461 || e.keyCode === 10009 || k === 'goback') { e.preventDefault(); router.push(exitHref); }
     };
-    window.addEventListener('keydown', aoTeclar);
-    return () => window.removeEventListener('keydown', aoTeclar);
+    window.addEventListener('keydown', aoTeclar, true); // captura: roda antes da navegação geral
+    return () => window.removeEventListener('keydown', aoTeclar, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exitHref, subtitleTrack]);
 
@@ -603,6 +686,8 @@ export function PlayerVideoJS({
   };
 
   const mostrar = controlesVisiveis || !tocando || menu !== null || arrastando;
+  mostrarRef.current = mostrar;
+  menuRef.current = menu;
   const pctTempo = duracao ? (tempo / duracao) * 100 : 0;
   const pctBuffer = duracao ? (bufferAte / duracao) * 100 : 0;
   const temFaixas = true;
@@ -787,7 +872,7 @@ export function PlayerVideoJS({
 
         {/* botões */}
         <div className="flex items-center gap-1 md:gap-3 relative">
-          <button onClick={alternarPlay} aria-label={tocando ? 'Pausar' : 'Reproduzir'} className="focusable w-11 h-11 flex items-center justify-center">
+          <button data-foco-inicial onClick={alternarPlay} aria-label={tocando ? 'Pausar' : 'Reproduzir'} className="focusable w-11 h-11 flex items-center justify-center">
             <i className={`ti ${tocando ? 'ti-player-pause-filled' : 'ti-player-play-filled'} text-3xl`} aria-hidden="true" />
           </button>
           <button onClick={() => pular(-10)} aria-label="Voltar 10 segundos" className="focusable w-11 h-11 flex items-center justify-center">
@@ -839,7 +924,7 @@ export function PlayerVideoJS({
 
           {/* menu Áudio e legendas */}
           {menu === 'faixas' && temFaixas && (
-            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-4 w-[min(92vw,420px)] grid grid-cols-2 gap-4 text-[0.875rem] max-h-[50vh] overflow-y-auto">
+            <div data-menu-player className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-4 w-[min(92vw,420px)] grid grid-cols-2 gap-4 text-[0.875rem] max-h-[50vh] overflow-y-auto">
               <div>
                 <p className="font-bold mb-2">Áudio</p>
                 {audioTracks.length === 0 ? (
@@ -870,7 +955,7 @@ export function PlayerVideoJS({
             </div>
           )}
           {menu === 'mais' && (
-            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[0.875rem] min-w-[220px]">
+            <div data-menu-player className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[0.875rem] min-w-[220px]">
               <p className="font-bold px-2 pb-1">Desligar em</p>
               {[0, 15, 30, 45, 60, 90].map((m) => (
                 <button
@@ -916,7 +1001,7 @@ export function PlayerVideoJS({
             </div>
           )}
           {menu === 'vel' && (
-            <div className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[0.875rem]">
+            <div data-menu-player className="absolute bottom-14 right-0 bg-black/95 border border-white/15 rounded-card p-3 flex flex-col text-[0.875rem]">
               <p className="font-bold px-2 pb-1">Velocidade</p>
               {[0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => (
                 <button key={v} onClick={() => mudarVelocidade(v)} className="focusable flex items-center gap-2 px-2 py-1.5 text-left">
@@ -951,6 +1036,14 @@ export function PlayerVideoJS({
           <p className="text-lg">Temporizador encerrado. Boa noite!</p>
           <button onClick={() => { setAvisoSono(false); (playerRef.current as any)?.play(); }} className="focusable bg-accent text-white rounded-card px-6 py-2.5">Continuar assistindo</button>
           <button onClick={() => router.push(exitHref)} className="focusable text-white/80 underline py-2">Sair</button>
+        </div>
+      )}
+      {foraDoHorario && (
+        <div className="absolute inset-0 bg-black flex flex-col items-center justify-center gap-3 z-[60] text-center px-6">
+          <i className="ti ti-moon-stars text-5xl text-gold" aria-hidden="true" />
+          <p className="text-lg font-medium">Já passou da hora de assistir</p>
+          <p className="text-sm text-white/70 max-w-xs">Este perfil só assiste até o horário combinado. Um responsável pode mudar em Gerenciar perfis.</p>
+          <button onClick={() => router.push('/')} className="focusable bg-accent text-white rounded-card px-6 py-2.5">Voltar ao início</button>
         </div>
       )}
       {limiteAtingido && (

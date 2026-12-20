@@ -36,6 +36,7 @@ interface ItemContinuar {
   fundo?: string | null;
   descricao?: string | null;
   trailer?: string | null;
+  progresso?: number | null;
 }
 
 // "Continuar assistindo" guarda cada título por no MÁXIMO 4 dias; passado
@@ -103,6 +104,7 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
     : { data: [] as Record<string, any>[] };
   const series = new Map<number, Record<string, any>>((seriesData || []).map((s: any) => [s.id_n, s]));
 
+  const pct = (p: { watched_time: unknown; duration: unknown }) => (Number(p.duration) > 0 ? Math.min(100, (Number(p.watched_time) / Number(p.duration)) * 100) : null);
   const itens: ItemContinuar[] = [];
   const seriesVistas = new Set<number>();
 
@@ -126,7 +128,8 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
           categoria: filme.category || filme.genre,
           fundo: filme.backdrop || filme.banner,
           descricao: filme.description,
-          trailer: filme.trailer
+          trailer: filme.trailer,
+          progresso: pct(p)
         });
       }
       continue;
@@ -150,7 +153,8 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
       categoria: serie.genero,
       fundo: serie.banner,
       descricao: serie.descricao,
-      trailer: serie.trailer
+      trailer: serie.trailer,
+      progresso: pct(p)
     });
   }
   return itens;

@@ -1160,3 +1160,17 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - **Pedidos / Área restrita**: textos fluidos para TV/projetor; aviso de não-admin centralizado.
 - **Player**: "Próximos da maratona" e "Relatar problema" no menu 🌙; admin recebe alerta com 3+ erros do mesmo título em 24 h.
 - **Home**: Recém Chegados com cota própria para séries; uma capa por franquia em cada seção (exceto Lançamento e Recém Chegados); seção Natal redesenhada.
+
+## 74. Player por controle remoto e melhorias
+- **Foco no player**: com os controles na tela as setas andam entre os botões e menus (Voltar fecha o menu antes de sair); sem controles, ←/→ pulam 10 s e ↑/↓ mostram os controles já com foco no play. Na TV os controles ficam 8 s.
+- **Perfil infantil**: "Só pode assistir até" (18h–22h). Exige `supabase/MELHORIAS-4.sql` (coluna `horario_ate`).
+- **Continuar assistindo** com barra de progresso; **Porque você assistiu** também com séries e uma capa por franquia.
+- **Sino**: avisa quando um pedido de título foi atendido; aviso de boas-vindas ao ativar notificações.
+- **Admin**: confirmação antes de apagar; legenda/áudio em português no Editar título.
+
+## 75. Painel 3D, menu móvel e categorias
+- **/admin**: painel de botões 3D com legenda e número (pedidos pendentes, erros 24 h, telas ativas, horas da semana, filmes/séries). Os demais links do admin usam o botão 3D "Painel".
+- **Menu móvel**: botão ⌃ "Mais" (Minha lista, Histórico, Pedidos e, para admin, Configurações). Bolinha numérica de pedidos pendentes também no menu lateral.
+- **Categorias de Filmes**: "Lançamento" sem ano não aparece mais; "Lançamento AAAA" é dinâmico (2027 entra sozinho e fica em 1º).
+- **Avisos neste aparelho**: regrava o aparelho no banco automaticamente, mostra erros e tem "Reativar".
+- **/admin/recentes**: diagnóstico dos últimos cadastros e se entram em Recém Chegados.

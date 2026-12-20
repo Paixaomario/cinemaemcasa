@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { VoltarAdmin } from '@/components/BotaoTresD';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -69,7 +70,7 @@ export default function RelatorioPage() {
 
   return (
     <div className="px-6 md:px-10 pt-10 pb-10 max-w-[900px]">
-      <Link href="/admin" className="text-[0.875rem] underline">← Admin</Link>
+      <VoltarAdmin />
       <h1 className="text-2xl font-medium my-3">Relatório</h1>
       <div className="flex gap-2 mb-5">
         {[7, 30].map((d) => (

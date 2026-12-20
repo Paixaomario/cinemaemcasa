@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { VoltarAdmin } from '@/components/BotaoTresD';
 import { AreaRestrita } from '@/components/AreaRestrita';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -41,7 +42,7 @@ export default function ImportarPage() {
   if (!ok) return <AreaRestrita />;
   return (
     <div className="min-h-screen px-6 md:px-10 pt-20 pb-10 max-w-3xl">
-      <Link href="/admin" className="text-textmuted text-sm">← Admin</Link>
+      <VoltarAdmin />
       <h1 className="text-3xl font-heading font-bold my-4">Importar filmes em lote</h1>
       <p className="text-sm text-textmuted mb-3">
         Uma linha por filme: <code>titulo;ano;link do vídeo;tmdb_id (opcional)</code>. Capa, sinopse, duração, gênero e nota vêm do TMDB.

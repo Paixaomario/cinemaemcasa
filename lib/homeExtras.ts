@@ -1,3 +1,5 @@
+import { unicosPorFranquia } from './franquia';
+import { chaveFranquia } from './top10';
 import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { unstable_cache } from 'next/cache';
 import { supabasePublic, supabaseServer } from './supabase/server';
@@ -84,7 +86,7 @@ export function getTop10Mensal(): Promise<ItemTop10[]> {
  */
 async function montarRecemChegados() {
   const limite = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const [rf, rs, re] = await Promise.all([
+  const [rf, rs, re, rUlt] = await Promise.all([
     supabasePublic
       .from('cinema')
       .select(COLS_CINEMA_LISTA)
@@ -95,7 +97,9 @@ async function montarRecemChegados() {
     // séries cadastradas na última semana
     supabasePublic.from('series').select(COLS_SERIE_LISTA).gte('created_at', limite).order('created_at', { ascending: false }).limit(12),
     // episódios novos (uma série antiga que ganhou episódio também é "chegada nova")
-    supabasePublic.from('episodios').select('temporada_id,created_at').gte('created_at', limite).order('created_at', { ascending: false }).limit(200)
+    supabasePublic.from('episodios').select('temporada_id,created_at').gte('created_at', limite).order('created_at', { ascending: false }).limit(200),
+    // últimas séries pelo número do cadastro (cobre séries salvas SEM data de criação)
+    supabasePublic.from('series').select(COLS_SERIE_LISTA).order('id_n', { ascending: false }).limit(15)
   ]);
 
   const itens = ((rf.data || []) as Linha[])
@@ -112,6 +116,17 @@ async function montarRecemChegados() {
   for (const sr of (rs.error ? [] : (rs.data || [])) as Linha[]) {
     linhasSerie.set(sr.id_n, sr);
     marcar(sr.id_n, String(sr.created_at));
+  }
+  {
+    const ult = (rUlt.error ? [] : (rUlt.data || [])) as Linha[];
+    const corte = ult.find((x) => x.created_at && String(x.created_at) < limite);
+    const idCorte = corte ? Number(corte.id_n) : -1;
+    for (const sr of ult) {
+      if (!sr.created_at && Number(sr.id_n) > idCorte && !linhasSerie.has(sr.id_n)) {
+        linhasSerie.set(sr.id_n, sr);
+        marcar(sr.id_n, new Date().toISOString());
+      }
+    }
   }
   const eps = (re.error ? [] : (re.data || [])) as Linha[];
   const tempIds = Array.from(new Set(eps.map((e) => e.temporada_id).filter(Boolean)));
@@ -197,11 +212,53 @@ export async function getPorqueAssistiu(perfilId: string): Promise<{ titulo: str
     .eq('perfil_id', perfilId)
     .order('last_watched', { ascending: false })
     .limit(8);
+  let baseEpisodio: number | null = null;
   for (const p of prog || []) {
     const n = Number(p.content_id);
     if (n > 0) {
       baseId = n;
       break;
+    }
+    if (n < 0) {
+      baseEpisodio = -n; // o último assistido foi um episódio de série
+      break;
+    }
+  }
+  if (baseEpisodio) {
+    const { data: ep } = await supabaseServer.from('episodios').select('temporadas(serie_id)').eq('id_n', baseEpisodio).maybeSingle();
+    const serieId = (ep as any)?.temporadas?.serie_id;
+    if (serieId) {
+      const { data: base } = await supabaseServer.from('series').select('id_n,titulo,genero').eq('id_n', serieId).maybeSingle();
+      const genero = String(base?.genero || '').split(/[,/]/)[0].trim();
+      if (base && genero) {
+        const { data } = await supabaseServer
+          .from('series')
+          .select(COLS_SERIE_LISTA)
+          .ilike('genero', `%${genero}%`)
+          .neq('id_n', serieId)
+          .order('rating', { ascending: false, nullsFirst: false })
+          .limit(30);
+        const itens = unicosPorFranquia(
+          ((data || []) as Linha[]).filter((x) => !contemTermoAdulto(x.genero)).sort(() => Math.random() - 0.5),
+          new Set<string>(),
+          12
+        ).map((x: Linha) => ({
+          id: x.id_n,
+          href: `/series/${x.id_n}`,
+          titulo: limparTituloExibicao(x.titulo || ''),
+          poster: tamanhoTMDB(x.poster || x.capa, 'w500'),
+          fundo: tamanhoTMDB(x.banner, 'w1280'),
+          ano: x.ano ?? null,
+          rating: x.rating ?? null,
+          trailer: x.trailer ?? null,
+          duracao: x.tmdb_runtime ?? null,
+          descricao: x.descricao ?? null,
+          tmdbId: x.tmdb_id ?? null,
+          tipo: 'series' as const,
+          categoria: x.genero ?? null
+        }));
+        if (itens.length) return { titulo: `Porque você assistiu ${limparTituloExibicao(base.titulo || '')}`, itens };
+      }
     }
   }
   if (!baseId) {
@@ -231,11 +288,13 @@ export async function getPorqueAssistiu(perfilId: string): Promise<{ titulo: str
     .neq('id', baseId)
     .order('rating', { ascending: false, nullsFirst: false })
     .limit(30);
-  const itens = (data || [])
-    .filter((f: Linha) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 12)
-    .map((f: Linha) => filmeParaItem(f));
+  const itens = unicosPorFranquia(
+    (data || [])
+      .filter((f: Linha) => !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre))
+      .sort(() => Math.random() - 0.5) as Linha[],
+    new Set<string>([chaveFranquia(base.titulo || '')]),
+    12
+  ).map((f: Linha) => filmeParaItem(f));
   if (itens.length === 0) return null;
   return { titulo: `Porque você assistiu ${limparTituloExibicao(base.titulo || '')}`, itens };
 }
