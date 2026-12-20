@@ -4,6 +4,7 @@ import './globals.css';
 import { Sidebar } from '@/components/Sidebar';
 import { BottomNav } from '@/components/BottomNav';
 import { EscalaTextoAplicar } from '@/components/EscalaTexto';
+import { ReceptorControle } from '@/components/ReceptorControle';
 import { MiniPlayer } from '@/components/MiniPlayer';
 import { PlatformProvider } from '@/components/PlatformProvider';
 import { HeroPreviewProvider } from '@/components/HeroPreviewContext';
@@ -90,6 +91,7 @@ export default function RootLayout({
             <LimiteTelas />
             <NovidadesSino />
             <MiniPlayer />
+            <ReceptorControle />
             <EscalaTextoAplicar />
           </PlatformProvider>
         </HeroPreviewProvider>

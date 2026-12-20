@@ -21,7 +21,16 @@ export async function POST(req: Request) {
 
   const saida: { linha: string; status: string; titulo?: string }[] = [];
   for (const linha of linhas) {
-    const [tituloBruto, anoBruto, url, tmdbBruto] = linha.split(';').map((x) => x?.trim());
+    let [tituloBruto, anoBruto, url, tmdbBruto] = linha.split(';').map((x) => x?.trim());
+    // Linha só com o link do Archive: título e ano saem do nome do arquivo (ex.: Conduzindo.Miss.Daisy.1989.mp4).
+    if (tituloBruto && /^https?:\/\//i.test(tituloBruto) && !url) {
+      url = tituloBruto;
+      const arq = decodeURIComponent(url.split('?')[0].split('/').pop() || '').replace(/\.[a-z0-9]{2,4}$/i, '');
+      const limpo = arq.replace(/[._]+/g, ' ').replace(/\b(1080p|720p|480p|bluray|brrip|webrip|web-dl|dublado|legendado|x264|h264|hdtv)\b.*$/i, '').trim();
+      const m = limpo.match(/^(.*?)[\s(\[-]*((?:19|20)\d{2})[\s)\]]*$/);
+      tituloBruto = (m ? m[1] : limpo).trim();
+      anoBruto = m ? m[2] : '';
+    }
     if (!tituloBruto || !url) {
       saida.push({ linha, status: 'Linha inválida (use titulo;ano;url;tmdb_id).' });
       continue;

@@ -43,6 +43,41 @@ export async function GET(req: Request) {
       }
     }
   }
+  // Episódio novo: avisa só quem já assistiu algum episódio daquela série (uma vez por episódio mais novo).
+  let episodiosAvisados = 0;
+  if (!teste) {
+    try {
+      const corte = new Date(Date.now() - 24 * 3600_000).toISOString();
+      const { data: epsNovos } = await admin.from('episodios').select('id_n,temporada_id').gte('created_at', corte).limit(300);
+      const tempIds = Array.from(new Set((epsNovos || []).map((e: any) => e.temporada_id).filter(Boolean)));
+      if (tempIds.length) {
+        const { data: temps } = await admin.from('temporadas').select('id_n,serie_id').in('id_n', tempIds as number[]);
+        const porSerie = new Map<number, number>();
+        for (const e of epsNovos || []) {
+          const sid = (temps || []).find((t: any) => t.id_n === (e as any).temporada_id)?.serie_id;
+          if (sid) porSerie.set(sid, Math.max(porSerie.get(sid) || 0, (e as any).id_n));
+        }
+        for (const [sid, maxEp] of Array.from(porSerie.entries()).slice(0, 5)) {
+          const chave = `ep${sid}-${maxEp}`;
+          const { data: ja, error: eTab } = await admin.from('avisos_enviados').select('chave').eq('chave', chave).maybeSingle();
+          if (eTab || ja) continue;
+          const { data: serie } = await admin.from('series').select('titulo,descricao,capa,banner,poster,created_at').eq('id_n', sid).maybeSingle();
+          if (!serie || Date.now() - new Date((serie as any).created_at || 0).getTime() < 24 * 3600_000) { await admin.from('avisos_enviados').upsert({ chave }); continue; } // série nova já sai como título novo
+          const { data: ts } = await admin.from('temporadas').select('id_n').eq('serie_id', sid);
+          const { data: todosEps } = await admin.from('episodios').select('id_n').in('temporada_id', (ts || []).map((t: any) => t.id_n)).limit(2000);
+          const { data: quem } = await admin.from('user_progress').select('user_id').in('content_id', (todosEps || []).map((e: any) => String(-e.id_n))).limit(500);
+          const usuarios = Array.from(new Set((quem || []).map((q: any) => q.user_id)));
+          if (usuarios.length) {
+            const { data: subsS } = await admin.from('push_subscriptions').select('subscription_data').in('user_id', usuarios).or('active.is.null,active.eq.true').limit(100);
+            const sinopse = String((serie as any).descricao || '').replace(/\s+/g, ' ').trim();
+            const carga = JSON.stringify({ titulo: `Episódio novo: ${(serie as any).titulo}`, corpo: sinopse.length > 200 ? sinopse.slice(0, 197) + '…' : sinopse || 'Tem episódio novo para você continuar.', url: `/series/${sid}`, imagem: (serie as any).banner || (serie as any).capa || (serie as any).poster || null, tag: chave });
+            for (const sS of subsS || []) { try { await webpush.sendNotification(sS.subscription_data as any, carga); episodiosAvisados++; } catch { /* aparelho inválido */ } }
+          }
+          await admin.from('avisos_enviados').upsert({ chave });
+        }
+      }
+    } catch { /* aviso de episódio é extra: nunca derruba o envio principal */ }
+  }
   const modo = new URL(req.url).searchParams.get('modo'); // 'semana' = resumo dos últimos 7 dias
   const semana = modo === 'semana';
   const umSo = teste && !semana;
@@ -71,7 +106,7 @@ export async function GET(req: Request) {
       marcar = true;
     }
   }
-  if (novos.length === 0) return NextResponse.json({ enviados: 0, pedidosAvisados, motivo: 'sem novidades' });
+  if (novos.length === 0) return NextResponse.json({ enviados: 0, pedidosAvisados, episodiosAvisados, motivo: 'sem novidades' });
 
   webpush.setVapidDetails('mailto:avisos@cinema-em-casa.local', pub, priv);
   const resumo = (t?: string | null) => {
@@ -107,5 +142,5 @@ export async function GET(req: Request) {
     }
   }
   if (marcar && enviados > 0) await admin.from('avisos_enviados').upsert(enviar.map((n) => ({ chave: n.chave })));
-  return NextResponse.json({ pedidosAvisados, enviados, aparelhos: (subs || []).length, falhas: falhas.slice(0, 5), erroBanco: erroSubs?.message ?? null });
+  return NextResponse.json({ pedidosAvisados, episodiosAvisados, enviados, aparelhos: (subs || []).length, falhas: falhas.slice(0, 5), erroBanco: erroSubs?.message ?? null });
 }

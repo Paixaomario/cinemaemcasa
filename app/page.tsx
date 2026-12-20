@@ -12,7 +12,7 @@ import { HorizontalRow } from '@/components/HorizontalRow';
 import { Top10Row } from '@/components/Top10Row';
 import { getTop10, getTop10Series, getTop10Filmes, chaveFranquia, type ItemTop10 } from '@/lib/top10';
 import { unicosPorFranquia } from '@/lib/franquia';
-import { getTop10Mensal, getRecemChegados, getPorqueAssistiu, getEstreiasNoCatalogo, getSelecaoDoDia, getGenerosFavoritos, getProgramacoes, type Programacao } from '@/lib/homeExtras';
+import { getTop10Mensal, getRecemChegados, getPorqueAssistiu, getEstreiasNoCatalogo, getSelecaoDoDia, getTerminarSaga, getGenerosFavoritos, getProgramacoes, type Programacao } from '@/lib/homeExtras';
 import { formatarTituloSecao } from '@/lib/titulos';
 import { normalizar } from '@/lib/categorias';
 import { getColecoes, type ItemColecao } from '@/lib/colecoes';
@@ -391,6 +391,7 @@ export default async function HomePage() {
   // Já filtra termos adultos por padrão (ver lib/recommendations.ts),
   // independente do modo infantil.
   const recomendados = await getHomeRecommendations(null, 8);
+  const saga = infantil ? null : await getTerminarSaga(perfilIdServidor()).catch(() => null);
   const [curtos, familia] = await Promise.all([
     infantil ? Promise.resolve([]) : getSelecaoDoDia('curtos').catch(() => []),
     infantil ? Promise.resolve([]) : getSelecaoDoDia('familia').catch(() => [])
@@ -489,6 +490,7 @@ export default async function HomePage() {
       )
     });
   if (estreias.length >= 3) secaoExtra('estreias', 'Estreias do cinema no seu catálogo', estreias, 4);
+  if (saga) secaoExtra('terminar-saga', saga.titulo, saga.itens, 2);
   if (curtos.length >= 4) secaoExtra('curtos-hoje', 'Curtos para hoje (até 1h35)', curtos, 5);
   if (familia.length >= 4) secaoExtra('para-familia', 'Para ver em família', familia, 7);
   if (generosFav) secaoExtra('generos-favoritos', generosFav.titulo, generosFav.itens, 3);

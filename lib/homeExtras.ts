@@ -400,3 +400,40 @@ export function getSelecaoDoDia(tipo: 'curtos' | 'familia') {
   const dia = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   return unstable_cache(() => montarSelecaoDoDia(tipo, dia), ['selecao-dia', tipo, dia], { revalidate: 60 * 60 * 6 })();
 }
+
+/** "Terminar a saga": filmes da mesma franquia de algo que o perfil já assistiu até o fim, e que ele ainda não viu. */
+export async function getTerminarSaga(perfilId: string): Promise<{ titulo: string; itens: any[] } | null> {
+  const { data: u } = await supabaseServer.auth.getUser();
+  const userId = u.user?.id;
+  if (!userId) return null;
+  const { data: prog } = await supabaseServer
+    .from('user_progress')
+    .select('content_id,watched_time,duration,last_watched')
+    .eq('user_id', userId)
+    .eq('perfil_id', perfilId)
+    .gt('content_id', 0)
+    .order('last_watched', { ascending: false })
+    .limit(60);
+  const vistosIds = new Set((prog || []).map((p: any) => Number(p.content_id)));
+  const terminados = (prog || []).filter((p: any) => Number(p.duration) > 0 && Number(p.watched_time) / Number(p.duration) >= 0.9).slice(0, 12);
+  if (terminados.length === 0) return null;
+  const { data: base } = await supabaseServer.from('cinema').select('id,titulo').in('id', terminados.map((p: any) => Number(p.content_id)));
+  for (const b of (base || []) as Linha[]) {
+    const chave = chaveFranquia(b.titulo || '');
+    const primeira = chave.split(' ')[0];
+    if (!primeira || primeira.length < 3) continue;
+    const { data: cand } = await supabaseServer
+      .from('cinema')
+      .select(COLS_CINEMA_LISTA)
+      .eq('type', 'movie')
+      .ilike('titulo', `%${primeira.replace(/[%,()]/g, ' ')}%`)
+      .order('year', { ascending: true })
+      .limit(30);
+    const faltam = ((cand || []) as Linha[]).filter((c) => chaveFranquia(c.titulo || '') === chave && !vistosIds.has(c.id) && !explicitamenteAdulto(c.category));
+    if (faltam.length >= 1) {
+      const nome = (b.titulo || '').split(/[:\u2013\u2014]| - /)[0].replace(/\s+\d+$/, '').trim();
+      return { titulo: `Terminar a saga: ${nome}`, itens: faltam.slice(0, 8).map((f) => filmeParaItem(f)) };
+    }
+  }
+  return null;
+}

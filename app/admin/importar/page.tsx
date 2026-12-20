@@ -46,7 +46,7 @@ export default function ImportarPage() {
       <h1 className="text-3xl font-heading font-bold my-4">Importar filmes em lote</h1>
       <p className="text-sm text-textmuted mb-3">
         Uma linha por filme: <code>titulo;ano;link do vídeo;tmdb_id (opcional)</code>. Capa, sinopse, duração, gênero e nota vêm do TMDB.
-        Até 25 linhas por vez. Primeiro use &ldquo;Conferir&rdquo; (não grava nada).
+        Ou apenas o link do Archive (uma linha só com a URL): título e ano saem do nome do arquivo. Até 25 linhas por vez. Primeiro use &ldquo;Conferir&rdquo; (não grava nada).
       </p>
       <textarea
         value={texto}

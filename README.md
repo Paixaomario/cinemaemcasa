@@ -1206,3 +1206,8 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - Home: "Curtos para hoje" e "Para ver em família" (só títulos do banco, sorteio diário).
 - Pedido atendido vira aviso push só para quem pediu (supabase/MELHORIAS-7.sql: coluna `avisado`, `painel_uso`).
 - /admin/uso; economia de dados (sem trailers em vídeo); scripts/e2e.mjs (conta de TESTE).
+
+## 81. Busca (ator/duração/legenda), saga, importar por link, episódio novo, controle remoto
+- Busca: duração, "Com legenda", "Buscar por ator" (elenco::text; mostra aviso se o banco não suportar).
+- Home: "Terminar a saga". Importar em lote aceita linha só com a URL do Archive.
+- Push de episódio novo só para quem já assistiu a série. /controle (celular) → TV via Realtime broadcast.

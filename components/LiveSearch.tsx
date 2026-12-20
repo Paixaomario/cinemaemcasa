@@ -21,6 +21,10 @@ export function LiveSearch() {
   const [anoMin, setAnoMin] = useState('');
   const [notaMin, setNotaMin] = useState('');
   const [genero, setGenero] = useState('');
+  const [duracao, setDuracao] = useState<'' | 'curto' | 'medio' | 'longo'>('');
+  const [comLegenda, setComLegenda] = useState(false);
+  const [noElenco, setNoElenco] = useState(false);
+  const [avisoBusca, setAvisoBusca] = useState('');
   const [recentes, setRecentes] = useState<string[]>([]);
   const [foco, setFoco] = useState(false);
   const chaveRecentes = () => `buscas_recentes_${perfilIdAtual()}`;
@@ -54,7 +58,7 @@ export function LiveSearch() {
     return null;
   })();
   const anoIncompleto = !!anoMin && !anosFiltro; // 1 ou 3 dígitos: ainda digitando
-  const temFiltro = tipo !== 'todos' || !!anoMin || !!notaMin || !!genero.trim();
+  const temFiltro = tipo !== 'todos' || !!anoMin || !!notaMin || !!genero.trim() || !!duracao || comLegenda;
 
   // Busca por voz (Web Speech API) — só aparece onde o navegador suporta
   // (Chrome/Edge/Android; a maioria das TVs LG não tem: lá use o botão de
@@ -100,7 +104,7 @@ export function LiveSearch() {
 
       let qf = supabaseBrowser
         .from('cinema')
-        .select('id,titulo,description,category,year,poster,banner,url,rating')
+        .select('id,titulo,description,category,year,poster,banner,url,rating,duration,subtitles')
         .eq('type', 'movie');
       let qs = supabaseBrowser
         .from('series')
@@ -116,6 +120,9 @@ export function LiveSearch() {
           qf = qf.in('year', anos);
           qs = qs.in('ano', anos);
         }
+      } else if (termoAtual && noElenco) {
+        // Ator/atriz: procura o nome dentro do elenco do filme (séries não têm elenco gravado).
+        qf = qf.filter('elenco::text', 'ilike', padrao);
       } else if (termoAtual) {
         qf = qf.ilike('titulo', padrao);
         qs = qs.ilike('titulo', padrao);
@@ -139,15 +146,33 @@ export function LiveSearch() {
       }
       const vazio = Promise.resolve({ data: [] as any[] });
       const [f, sr] = await Promise.all([
-        tipo === 'series' ? vazio : qf.limit(15),
-        tipo === 'movie' ? vazio : qs.limit(15)
+        tipo === 'series' ? vazio : qf.limit(duracao || comLegenda ? 60 : 15),
+        tipo === 'movie' || noElenco ? vazio : qs.limit(15)
       ]);
+      setAvisoBusca((f as any).error && noElenco ? 'A busca por ator não está disponível neste banco.' : '');
+      const minutos = (d: unknown) => {
+        const t = String(d ?? '').toLowerCase();
+        const h = t.match(/(\d+)\s*h/); const m = t.match(/(\d+)\s*m/);
+        if (h || m) return (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0);
+        const n = t.match(/^\s*(\d{2,3})\s*$/); return n ? Number(n[1]) : null;
+      };
+      const filmesOk = (f.data || []).filter((x: any) => {
+        if (comLegenda && !(x.subtitles && Object.keys(x.subtitles).length)) return false;
+        if (duracao) {
+          const mm = minutos(x.duration);
+          if (mm === null) return false;
+          if (duracao === 'curto' && mm > 95) return false;
+          if (duracao === 'medio' && (mm <= 95 || mm > 130)) return false;
+          if (duracao === 'longo' && mm <= 130) return false;
+        }
+        return true;
+      }).slice(0, 15);
       const data: SearchCatalogItem[] = [
-        ...(f.data || []).map((x: any) => ({
+        ...filmesOk.map((x: any) => ({
           id: x.id, source_table: 'cinema', source_id: x.id, tipo: 'movie', titulo: x.titulo,
           descricao: x.description, genero: x.category, ano: x.year, poster: x.poster, banner: x.banner, url: x.url
         })),
-        ...(sr.data || []).map((x: any) => ({
+        ...(duracao || comLegenda ? [] : (sr.data || [])).map((x: any) => ({
           id: x.id_n, source_table: 'series', source_id: x.id_n, tipo: 'series', titulo: x.titulo,
           descricao: x.descricao, genero: x.genero, ano: x.ano, poster: x.poster || x.capa, banner: x.banner, url: null
         }))
@@ -163,7 +188,7 @@ export function LiveSearch() {
     }, 300);
 
     return () => clearTimeout(t);
-  }, [termo, tipo, anoMin, notaMin, genero, temFiltro, anoIncompleto]);
+  }, [termo, tipo, anoMin, notaMin, genero, temFiltro, anoIncompleto, duracao, comLegenda, noElenco]);
 
 
   return (
@@ -252,6 +277,14 @@ export function LiveSearch() {
           placeholder="Gênero (ex.: Ação)"
           className="w-[11rem] bg-card border border-border rounded-full px-3 py-1.5 text-white placeholder:text-textmuted"
         />
+        <select value={duracao} onChange={(e) => setDuracao(e.target.value as any)} className="bg-card border border-border rounded-full px-3 py-1.5 text-white" aria-label="Duração">
+          <option value="">Qualquer duração</option>
+          <option value="curto">Curto (até 1h35)</option>
+          <option value="medio">Médio (até 2h10)</option>
+          <option value="longo">Longo (+2h10)</option>
+        </select>
+        <button type="button" onClick={() => setComLegenda((v) => !v)} aria-pressed={comLegenda} className={`focusable rounded-full px-4 py-1.5 border ${comLegenda ? 'bg-gold text-black border-gold' : 'bg-white/10 text-white border-border'}`}>Com legenda</button>
+        <button type="button" onClick={() => setNoElenco((v) => !v)} aria-pressed={noElenco} className={`focusable rounded-full px-4 py-1.5 border ${noElenco ? 'bg-gold text-black border-gold' : 'bg-white/10 text-white border-border'}`}>Buscar por ator</button>
         {temFiltro && (
           <button
             type="button"
@@ -260,6 +293,8 @@ export function LiveSearch() {
               setAnoMin('');
               setNotaMin('');
               setGenero('');
+              setDuracao('');
+              setComLegenda(false);
             }}
             className="focusable text-gold underline"
           >
@@ -278,6 +313,7 @@ export function LiveSearch() {
         </p>
       )}
 
+      {avisoBusca && <p className="text-textmuted mb-3">{avisoBusca}</p>}
       <SearchResultsGrid results={resultados} />
     </div>
   );
