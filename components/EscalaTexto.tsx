@@ -33,6 +33,9 @@ function Interruptor({ chave, rotulo }: { chave: string; rotulo: string }) {
 
 export function EscalaTextoControle() {
   const [atual, setAtual] = useState('');
+  const [economia, setEconomia] = useState(false);
+  useEffect(() => { try { setEconomia(localStorage.getItem('cec-economia') === '1'); } catch { /* ok */ } }, []);
+  const alternarEconomia = () => { const v = !economia; setEconomia(v); try { localStorage.setItem('cec-economia', v ? '1' : '0'); } catch { /* ok */ } };
   useEffect(() => { try { setAtual(localStorage.getItem(CHAVE) || ''); } catch { /* ok */ } }, []);
   const escolher = (v: string) => { setAtual(v); aplicar(v); try { localStorage.setItem(CHAVE, v); } catch { /* ok */ } };
   return (
@@ -47,6 +50,9 @@ export function EscalaTextoControle() {
         <Interruptor chave="cec-auto-abertura" rotulo="Pular abertura sozinho" />
         <Interruptor chave="cec-economia" rotulo="Economia de dados" />
       </div>
+      <button onClick={alternarEconomia} aria-pressed={economia} className={`focusable mt-2 px-4 py-2 rounded-card text-[1rem] ${economia ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>
+        Economia de dados: {economia ? 'ligada (sem trailers em vídeo; vale após recarregar)' : 'desligada'}
+      </button>
     </div>
   );
 }

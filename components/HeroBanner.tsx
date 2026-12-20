@@ -114,6 +114,7 @@ export function HeroBanner({ heroes }: Props) {
   // tratados como dados móveis, por segurança.
   useEffect(() => {
     const avaliar = () => {
+      try { if (localStorage.getItem('cec-economia') === '1') return setPodeVideo(false); } catch { /* ok */ }
       const pc = window.matchMedia('(min-width: 768px)').matches;
       if (pc) return setPodeVideo(true);
       const c = (navigator as Navigator & {

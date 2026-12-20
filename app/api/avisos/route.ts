@@ -25,6 +25,24 @@ export async function GET(req: Request) {
   if (!url || !servico || !pub || !priv) return NextResponse.json({ ignorado: 'chaves não configuradas' });
 
   const admin = createClient(url, servico, { auth: { persistSession: false } });
+  webpush.setVapidDetails('mailto:avisos@cinema-em-casa.local', pub, priv);
+  // Pedidos atendidos: avisa SÓ quem pediu (coluna avisado criada no MELHORIAS-7.sql; sem ela, ignora).
+  let pedidosAvisados = 0;
+  if (!teste) {
+    const { data: ped, error: erroPed } = await admin.from('pedidos_titulo').select('id,user_id,titulo').eq('status', 'atendido').eq('avisado', false).limit(50);
+    if (!erroPed) {
+      for (const p of ped || []) {
+        const { data: subsU } = await admin.from('push_subscriptions').select('id,subscription_data').eq('user_id', p.user_id).or('active.is.null,active.eq.true').limit(10);
+        for (const sU of subsU || []) {
+          try {
+            await webpush.sendNotification(sU.subscription_data as any, JSON.stringify({ titulo: 'Seu pedido chegou!', corpo: `“${p.titulo}” já está disponível no Cinema em Casa.`, url: '/busca?q=' + encodeURIComponent(p.titulo), imagem: null, tag: 'pedido-' + p.id }));
+            pedidosAvisados++;
+          } catch { /* aparelho inválido: o envio geral desativa */ }
+        }
+        await admin.from('pedidos_titulo').update({ avisado: true }).eq('id', p.id);
+      }
+    }
+  }
   const modo = new URL(req.url).searchParams.get('modo'); // 'semana' = resumo dos últimos 7 dias
   const semana = modo === 'semana';
   const umSo = teste && !semana;
@@ -53,7 +71,7 @@ export async function GET(req: Request) {
       marcar = true;
     }
   }
-  if (novos.length === 0) return NextResponse.json({ enviados: 0, motivo: 'sem novidades' });
+  if (novos.length === 0) return NextResponse.json({ enviados: 0, pedidosAvisados, motivo: 'sem novidades' });
 
   webpush.setVapidDetails('mailto:avisos@cinema-em-casa.local', pub, priv);
   const resumo = (t?: string | null) => {
@@ -89,5 +107,5 @@ export async function GET(req: Request) {
     }
   }
   if (marcar && enviados > 0) await admin.from('avisos_enviados').upsert(enviar.map((n) => ({ chave: n.chave })));
-  return NextResponse.json({ enviados, aparelhos: (subs || []).length, falhas: falhas.slice(0, 5), erroBanco: erroSubs?.message ?? null });
+  return NextResponse.json({ pedidosAvisados, enviados, aparelhos: (subs || []).length, falhas: falhas.slice(0, 5), erroBanco: erroSubs?.message ?? null });
 }

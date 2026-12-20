@@ -1201,3 +1201,8 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - Push: um aviso por título (até 3 por rodada) com capa e ~3 linhas de sinopse; resumo semanal em lista.
 - Pop-up de instalar app cobre Chrome/Edge/Brave, Android, iPhone, Safari Mac e navegadores sem instalador (passo a passo); botão "Instalar como aplicativo" na tela de perfis.
 - /admin/duplicados e /status. sw.js v5.
+
+## 80. Seleções do dia, pedidos por push, uso, economia de dados, e2e
+- Home: "Curtos para hoje" e "Para ver em família" (só títulos do banco, sorteio diário).
+- Pedido atendido vira aviso push só para quem pediu (supabase/MELHORIAS-7.sql: coluna `avisado`, `painel_uso`).
+- /admin/uso; economia de dados (sem trailers em vídeo); scripts/e2e.mjs (conta de TESTE).

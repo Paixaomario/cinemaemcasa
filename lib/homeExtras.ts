@@ -369,3 +369,34 @@ export async function getGenerosFavoritos(perfilId: string): Promise<{ titulo: s
     .map((f: Linha) => filmeParaItem(f));
   return itens.length >= 4 ? { titulo: `Seus gêneros favoritos: ${top[0]}`, itens } : null;
 }
+
+function minutosDe(d: unknown): number | null {
+  const t = String(d ?? '').toLowerCase();
+  const h = t.match(/(\d+)\s*h/);
+  const m = t.match(/(\d+)\s*m/);
+  if (h || m) return (h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0);
+  const n = t.match(/^\s*(\d{2,3})\s*$/);
+  return n ? Number(n[1]) : null;
+}
+
+async function montarSelecaoDoDia(tipo: 'curtos' | 'familia', dia: string) {
+  const { data } = await supabasePublic
+    .from('cinema')
+    .select(COLS_CINEMA_LISTA)
+    .eq('type', 'movie')
+    .not('poster', 'is', null)
+    .gte('rating', 6.5)
+    .order('rating', { ascending: false })
+    .limit(400);
+  let pool = ((data || []) as Linha[]).filter((f) => !explicitamenteAdulto(f.category) && !explicitamenteAdulto(f.genre) && !contemTermoAdulto(f.category) && !contemTermoAdulto(f.genre));
+  if (tipo === 'curtos') pool = pool.filter((f) => { const m = minutosDe(f.duration); return m !== null && m >= 60 && m <= 95; });
+  else pool = pool.filter((f) => /fam[ií]lia|anima[cç][aã]o|aventura infantil/i.test(`${f.category || ''} ${f.genre || ''}`));
+  const rand = semente(`${tipo}-${dia}`);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  return unicosPorFranquia(pool.map((f) => ({ ...f, titulo: f.titulo })) as any, new Set<string>(), 8).map((f: any) => filmeParaItem(f));
+}
+
+export function getSelecaoDoDia(tipo: 'curtos' | 'familia') {
+  const dia = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  return unstable_cache(() => montarSelecaoDoDia(tipo, dia), ['selecao-dia', tipo, dia], { revalidate: 60 * 60 * 6 })();
+}
