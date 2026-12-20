@@ -18,6 +18,7 @@ import { normalizar } from '@/lib/categorias';
 import { getColecoes, type ItemColecao } from '@/lib/colecoes';
 import { Fragment } from 'react';
 import { contarFilmesDeCategorias } from '@/lib/contagens';
+import { getTopCasa } from '@/lib/topCasa';
 import { ContinuarRow } from '@/components/ContinuarRow';
 import type { Cinema, HomeSection } from '@/lib/types';
 
@@ -383,6 +384,8 @@ export default async function HomePage() {
   const top10Series = compor(infantil ? [] : top10SeriesBruto);
   const top10Filmes = compor(infantil ? [] : top10FilmesBruto);
   const top10Cinema = compor(top10Mensal);
+  const topCasaBruto = infantil ? [] : await getTopCasa().catch(() => [] as ItemTop10[]);
+  const topCasa = topCasaBruto.length >= 3 ? topCasaBruto : [];
 
   // Agente de indicações por IA: sempre a 4ª seção, restrita ao catálogo próprio.
   // Já filtra termos adultos por padrão (ver lib/recommendations.ts),
@@ -532,6 +535,7 @@ export default async function HomePage() {
     inserirDepois('dinheiro importa', novoBloco('top10-series', 'Top 10 Séries', secaoTop10('top10-series', 'Top 10 Séries', top10Series, 'nos grandes streamings')));
     inserirDepois('celebrando o natal', colecaoBuscas ? novoBloco('buscas', colecaoBuscas.titulo, <SecaoColecao key="buscas" titulo={colecaoBuscas.titulo} itens={colecaoBuscas.itens} />) : null);
     inserirDepois('romances inspiradores', novoBloco('top10-cinema', 'Top 10 Filmes do Cinema em Casa', secaoTop10('top10-cinema', 'Top 10 Filmes do Cinema em Casa', top10Cinema, 'do mês')));
+    inserirDepois('celebrando o natal', novoBloco('top10-casa', 'Top 10 na sua casa', secaoTop10('top10-casa', 'Top 10 na sua casa', topCasa, 'o que vocês mais assistiram')));
     inserirDepois(null, novoBloco('top10-filmes', 'Top 10 Filmes', secaoTop10('top10-filmes', 'Top 10 Filmes', top10Filmes, 'nos grandes streamings')));
   }
   inserirDepois(

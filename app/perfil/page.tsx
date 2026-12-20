@@ -518,6 +518,7 @@ export default function PerfilPage() {
           Sair da conta
         </button>
       </div>
+      <a href="/juntos" className="focusable text-gold underline text-[1.0625rem]">Assistir juntos: combinar listas de dois perfis</a>
       <EscalaTextoControle />
     </div>
   );

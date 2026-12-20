@@ -31,7 +31,7 @@ function semente(texto: string): () => number {
   };
 }
 
-function filmeParaItem(f: Linha) {
+export function filmeParaItem(f: Linha) {
   return {
     id: f.id as number,
     href: `/filmes/${f.id}`,

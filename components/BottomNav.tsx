@@ -30,6 +30,7 @@ export function BottomNav() {
     { href: '/minha-lista', label: 'Minha lista', icon: 'heart' },
     { href: '/historico', label: 'Histórico', icon: 'history' },
     { href: '/pedidos', label: 'Pedidos', icon: 'message-plus' },
+    { href: '/juntos', label: 'Juntos', icon: 'users' },
     ...(admin ? [{ href: '/admin', label: 'Configurações', icon: 'settings' }] : [])
   ];
 

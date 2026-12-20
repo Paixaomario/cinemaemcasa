@@ -60,7 +60,7 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let d = { titulo: 'Cinema em Casa', corpo: 'Tem novidade no catálogo.', url: '/', imagem: null };
   try { d = { ...d, ...event.data.json() }; } catch (e) {}
-  event.waitUntil(self.registration.showNotification(d.titulo, { body: d.corpo, icon: d.imagem || '/icons/icon-192.png', image: d.imagem || undefined, badge: '/icons/icon-192.png', data: { url: d.url } }));
+  event.waitUntil(self.registration.showNotification(d.titulo, { body: d.corpo, icon: d.imagem || '/icons/icon-192.png', image: d.imagem || undefined, badge: '/icons/icon-192.png', actions: [{ action: 'assistir', title: '▶ Assistir' }], data: { url: d.url } }));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

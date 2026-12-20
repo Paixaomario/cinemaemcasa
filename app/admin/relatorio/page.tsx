@@ -14,6 +14,8 @@ export default function RelatorioPage() {
   const [resumo, setResumo] = useState<{ pessoas: number; itens: number; horas: number } | null>(null);
   const [top, setTop] = useState<Top[]>([]);
   const [problemas, setProblemas] = useState<Problema[]>([]);
+  const [perfis, setPerfis] = useState<{ perfil: string; horas: number; itens: number }[]>([]);
+  const [quebrados, setQuebrados] = useState<{ chave: string; titulo: string; status: number; checado_em: string }[]>([]);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(true);
 
@@ -42,6 +44,11 @@ export default function RelatorioPage() {
         (data || []).forEach((x: any) => (nomes[`e${x.id_n}`] = `Episódio: ${x.titulo}`));
       }
       setTop(lista.map((l) => ({ ...l, titulo: nomes[`${ehEp(l) ? 'e' : 'm'}${ehEp(l) ? Math.abs(Number(l.content_id)) : l.content_id}`] || l.content_id })));
+
+      const pp = await supabaseBrowser.rpc('relatorio_por_perfil', { dias });
+      setPerfis(((pp.data || []) as any[]).map((x) => ({ perfil: x.perfil, horas: Number(x.horas), itens: Number(x.itens) })));
+      const sl = await supabaseBrowser.from('saude_links').select('chave,titulo,status,checado_em').eq('ok', false).order('checado_em', { ascending: false }).limit(50);
+      setQuebrados((sl.data || []) as any);
 
       // títulos que travam
       const desde = new Date(Date.now() - dias * 86400000).toISOString();
@@ -92,6 +99,22 @@ export default function RelatorioPage() {
                 <li key={l.content_type + l.content_id} className="bg-panel rounded p-3 flex justify-between gap-4 text-sm"><span>{i + 1}. {l.titulo}</span><span className="text-white/60">{l.pessoas} pessoa(s)</span></li>
               ))}
             </ol>
+          )}
+          <h2 className="text-lg font-medium mb-2">Horas por perfil</h2>
+          {perfis.length === 0 ? <p className="text-white/60 text-sm mb-6">Sem dados (rode supabase/MELHORIAS-6.sql).</p> : (
+            <ul className="flex flex-col gap-2 mb-6">
+              {perfis.map((p) => (
+                <li key={p.perfil} className="bg-panel rounded p-3 flex justify-between gap-4 text-sm"><span>{p.perfil}</span><span className="text-white/60">{p.horas} h · {p.itens} vistos</span></li>
+              ))}
+            </ul>
+          )}
+          <h2 className="text-lg font-medium mb-2">Links fora do ar (verificação semanal)</h2>
+          {quebrados.length === 0 ? <p className="text-white/60 text-sm mb-6">Nenhum link quebrado registrado.</p> : (
+            <ul className="flex flex-col gap-2 mb-6">
+              {quebrados.map((q) => (
+                <li key={q.chave} className="bg-panel rounded p-3 flex justify-between gap-4 text-sm"><span>{q.titulo}</span><span className="text-white/60">erro {q.status || 'sem resposta'}</span></li>
+              ))}
+            </ul>
           )}
           <h2 className="text-lg font-medium mb-2">Títulos que travam</h2>
           {problemas.length === 0 ? <p className="text-white/60 text-sm">Nenhum erro registrado no período.</p> : (

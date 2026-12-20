@@ -19,6 +19,7 @@ import type { Cinema } from '@/lib/types';
 import { getColecaoDoFilme } from '@/lib/colecaoFilme';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { PreAquecer } from '@/components/PreAquecer';
 
 async function getFilme(id: string): Promise<Cinema | null> {
   const { data } = await supabasePublic.from('cinema').select('*').eq('id', id).maybeSingle();
@@ -62,6 +63,7 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
 
   return (
     <div className="relative min-h-screen bg-black">
+      <PreAquecer url={(filme as any).url} />
       {/* Fundo: imagem só na primeira tela, escurecida e dissolvida no preto do sistema */}
       <div className="absolute inset-x-0 top-0 h-[100vh] overflow-hidden pointer-events-none" aria-hidden="true">
         {fundo && (

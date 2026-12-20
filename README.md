@@ -1187,3 +1187,8 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - Miniplayer flutuante (menu ⚙ do player → "Miniplayer"): continua tocando enquanto navega; expandir retoma no mesmo ponto.
 - Avisos: `avisos_enviados` + pg_cron (supabase/MELHORIAS-5.sql) = vários envios por dia, cada título uma vez; resumo semanal; botão admin "Avisar resumo da semana".
 - Tamanho do texto por aparelho (tela de perfis), avaliação ao fim do filme, "Meu vídeo travou", backup do catálogo (admin), pedidos atendidos automaticamente (trigger).
+
+## 78. Visto, estatísticas por perfil, Top 10 na sua casa, pré-aquecer, juntos, saúde dos links
+- Selo "✓ Visto" nas capas de filmes assistidos ≥90% (lib/vistos.ts, 1 consulta por sessão).
+- supabase/MELHORIAS-6.sql: `top_casa`, `relatorio_por_perfil`, tabela `saude_links` + agendamento semanal; rota `/api/saude-links`.
+- Notificação com botão "▶ Assistir"; página `/juntos`; `PreAquecer` na página do filme.

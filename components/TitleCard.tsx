@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { extrairIdYoutube } from '@/lib/videoHelpers';
+import { filmesVistos } from '@/lib/vistos';
 import { tamanhoTMDB } from '@/lib/exibicao';
 import { useDefinirPrevia } from './HeroPreviewContext';
 import { seriesComEpisodioNovo } from '@/lib/novidades';
@@ -90,6 +91,15 @@ export function TitleCard({
   progresso
 }: TitleCardProps) {
   // Série com episódio novo: 1 consulta por sessão, compartilhada (lib/novidades.ts).
+  const [visto, setVisto] = useState(false);
+  useEffect(() => {
+    if (tipo === 'series' || progresso) return;
+    const m = href.match(/^\/filmes\/(\d+)/);
+    if (!m) return;
+    let vivo = true;
+    filmesVistos().then((s) => vivo && setVisto(s.has(Number(m[1]))));
+    return () => { vivo = false; };
+  }, [tipo, href, progresso]);
   const [epNovo, setEpNovo] = useState(false);
   useEffect(() => {
     if (tipo !== 'series') return;
@@ -222,6 +232,9 @@ export function TitleCard({
         <span className="absolute top-1.5 left-0 bg-gold text-black text-[0.625rem] md:text-[0.6875rem] font-extrabold tracking-wide px-2 py-0.5 rounded-r-sm shadow">
           {epNovo ? 'NOVO EPISÓDIO' : 'NOVO'}
         </span>
+      )}
+      {visto && (
+        <span className="absolute top-1.5 right-1.5 bg-black/70 text-gold text-[0.625rem] md:text-[0.6875rem] font-bold px-1.5 py-0.5 rounded" aria-label="Já assistido">✓ Visto</span>
       )}
       {typeof progresso === 'number' && progresso > 0 && (
         <div className="absolute inset-x-0 bottom-0 h-[5px] bg-white/25 z-10" aria-label={`${Math.round(progresso)}% assistido`}>
