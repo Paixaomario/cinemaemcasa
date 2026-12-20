@@ -93,6 +93,34 @@ export default function AdminPage() {
     alert(r.ok ? `Aparelhos cadastrados: ${j.aparelhos ?? 0}\nEnviados: ${j.enviados ?? 0}\n${j.falhas?.length ? 'Falhas: ' + j.falhas.join(', ') + '\n' : ''}${j.erroBanco ? 'Erro: ' + j.erroBanco : ''}${j.ignorado ? 'Chaves de aviso não configuradas na Vercel.' : ''}` : (j.erro || 'Falhou'));
   };
 
+  const baixarBackup = async () => {
+    if (!confirm('Baixar uma cópia (JSON) do catálogo: filmes, séries, temporadas e episódios?')) return;
+    const { supabaseBrowser } = await import('@/lib/supabase/client');
+    const saida: Record<string, unknown[]> = {};
+    for (const tabela of ['cinema', 'series', 'temporadas', 'episodios']) {
+      const todos: unknown[] = [];
+      for (let de = 0; de < 50000; de += 1000) {
+        const { data, error } = await supabaseBrowser.from(tabela).select('*').range(de, de + 999);
+        if (error || !data) break;
+        todos.push(...data);
+        if (data.length < 1000) break;
+      }
+      saida[tabela] = todos;
+    }
+    const blob = new Blob([JSON.stringify({ gerado_em: new Date().toISOString(), ...saida })], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `backup-catalogo-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const avisarSemana = async () => {
+    if (!confirm('Enviar agora o resumo das novidades dos últimos 7 dias para todos os aparelhos?')) return;
+    const r = await fetch('/api/avisos?modo=semana&teste=1');
+    const j = await r.json().catch(() => ({}));
+    alert(r.ok ? `Aparelhos: ${j.aparelhos ?? 0}\nEnviados: ${j.enviados ?? 0}` : (j.erro || 'Falhou'));
+  };
+
   return (
     <div className="px-4 md:px-8 pt-8 pb-28 max-w-[1800px]">
       <h1 className="text-[clamp(1.5rem,2.6vw,3.4rem)] font-heading font-bold mb-1">Painel de controle</h1>
@@ -109,6 +137,8 @@ export default function AdminPage() {
         <BotaoTresD href="/admin/importar" icone="file-import" legenda="Importar em lote" sub="vários filmes de uma vez" />
         <BotaoTresD href="/admin/programacao" icone="calendar-time" legenda="Programar seções" sub="data e hora (Natal etc.)" />
         <BotaoTresD href="/admin/secoes" icone="layout-list" legenda="Seções da Home" sub="ordem e visibilidade" />
+        <BotaoTresD onClick={baixarBackup} icone="database-export" legenda="Backup do catálogo" sub="baixa uma cópia em um clique" />
+        <BotaoTresD onClick={avisarSemana} icone="bell-plus" legenda="Avisar resumo da semana" sub="novidades dos últimos 7 dias, agora" />
         <BotaoTresD onClick={testarAviso} icone="bell-ringing" legenda="Aviso de teste" sub="envia o último título aos aparelhos" />
         <BotaoTresD onClick={() => setMostrarUsuarios((v) => !v)} icone="user-shield" legenda="Usuários autorizados" valor={perfis.length} sub={mostrarUsuarios ? 'toque para esconder' : 'toque para ver e editar'} variante={mostrarUsuarios ? 'ouro' : 'normal'} />
       </div>

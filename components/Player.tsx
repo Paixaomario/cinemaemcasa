@@ -5,6 +5,7 @@ import { urlSprite, posicaoQuadro } from '@/lib/miniaturas';
 import { normalizarFaixas } from '@/lib/faixas';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { abrirMini } from '@/lib/miniPlayer';
 import 'video.js/dist/video-js.css';
 import { sairTelaCheia } from '@/lib/telaCheia';
 
@@ -77,6 +78,14 @@ export function PlayerVideoJS({
   const playerRef = useRef<VideoJsPlayer | null>(null);
   const router = useRouter();
   const [countdown, setCountdown] = useState<number | null>(null);
+  const [perguntaNota, setPerguntaNota] = useState(false);
+  const avaliarFim = async (valor: 5 | 1) => {
+    setPerguntaNota(false);
+    if (!userId) return;
+    const { supabaseBrowser } = await import('@/lib/supabase/client');
+    const tipo = Number(contentId) < 0 ? 'series' : 'movie';
+    await supabaseBrowser.from('ratings').upsert({ user_id: userId, content_id: `${tipo}-${Math.abs(Number(contentId))}`, content_type: tipo, rating: valor }, { onConflict: 'user_id,content_id' });
+  };
   const [audioTrack, setAudioTrack] = useState(audioTracks?.[0]?.lang || '');
   const [subtitleTrack, setSubtitleTrack] = useState('off');
   const [menuAberto, setMenuAberto] = useState(false);
@@ -202,7 +211,11 @@ export function PlayerVideoJS({
     setCarregando(true);
     // Site é https: arquivo http:// seria BLOQUEADO pelo navegador
     // (carregava para sempre). Sobe para https quando possível.
-    const srcSeguro = normalizarUrlVideo(src);
+    // Link direto do Archive (iaXXXX...) abre de imediato (sem redirecionamento): é tentado PRIMEIRO.
+    // O endereço estável archive.org/download/... fica de reserva (serve se o arquivo mudou de servidor).
+    const srcSeguro = src.trim().replace(/^http:\/\//i, 'https://');
+    const srcReserva = normalizarUrlVideo(src);
+    let usouReserva = srcReserva === srcSeguro;
     // Se em 25s o vídeo não começou, avisa e oferece tentar de novo/voltar.
     const limite = setTimeout(() => {
       if (ativo) { registrarErro('lento', (src || '').slice(0, 200)); setErro((e) => e ?? 'lento'); }
@@ -283,9 +296,14 @@ export function PlayerVideoJS({
         // Terminou: marca como concluído (sai de "Continuar assistindo").
         if (userId) saveProgress(player.currentTime() ?? 0, true);
         if (nextEpisodeHref && autoplayRef.current) setCountdown(10);
+        else if (!nextEpisodeHref && userId) setPerguntaNota(true);
       });
 
       player.on('error', () => {
+        if (!usouReserva) {
+          usouReserva = true;
+          try { player.src({ src: srcReserva, type: guessType(srcReserva) }); player.play?.(); return; } catch { /* segue para o erro */ }
+        }
         registrarErro('falha', (src || '').slice(0, 200));
         setErro('falha');
         setCarregando(false);
@@ -449,6 +467,13 @@ export function PlayerVideoJS({
     return () => clearInterval(t);
   }, []);
 
+  const minimizar = () => {
+    const t = Math.floor(playerRef.current?.currentTime?.() ?? 0);
+    saveProgress(t);
+    abrirMini({ src: normalizarUrlVideo(src || ''), t, titulo: titulo || '', href: window.location.pathname });
+    setMenu(null);
+    router.push('/');
+  };
   const entrarPip = () => {
     const v = videoElRef.current as (HTMLVideoElement & { requestPictureInPicture?: () => Promise<unknown> }) | null;
     v?.requestPictureInPicture?.().catch(() => { /* indisponível neste aparelho */ });
@@ -993,12 +1018,25 @@ export function PlayerVideoJS({
                 Relatar problema neste título
               </button>
               <button
+                onClick={() => { setMenu(null); alert('Se o vídeo travou:\n1) Aguarde alguns segundos: arquivos novos podem demorar a iniciar.\n2) Pause e dê play, ou use ⟲ 10 s.\n3) Feche e abra de novo o título.\n4) Teste outro aparelho/Wi-Fi.\n\nJá avisamos o administrador sobre este título.'); relatarProblema(); }}
+                className="focusable flex items-center gap-2 px-2 py-1.5 mt-1 border-t border-white/15 text-left"
+              >
+                <i className="ti ti-help text-xl" aria-hidden="true" />
+                Meu vídeo travou
+              </button>
+              <button
                 onClick={() => { setModoCinema((v) => !v); setControlesVisiveis(false); setMenu(null); }}
                 className="focusable flex items-center gap-2 px-2 py-1.5 mt-1 border-t border-white/15 text-left"
               >
                 <i className="ti ti-movie text-xl" aria-hidden="true" />
                 {modoCinema ? 'Desativar modo cinema' : 'Modo cinema (tela limpa)'}
               </button>
+              {typeof document !== 'undefined' && !document.documentElement.hasAttribute('data-tv') && (
+                <button onClick={minimizar} className="focusable flex items-center gap-2 px-2 py-1.5 mt-1 border-t border-white/15 text-left">
+                  <i className="ti ti-arrow-down-right text-xl" aria-hidden="true" />
+                  Miniplayer (continuar navegando)
+                </button>
+              )}
               {'pictureInPictureEnabled' in document && (document as any).pictureInPictureEnabled && (
                 <button onClick={entrarPip} className="focusable flex items-center gap-2 px-2 py-1.5 mt-1 border-t border-white/15 text-left">
                   <i className="ti ti-picture-in-picture text-xl" aria-hidden="true" />
@@ -1059,6 +1097,17 @@ export function PlayerVideoJS({
           <p className="text-lg font-medium">O tempo de tela de hoje acabou</p>
           <p className="text-sm text-white/70 max-w-xs">Amanhã você pode assistir de novo. Um responsável pode mudar esse limite em Gerenciar perfis.</p>
           <button onClick={() => router.push('/')} className="focusable bg-accent text-white rounded-card px-6 py-2.5">Voltar ao início</button>
+        </div>
+      )}
+
+      {perguntaNota && (
+        <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center gap-4 z-40">
+          <p className="text-[1.25rem] font-heading font-bold text-white">Gostou{titulo ? ` de “${titulo}”` : ''}?</p>
+          <div className="flex gap-3">
+            <button onClick={() => avaliarFim(5)} className="focusable bg-gold text-black font-bold rounded-card px-6 py-2.5">👍 Gostei</button>
+            <button onClick={() => avaliarFim(1)} className="focusable bg-white/15 text-white rounded-card px-6 py-2.5">👎 Não gostei</button>
+          </div>
+          <button onClick={() => { setPerguntaNota(false); router.push(exitHref); }} className="focusable text-white/70 text-[0.9375rem] px-4 py-2">Pular e sair</button>
         </div>
       )}
 

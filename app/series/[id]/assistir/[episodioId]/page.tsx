@@ -16,7 +16,7 @@ export default async function AssistirEpisodioPage({
   searchParams
 }: {
   params: { id: string; episodioId: string };
-  searchParams: { proximo?: string };
+  searchParams: { proximo?: string; t?: string };
 }) {
   const episodio = await getEpisodio(params.episodioId);
   if (!episodio) notFound();
@@ -52,7 +52,7 @@ export default async function AssistirEpisodioPage({
 
   const { data: marca } = await supabasePublic.from('marcas_abertura').select('inicio,fim').eq('serie_id', params.id).maybeSingle();
 
-  const startAt = await lerPosicaoSalva(usuario.user?.id, String(-episodio.id_n));
+  const startAt = Number(searchParams.t) > 0 ? Number(searchParams.t) : await lerPosicaoSalva(usuario.user?.id, String(-episodio.id_n));
 
   return (
     <Player

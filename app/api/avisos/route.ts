@@ -25,24 +25,45 @@ export async function GET(req: Request) {
   if (!url || !servico || !pub || !priv) return NextResponse.json({ ignorado: 'chaves não configuradas' });
 
   const admin = createClient(url, servico, { auth: { persistSession: false } });
-  const desde = new Date(Date.now() - (teste ? 365 : 1) * 24 * 60 * 60 * 1000).toISOString();
+  const modo = new URL(req.url).searchParams.get('modo'); // 'semana' = resumo dos últimos 7 dias
+  const semana = modo === 'semana';
+  const umSo = teste && !semana;
+  const dias = umSo ? 365 : 7;
+  const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString();
   const [{ data: filmes }, { data: series }] = await Promise.all([
-    admin.from('cinema').select('id,titulo,poster,banner').eq('type', 'movie').gte('created_at', desde).order('created_at', { ascending: false }).limit(teste ? 1 : 20),
-    admin.from('series').select('id_n,titulo,poster,capa').gte('created_at', desde).order('created_at', { ascending: false }).limit(teste ? 1 : 20)
+    admin.from('cinema').select('id,titulo,poster,banner,created_at').eq('type', 'movie').gte('created_at', desde).order('created_at', { ascending: false }).limit(umSo ? 1 : 30),
+    admin.from('series').select('id_n,titulo,poster,capa,created_at').gte('created_at', desde).order('created_at', { ascending: false }).limit(umSo ? 1 : 30)
   ]);
-  const novos = [
-    ...(filmes || []).map((f: any) => ({ titulo: f.titulo, imagem: f.poster || f.banner, url: `/filmes/${f.id}`, tipo: 'filme' })),
-    ...(series || []).map((s: any) => ({ titulo: s.titulo, imagem: s.poster || s.capa, url: `/series/${s.id_n}`, tipo: 'série' }))
-  ];
+  let novos = [
+    ...(filmes || []).map((f: any) => ({ chave: `f${f.id}`, quando: f.created_at, titulo: f.titulo, imagem: f.poster || f.banner, url: `/filmes/${f.id}`, tipo: 'filme' })),
+    ...(series || []).map((s: any) => ({ chave: `s${s.id_n}`, quando: s.created_at, titulo: s.titulo, imagem: s.poster || s.capa, url: `/series/${s.id_n}`, tipo: 'série' }))
+  ].sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
+
+  // Modo normal: cada título é avisado UMA vez (tabela avisos_enviados), então pode rodar várias vezes ao dia.
+  // Sem a tabela (SQL ainda não rodado), cai para a janela de 24 h como antes.
+  let marcar = false;
+  if (!teste && !semana) {
+    const { data: ja, error: erroTab } = await admin.from('avisos_enviados').select('chave').in('chave', novos.map((n) => n.chave).slice(0, 200));
+    if (erroTab) {
+      const corte = Date.now() - 24 * 60 * 60 * 1000;
+      novos = novos.filter((n) => new Date(n.quando).getTime() >= corte);
+    } else {
+      const feitos = new Set((ja || []).map((r: any) => r.chave));
+      novos = novos.filter((n) => !feitos.has(n.chave));
+      marcar = true;
+    }
+  }
   if (novos.length === 0) return NextResponse.json({ enviados: 0, motivo: 'sem novidades' });
 
   webpush.setVapidDetails('mailto:avisos@cinema-em-casa.local', pub, priv);
-  const corpo = novos.length === 1 ? `Novo ${novos[0].tipo}: ${novos[0].titulo}` : `${novos.length} novidades, entre elas ${novos[0].titulo}`;
-  // 1 novidade: abre o próprio título; várias: abre a Home. A capa do primeiro vai junto.
+  const nomes = novos.slice(0, 4).map((n) => n.titulo).join(', ');
+  const corpo = semana
+    ? `${novos.length} novidades nos últimos 7 dias: ${nomes}${novos.length > 4 ? ' e mais' : ''}`
+    : novos.length === 1 ? `Novo ${novos[0].tipo}: ${novos[0].titulo}` : `${novos.length} novidades: ${nomes}${novos.length > 4 ? ' e mais' : ''}`;
   const carga = JSON.stringify({
-    titulo: 'Temos novidades',
+    titulo: semana ? 'Novidades da semana' : 'Temos novidades',
     corpo,
-    url: novos.length === 1 ? novos[0].url : '/',
+    url: novos.length === 1 && !semana ? novos[0].url : '/',
     imagem: novos[0].imagem || null
   });
 
@@ -59,5 +80,6 @@ export async function GET(req: Request) {
       if (e?.statusCode === 404 || e?.statusCode === 410) await admin.from('push_subscriptions').update({ active: false }).eq('id', s.id);
     }
   }
+  if (marcar && enviados > 0) await admin.from('avisos_enviados').upsert(novos.map((n) => ({ chave: n.chave })));
   return NextResponse.json({ enviados, aparelhos: (subs || []).length, falhas: falhas.slice(0, 5), erroBanco: erroSubs?.message ?? null });
 }

@@ -18,6 +18,7 @@ import { normalizar } from '@/lib/categorias';
 import { getColecoes, type ItemColecao } from '@/lib/colecoes';
 import { Fragment } from 'react';
 import { contarFilmesDeCategorias } from '@/lib/contagens';
+import { ContinuarRow } from '@/components/ContinuarRow';
 import type { Cinema, HomeSection } from '@/lib/types';
 
 // Limite de tempo da função serverless (plano gratuito da Vercel).
@@ -37,6 +38,9 @@ interface ItemContinuar {
   descricao?: string | null;
   trailer?: string | null;
   progresso?: number | null;
+  restanteMin?: number | null;
+  totalMin?: number | null;
+  rotulo?: string | null;
 }
 
 // "Continuar assistindo" guarda cada título por no MÁXIMO 4 dias; passado
@@ -89,14 +93,16 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
       ? supabaseServer.from('cinema').select(COLS_CINEMA_LISTA).in('id', idsFilmes)
       : Promise.resolve({ data: [] as Record<string, any>[] }),
     idsEpisodios.length
-      ? supabaseServer.from('episodios').select('id_n, temporadas(serie_id)').in('id_n', idsEpisodios)
+      ? supabaseServer.from('episodios').select('id_n, numero_episodio, temporadas(serie_id)').in('id_n', idsEpisodios)
       : Promise.resolve({ data: [] as Record<string, any>[] })
   ]);
   const filmes = new Map<number, Record<string, any>>((resFilmes.data || []).map((f: any) => [f.id, f]));
   const episodios = new Map<number, number>();
+  const numerosEp = new Map<number, number>();
   for (const e of (resEpisodios.data || []) as any[]) {
     const serieId = e?.temporadas?.serie_id;
     if (serieId) episodios.set(e.id_n, serieId);
+    if (e?.numero_episodio != null) numerosEp.set(e.id_n, Number(e.numero_episodio));
   }
   const idsSeries = Array.from(new Set(episodios.values()));
   const { data: seriesData } = idsSeries.length
@@ -105,6 +111,11 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
   const series = new Map<number, Record<string, any>>((seriesData || []).map((s: any) => [s.id_n, s]));
 
   const pct = (p: { watched_time: unknown; duration: unknown }) => (Number(p.duration) > 0 ? Math.min(100, (Number(p.watched_time) / Number(p.duration)) * 100) : null);
+  const tempos = (p: { watched_time: unknown; duration: unknown }) => {
+    const d = Number(p.duration);
+    if (!(d > 0)) return { restanteMin: null, totalMin: null };
+    return { restanteMin: Math.max(1, Math.ceil((d - Number(p.watched_time)) / 60)), totalMin: Math.round(d / 60) };
+  };
   const itens: ItemContinuar[] = [];
   const seriesVistas = new Set<number>();
 
@@ -129,7 +140,8 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
           fundo: filme.backdrop || filme.banner,
           descricao: filme.description,
           trailer: filme.trailer,
-          progresso: pct(p)
+          progresso: pct(p),
+          ...tempos(p)
         });
       }
       continue;
@@ -154,7 +166,9 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
       fundo: serie.banner,
       descricao: serie.descricao,
       trailer: serie.trailer,
-      progresso: pct(p)
+      progresso: pct(p),
+      ...tempos(p),
+      rotulo: numerosEp.has(episodioId) ? `Episódio ${numerosEp.get(episodioId)}` : 'Série'
     });
   }
   return itens;
@@ -556,7 +570,7 @@ export default async function HomePage() {
           <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
             Continuar Assistindo
           </h2>
-          <HorizontalRow items={continuarAssistindo} />
+          <ContinuarRow items={continuarAssistindo} />
         </section>
       )}
 

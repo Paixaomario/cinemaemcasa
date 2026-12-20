@@ -3,6 +3,8 @@ import { Inter, Poppins } from 'next/font/google';
 import './globals.css';
 import { Sidebar } from '@/components/Sidebar';
 import { BottomNav } from '@/components/BottomNav';
+import { EscalaTextoAplicar } from '@/components/EscalaTexto';
+import { MiniPlayer } from '@/components/MiniPlayer';
 import { PlatformProvider } from '@/components/PlatformProvider';
 import { HeroPreviewProvider } from '@/components/HeroPreviewContext';
 import { SplashScreen } from '@/components/SplashScreen';
@@ -87,6 +89,8 @@ export default function RootLayout({
             <TeclaVoltar />
             <LimiteTelas />
             <NovidadesSino />
+            <MiniPlayer />
+            <EscalaTextoAplicar />
           </PlatformProvider>
         </HeroPreviewProvider>
       </body>

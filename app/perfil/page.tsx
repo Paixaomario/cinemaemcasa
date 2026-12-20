@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { EscalaTextoControle } from '@/components/EscalaTexto';
 import { AvatarHumano, CHAVES_AVATAR } from '@/components/AvatarHumano';
 import {
   definirPerfilAtivo,
@@ -517,6 +518,7 @@ export default function PerfilPage() {
           Sair da conta
         </button>
       </div>
+      <EscalaTextoControle />
     </div>
   );
 }

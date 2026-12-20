@@ -12,7 +12,7 @@ async function getFilme(id: string): Promise<Cinema | null> {
 // Página de EXIBIÇÃO — só o player em tela cheia, sem rolagem vertical,
 // separada da página de detalhes (informações ficam em /filmes/[id]).
 // Botão Sair volta para a listagem de Filmes.
-export default async function AssistirFilmePage({ params, searchParams }: { params: { id: string }; searchParams: { fila?: string } }) {
+export default async function AssistirFilmePage({ params, searchParams }: { params: { id: string }; searchParams: { fila?: string; t?: string } }) {
   const filme = await getFilme(params.id);
   if (!filme) notFound();
 
@@ -20,7 +20,7 @@ export default async function AssistirFilmePage({ params, searchParams }: { para
   // "Continuar assistindo" nunca aparecia.
   const { data: usuario } = await supabaseServer.auth.getUser();
 
-  const startAt = await lerPosicaoSalva(usuario.user?.id, String(filme.id));
+  const startAt = Number(searchParams.t) > 0 ? Number(searchParams.t) : await lerPosicaoSalva(usuario.user?.id, String(filme.id));
 
   // Maratona de coleção: ?fila=id2,id3,... (só números; o primeiro é o próximo filme)
   const fila = (searchParams.fila || '').split(',').filter((x) => /^\d+$/.test(x)).slice(0, 30);

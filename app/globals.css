@@ -397,3 +397,9 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 .btn3d-legenda { font-size: clamp(0.95rem, 1.3vw, 1.7rem); font-weight: 600; line-height: 1.2; }
 .btn3d-sub { font-size: clamp(0.75rem, 1vw, 1.3rem); opacity: 0.8; }
 .btn3d-icone { font-size: clamp(1.4rem, 2vw, 2.6rem); opacity: 0.95; }
+
+/* Tamanho do texto escolhido pelo usuário neste aparelho (vale também na TV) */
+html[data-escala='grande'] { font-size: 125% !important; }
+html[data-escala='enorme'] { font-size: 150% !important; }
+html[data-tv][data-escala='grande'] { font-size: 160% !important; }
+html[data-tv][data-escala='enorme'] { font-size: 190% !important; }

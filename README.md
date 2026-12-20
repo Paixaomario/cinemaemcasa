@@ -1180,3 +1180,10 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - Séries com gênero "Crime" voltaram a aparecer em Recém Chegados (só termos explicitamente adultos são ocultados; perfis infantil/adolescente continuam filtrando terror/crime).
 - Foco automático na página de perfil; navegação por foco recupera o foco no menu do player.
 - Painel admin: botões 3D com blocos em colunas.
+
+## 77. Continuar assistindo estilo Netflix, miniplayer, avisos, extras
+- `ContinuarRow`: miniatura 16:9, barra de progresso, % assistido, tempo restante e total, rótulo do episódio.
+- Player tenta primeiro o link direto do Archive (abre na hora) e usa archive.org/download como reserva.
+- Miniplayer flutuante (menu ⚙ do player → "Miniplayer"): continua tocando enquanto navega; expandir retoma no mesmo ponto.
+- Avisos: `avisos_enviados` + pg_cron (supabase/MELHORIAS-5.sql) = vários envios por dia, cada título uma vez; resumo semanal; botão admin "Avisar resumo da semana".
+- Tamanho do texto por aparelho (tela de perfis), avaliação ao fim do filme, "Meu vídeo travou", backup do catálogo (admin), pedidos atendidos automaticamente (trigger).

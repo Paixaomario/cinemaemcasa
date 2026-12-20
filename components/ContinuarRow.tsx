@@ -1,0 +1,78 @@
+'use client';
+
+import Link from 'next/link';
+import { useRef, useState } from 'react';
+import { tamanhoTMDB } from '@/lib/exibicao';
+
+interface Item {
+  id: string | number;
+  href: string;
+  poster: string | null;
+  fundo?: string | null;
+  titulo: string;
+  progresso?: number | null;
+  restanteMin?: number | null;
+  totalMin?: number | null;
+  rotulo?: string | null;
+}
+
+function fmt(min: number) {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+// "Continuar assistindo" no padrão Netflix: miniatura 16:9 do MESMO tamanho das demais linhas,
+// barra de progresso fina na base, ícone de play e, embaixo, título + "faltam X min · de Y".
+function Cartao({ item }: { item: Item }) {
+  const [quebrada, setQuebrada] = useState(false);
+  const img = (!quebrada && (item.fundo || item.poster)) || item.poster;
+  const pct = Math.min(100, Math.max(0, Math.round(item.progresso ?? 0)));
+  return (
+    <Link href={item.href} prefetch={false} className="focusable block rounded-[4px] outline-none group">
+      <div className="relative aspect-video overflow-hidden rounded-[4px] bg-card ring-1 ring-white/10">
+        {img ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={tamanhoTMDB(img, 'w500') ?? undefined} alt={item.titulo} loading="lazy" decoding="async" className="w-full h-full object-cover" onError={() => setQuebrada(true)} />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-accent to-card flex items-center justify-center p-2 text-center text-[0.875rem] font-bold text-white/90">{item.titulo}</div>
+        )}
+        <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/35 group-focus:bg-black/35">
+          <span className="flex items-center justify-center w-[2.75rem] h-[2.75rem] rounded-full border-2 border-white/90 bg-black/50">
+            <svg viewBox="0 0 24 24" fill="currentColor" className="w-[1.25rem] h-[1.25rem] text-white ml-0.5" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          </span>
+        </div>
+        <div className="absolute inset-x-0 bottom-0 h-[4px] bg-white/30" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-full bg-gold" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+      <div className="pt-1.5 px-0.5">
+        <p className="text-[0.875rem] font-bold text-white truncate">{item.titulo}</p>
+        <p className="text-[0.75rem] text-white/70 truncate">
+          {item.rotulo ? `${item.rotulo} · ` : ''}
+          {item.restanteMin != null ? `${pct}% · faltam ${fmt(item.restanteMin)}` : `${pct}% assistido`}
+          {item.totalMin != null ? ` · total ${fmt(item.totalMin)}` : ''}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
+export function ContinuarRow({ items }: { items: Item[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  if (items.length === 0) return null;
+  const roda = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = ref.current;
+    if (el && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); el.scrollLeft += e.deltaY; }
+  };
+  return (
+    <div ref={ref} onWheel={roda} className="flex gap-2 md:gap-3 overflow-x-auto px-3 pb-2" style={{ scrollSnapType: 'x proximity' }}>
+      {items.map((item) => (
+        <div key={item.id} data-carousel-card="true" className="shrink-0 w-[62vw] sm:w-[34vw] md:w-[24vw] lg:w-[19vw] xl:w-[16vw]" style={{ scrollSnapAlign: 'start' }}>
+          <Cartao item={item} />
+        </div>
+      ))}
+    </div>
+  );
+}
