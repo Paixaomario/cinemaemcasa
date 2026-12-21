@@ -144,6 +144,7 @@ export default function AdminPage() {
         <BotaoTresD href="/admin/links" icone="link-off" legenda="Links fora do ar" sub="trocar o link na hora" />
         <BotaoTresD href="/admin/uso" icone="gauge" legenda="Uso dos planos grátis" sub="espaço do banco e contas" />
         <BotaoTresD href="/admin/duplicados" icone="copy" legenda="Títulos duplicados" sub="mesmo nome e ano" />
+        <BotaoTresD href="/admin/importar-serie" icone="movie" legenda="Cadastrar série por links" sub="episódios automáticos" />
         <BotaoTresD href="/admin/importar" icone="file-import" legenda="Importar em lote" sub="vários filmes de uma vez" />
         <BotaoTresD href="/admin/programacao" icone="calendar-time" legenda="Programar seções" sub="data e hora (Natal etc.)" />
         <BotaoTresD href="/admin/secoes" icone="layout-list" legenda="Seções da Home" sub="ordem e visibilidade" />

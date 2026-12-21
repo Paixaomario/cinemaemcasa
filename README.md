@@ -1224,3 +1224,9 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - Pop-up "Tentativas de entrada na sua conta" (3 erros/15 min → alerta + push ao dono). /api/tentativa-falha, AlertaConta, MELHORIAS-10.sql.
 - /ajuda (guia por aparelho, aberto após instalar o app); lista compartilhada /lista/[token]; aviso quando o link de um filme da lista quebra.
 - supabase/auditoria-resumo.sql e esquema-tabelas.sql; foco visível e "reduzir movimento".
+
+## 85. Auditoria no banco real
+- supabase/MELHORIAS-11-seguranca.sql (revisado contra o projeto cinemaemcasa): fecha escrita aberta em party_messages/notification_history/search_analytics, revoga RPCs de visitantes e corrige a view dashboard_stats.
+
+## 86. Cadastro de séries por links
+- /admin/importar-serie + /api/admin/importar-serie: série, temporadas e episódios a partir de URLs do Archive (S01E02 no nome), com TMDB; "Conferir" antes de gravar. Usa service_role no servidor.
