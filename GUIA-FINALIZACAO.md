@@ -35,3 +35,10 @@ Use SEMPRE uma conta de TESTE (crie uma em Cadastro; nunca a sua conta oficial/a
 3. Supabase → Authentication → Emails → Templates: para cada modelo (Confirm signup, Reset password, Magic link, Change email, Invite user) cole o HTML da pasta `supabase/emails/` e use o assunto que está na primeira linha de cada arquivo.
 4. Supabase → Authentication → URL Configuration: confira Site URL = endereço do site.
 Observação: o Supabase NÃO envia e-mail por "senha errada". Para "alertar o dono da conta após várias tentativas" é preciso código próprio (posso fazer usando o Resend).
+
+## 8. Teste automático sozinho (GitHub Actions)
+O arquivo `.github/workflows/e2e.yml` roda o teste a cada 6 horas e depois de cada publicação, sem você fazer nada.
+1. GitHub → repositório `cinemaemcasa` → Settings → Secrets and variables → Actions → New repository secret. Crie três segredos (digite você mesmo; nunca cole no chat): `E2E_SITE` (https://cinemaemcasa.vercel.app), `E2E_EMAIL` e `E2E_SENHA` (da conta de TESTE).
+2. Para enviar o arquivo do workflow pelo `git push`, o token de acesso (PAT) precisa ter a permissão `workflow` (ao criar o token, marque `repo` e `workflow`).
+3. Falhou? O GitHub manda e-mail ("Run failed"). Confira em GitHub → Settings → Notifications → Actions que as notificações de falha estão ligadas. As capturas ficam em Actions → a execução → Artifacts.
+4. Gasto: ~2 min por execução, cerca de 5 por dia. Cabe folgado nos 2.000 min/mês do plano grátis (e é ilimitado em repositório público).

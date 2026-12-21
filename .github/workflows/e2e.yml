@@ -1,0 +1,40 @@
+name: Teste automático do site
+
+# Roda sozinho: a cada 6 horas e a cada publicação (espera a Vercel terminar o deploy).
+# Se algum passo falhar, o GitHub manda e-mail de "run failed" para você.
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Aguardar o deploy da Vercel (só em publicações)
+        if: github.event_name == 'push'
+        run: sleep 240
+      - name: Instalar Playwright (fora do projeto)
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Rodar o teste
+        env:
+          SITE: ${{ secrets.E2E_SITE }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_SENHA: ${{ secrets.E2E_SENHA }}
+        run: node scripts/e2e.mjs
+      - name: Guardar capturas de tela se falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-e2e
+          path: e2e-*.png
+          if-no-files-found: ignore
