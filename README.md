@@ -1215,3 +1215,7 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 ## 82. Finalização
 - Limite de tentativas (login/PIN), auditoria de segurança (SQL), /api/ping, /api/backup, /api/resumo-admin, MELHORIAS-8.sql.
 - /admin/links (trocar link quebrado), alerta de uso do banco, tamanho da legenda, script de vídeo com faststart/720p. GUIA-FINALIZACAO.md.
+
+## 83. Logo nas notificações, e-mails, endurecimento
+- Push: ícone = logo do sistema, imagem grande = capa. sw.js v6.
+- supabase/emails/*.html (modelos PT-BR com logo), MELHORIAS-9-endurecer.sql, guia atualizado (Playwright --no-save).

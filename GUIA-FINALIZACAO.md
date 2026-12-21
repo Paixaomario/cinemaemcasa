@@ -2,7 +2,8 @@
 
 ## 1. Teste automático (scripts/e2e.mjs) — passo a passo
 Use SEMPRE uma conta de TESTE (crie uma em Cadastro; nunca a sua conta oficial/admin).
-1. Instale o Node 18+ no computador e, na pasta do projeto, rode uma vez: `npm install` e depois `npx playwright install chromium`.
+1. Na pasta do projeto, rode uma vez (o Playwright NÃO faz parte do projeto, por isso `--no-save`):
+   `npm install --no-save playwright` e depois `npx playwright install chromium`.
 2. Rode (troque os três valores; a senha fica só na sua janela do terminal):
    ```
    SITE=https://SEU-SITE.vercel.app E2E_EMAIL=teste@exemplo.com E2E_SENHA='senha-da-conta-teste' node scripts/e2e.mjs
@@ -27,3 +28,10 @@ Use SEMPRE uma conta de TESTE (crie uma em Cadastro; nunca a sua conta oficial/a
 
 ## 6. Domínio próprio
 1. Compre o domínio (Registro.br, Namecheap…). 2. Vercel → projeto → Settings → Domains → Add → siga os registros DNS que ela mostrar. 3. Atualize `NEXT_PUBLIC_SITE_URL` na Vercel e os endereços nos agendamentos do SQL. 4. No Supabase → Authentication → URL Configuration, inclua o domínio novo. 5. Quem instalou o app precisa reinstalar.
+
+## 7. E-mails profissionais (Supabase)
+1. Crie conta grátis no Resend (resend.com; 3.000 e-mails/mês, 100/dia) e verifique um domínio seu (precisa do domínio próprio do item 6). Gere uma API key.
+2. Supabase → Authentication → Emails → SMTP Settings → Enable custom SMTP. Host `smtp.resend.com`, porta `465`, usuário `resend`, senha = a API key do Resend, remetente `nao-responda@SEU-DOMINIO`, nome `Cinema em Casa`.
+3. Supabase → Authentication → Emails → Templates: para cada modelo (Confirm signup, Reset password, Magic link, Change email, Invite user) cole o HTML da pasta `supabase/emails/` e use o assunto que está na primeira linha de cada arquivo.
+4. Supabase → Authentication → URL Configuration: confira Site URL = endereço do site.
+Observação: o Supabase NÃO envia e-mail por "senha errada". Para "alertar o dono da conta após várias tentativas" é preciso código próprio (posso fazer usando o Resend).
