@@ -14,9 +14,14 @@ function aplicar(v: string) {
   if (v) el.setAttribute('data-escala', v); else el.removeAttribute('data-escala');
 }
 
+function aplicarLegenda(v: string) {
+  const el = document.documentElement;
+  if (v) el.setAttribute('data-leg', v); else el.removeAttribute('data-leg');
+}
+
 // Tamanho do texto por aparelho (TV, projetor, celular): fica salvo neste aparelho.
 export function EscalaTextoAplicar() {
-  useEffect(() => { try { aplicar(localStorage.getItem(CHAVE) || ''); } catch { /* ok */ } }, []);
+  useEffect(() => { try { aplicar(localStorage.getItem(CHAVE) || ''); aplicarLegenda(localStorage.getItem('cec-leg') || ''); } catch { /* ok */ } }, []);
   return null;
 }
 
@@ -34,6 +39,9 @@ function Interruptor({ chave, rotulo }: { chave: string; rotulo: string }) {
 export function EscalaTextoControle() {
   const [atual, setAtual] = useState('');
   const [economia, setEconomia] = useState(false);
+  const [leg, setLeg] = useState('');
+  useEffect(() => { try { setLeg(localStorage.getItem('cec-leg') || ''); } catch { /* ok */ } }, []);
+  const escolherLeg = (v: string) => { setLeg(v); aplicarLegenda(v); try { localStorage.setItem('cec-leg', v); } catch { /* ok */ } };
   useEffect(() => { try { setEconomia(localStorage.getItem('cec-economia') === '1'); } catch { /* ok */ } }, []);
   const alternarEconomia = () => { const v = !economia; setEconomia(v); try { localStorage.setItem('cec-economia', v ? '1' : '0'); } catch { /* ok */ } };
   useEffect(() => { try { setAtual(localStorage.getItem(CHAVE) || ''); } catch { /* ok */ } }, []);
@@ -49,6 +57,12 @@ export function EscalaTextoControle() {
       <div className="flex flex-wrap justify-center gap-2 mt-1">
         <Interruptor chave="cec-auto-abertura" rotulo="Pular abertura sozinho" />
         <Interruptor chave="cec-economia" rotulo="Economia de dados" />
+      </div>
+      <p className="text-white/70 text-[1rem] mt-2">Tamanho da legenda</p>
+      <div className="flex gap-2">
+        {[['', 'Normal'], ['grande', 'Grande'], ['enorme', 'Enorme']].map(([v, r]) => (
+          <button key={v} onClick={() => escolherLeg(v)} aria-pressed={leg === v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${leg === v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{r}</button>
+        ))}
       </div>
       <button onClick={alternarEconomia} aria-pressed={economia} className={`focusable mt-2 px-4 py-2 rounded-card text-[1rem] ${economia ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>
         Economia de dados: {economia ? 'ligada (sem trailers em vídeo; vale após recarregar)' : 'desligada'}

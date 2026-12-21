@@ -1,5 +1,6 @@
 'use client';
 
+import { segundosDeEspera, registrarFalha, zerarTentativas, textoEspera } from '@/lib/tentativas';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -73,15 +74,23 @@ export default function LoginPage() {
       }
     }
 
+    const espera = segundosDeEspera('login');
+    if (espera > 0) {
+      setErro(`Muitas tentativas. Aguarde ${textoEspera(espera)} para tentar de novo.`);
+      setCarregando(false);
+      return;
+    }
     const { error } = await supabaseBrowser.auth.signInWithPassword({
       email,
       password: senha
     });
     setCarregando(false);
     if (error) {
-      setErro('Usuário ou senha incorretos.');
+      const w = registrarFalha('login');
+      setErro(w ? `Usuário ou senha incorretos. Aguarde ${textoEspera(w)} para tentar de novo.` : 'Usuário ou senha incorretos.');
       return;
     }
+    zerarTentativas('login');
     try {
       // "Manter conectado": marcado = a sessão dura meses; desmarcado = termina ao fechar o navegador
       localStorage.setItem('manter_logado', manter ? '1' : '0');

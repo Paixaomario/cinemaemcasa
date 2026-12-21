@@ -403,3 +403,9 @@ html[data-escala='grande'] { font-size: 125% !important; }
 html[data-escala='enorme'] { font-size: 150% !important; }
 html[data-tv][data-escala='grande'] { font-size: 160% !important; }
 html[data-tv][data-escala='enorme'] { font-size: 190% !important; }
+
+/* Tamanho da legenda escolhido pelo usuário (player Video.js e legenda nativa) */
+html[data-leg='grande'] .vjs-text-track-cue, html[data-leg='grande'] .vjs-text-track-cue > div { font-size: 1.35em !important; }
+html[data-leg='enorme'] .vjs-text-track-cue, html[data-leg='enorme'] .vjs-text-track-cue > div { font-size: 1.8em !important; }
+html[data-leg='grande'] video::cue { font-size: 135%; }
+html[data-leg='enorme'] video::cue { font-size: 180%; }

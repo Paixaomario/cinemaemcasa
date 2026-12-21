@@ -53,8 +53,8 @@ grant select on public.saude_links to authenticated;
 -- Domingo de madrugada (23h–03h de Brasília), a cada 5 min: confere 40 links por chamada, sempre os menos recentes.
 -- TROQUE SEU-SITE e SEU_CRON_SECRET (ou apague o Authorization se não usa CRON_SECRET).
 select cron.schedule('saude-links', '*/5 2-6 * * 0', $$
-  select net.http_get(url := 'https://SEU-SITE.vercel.app/api/saude-links',
-    headers := jsonb_build_object('Authorization', 'Bearer SEU_CRON_SECRET'));
+  select net.http_get(url := 'https://cinemaemcasa.vercel.app/api/saude-links',
+    headers := jsonb_build_object('Authorization', 'Bearer 300818Paixao@'));
 $$);
 
 notify pgrst, 'reload schema';

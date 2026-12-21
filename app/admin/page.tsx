@@ -79,6 +79,12 @@ export default function AdminPage() {
     setPerfis((prev) => prev.map((p) => (p.id === id ? { ...p, [campo]: valor } : p)));
   };
 
+  const [usoAlto, setUsoAlto] = useState<number | null>(null);
+  useEffect(() => {
+    if (!autorizado) return;
+    supabaseBrowser.rpc('painel_uso').then(({ data }) => { const mb = Number(data?.[0]?.banco_mb); if (mb > 400) setUsoAlto(mb); });
+  }, [autorizado]);
+
   if (autorizado === null) return null;
 
   if (!autorizado) {
@@ -124,6 +130,7 @@ export default function AdminPage() {
   return (
     <div className="px-4 md:px-8 pt-8 pb-28 max-w-[1800px]">
       <h1 className="text-[clamp(1.5rem,2.6vw,3.4rem)] font-heading font-bold mb-1">Painel de controle</h1>
+      {usoAlto && <p className="bg-red-500/20 border border-red-500/50 text-red-200 rounded p-3 mb-4 text-sm">Atenção: o banco já usa {usoAlto} MB dos 500 MB do plano grátis do Supabase. Veja “Uso dos planos grátis”.</p>}
       <p className="text-white/60 text-[clamp(0.85rem,1.1vw,1.4rem)] mb-5">Toque num botão para ver os detalhes ou configurar.</p>
       <div className="grid gap-[clamp(0.75rem,1.2vw,1.75rem)] grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         <BotaoTresD href="/admin/pedidos" icone="message-plus" legenda="Pedidos de títulos" valor={resumo.pedidos} sub={resumo.pedidos ? 'aguardando você' : 'nenhum pendente'} linhas={[['Atendidos', resumo.atendidos], ['Total', resumo.totalPedidos]]} variante={resumo.pedidos ? 'ouro' : 'normal'} />
@@ -134,6 +141,7 @@ export default function AdminPage() {
         <BotaoTresD href="/admin/editar" icone="edit" legenda="Editar título" sub="capa, sinopse, link, legenda, abertura" />
         <BotaoTresD href="/admin/catalogo" icone="heart-rate-monitor" legenda="Saúde do catálogo" valor={resumo.filmes !== null ? resumo.filmes : '—'} sub="filmes cadastrados" linhas={[['Séries', resumo.series], ['Episódios', resumo.episodios]]} />
         <BotaoTresD href="/admin/recentes" icone="clock-search" legenda="Últimos cadastros" sub="o que entrou hoje e se aparece em Recém Chegados" linhas={[['Último filme', (resumo.ultFilme || '—').slice(0, 18)], ['Última série', (resumo.ultSerie || '—').slice(0, 18)]]} />
+        <BotaoTresD href="/admin/links" icone="link-off" legenda="Links fora do ar" sub="trocar o link na hora" />
         <BotaoTresD href="/admin/uso" icone="gauge" legenda="Uso dos planos grátis" sub="espaço do banco e contas" />
         <BotaoTresD href="/admin/duplicados" icone="copy" legenda="Títulos duplicados" sub="mesmo nome e ano" />
         <BotaoTresD href="/admin/importar" icone="file-import" legenda="Importar em lote" sub="vários filmes de uma vez" />

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { segundosDeEspera, registrarFalha, zerarTentativas, textoEspera } from '@/lib/tentativas';
 import { EscalaTextoControle } from '@/components/EscalaTexto';
 import { AvatarHumano, CHAVES_AVATAR } from '@/components/AvatarHumano';
 import {
@@ -158,8 +159,14 @@ export default function PerfilPage() {
   const conferirPin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pedirPin) return;
-    if ((await hashPin(pinDigitado, pedirPin.id)) === pedirPin.pin_hash) entrar(pedirPin);
-    else setErro('PIN incorreto.');
+    const chavePin = `pin-${pedirPin.id}`;
+    const espera = segundosDeEspera(chavePin);
+    if (espera > 0) { setErro(`Muitas tentativas. Aguarde ${textoEspera(espera)}.`); return; }
+    if ((await hashPin(pinDigitado, pedirPin.id)) === pedirPin.pin_hash) { zerarTentativas(chavePin); entrar(pedirPin); }
+    else {
+      const w = registrarFalha(chavePin);
+      setErro(w ? `PIN incorreto. Aguarde ${textoEspera(w)}.` : 'PIN incorreto.');
+    }
   };
 
   const salvar = async (e: React.FormEvent) => {

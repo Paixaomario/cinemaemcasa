@@ -1211,3 +1211,7 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 - Busca: duração, "Com legenda", "Buscar por ator" (elenco::text; mostra aviso se o banco não suportar).
 - Home: "Terminar a saga". Importar em lote aceita linha só com a URL do Archive.
 - Push de episódio novo só para quem já assistiu a série. /controle (celular) → TV via Realtime broadcast.
+
+## 82. Finalização
+- Limite de tentativas (login/PIN), auditoria de segurança (SQL), /api/ping, /api/backup, /api/resumo-admin, MELHORIAS-8.sql.
+- /admin/links (trocar link quebrado), alerta de uso do banco, tamanho da legenda, script de vídeo com faststart/720p. GUIA-FINALIZACAO.md.
