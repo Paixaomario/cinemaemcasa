@@ -1219,3 +1219,8 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 ## 83. Logo nas notificações, e-mails, endurecimento
 - Push: ícone = logo do sistema, imagem grande = capa. sw.js v6.
 - supabase/emails/*.html (modelos PT-BR com logo), MELHORIAS-9-endurecer.sql, guia atualizado (Playwright --no-save).
+
+## 84. Alerta de conta, lista compartilhada, guia, acessibilidade
+- Pop-up "Tentativas de entrada na sua conta" (3 erros/15 min → alerta + push ao dono). /api/tentativa-falha, AlertaConta, MELHORIAS-10.sql.
+- /ajuda (guia por aparelho, aberto após instalar o app); lista compartilhada /lista/[token]; aviso quando o link de um filme da lista quebra.
+- supabase/auditoria-resumo.sql e esquema-tabelas.sql; foco visível e "reduzir movimento".

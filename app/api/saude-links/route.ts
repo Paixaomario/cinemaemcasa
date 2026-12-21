@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import * as webpush from 'web-push';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -17,9 +18,10 @@ export async function GET(req: Request) {
   const [{ data: filmes }, { data: eps }, { data: feitos }] = await Promise.all([
     db.from('cinema').select('id,titulo,url').eq('type', 'movie').not('url', 'is', null).limit(5000),
     db.from('episodios').select('id_n,titulo,arquivo').not('arquivo', 'is', null).limit(5000),
-    db.from('saude_links').select('chave,checado_em').limit(10000)
+    db.from('saude_links').select('chave,checado_em,ok').limit(10000)
   ]);
   const quando = new Map<string, string>((feitos || []).map((f: any) => [f.chave, f.checado_em]));
+  const jaQuebrado = new Set((feitos || []).filter((f: any) => f.ok === false).map((f: any) => f.chave));
   const todos = [
     ...(filmes || []).map((f: any) => ({ chave: `f${f.id}`, titulo: f.titulo as string, url: f.url as string })),
     ...(eps || []).map((e: any) => ({ chave: `e${e.id_n}`, titulo: `Episódio: ${e.titulo || e.id_n}`, url: e.arquivo as string }))
@@ -46,5 +48,23 @@ export async function GET(req: Request) {
   };
   await Promise.all([trabalhador(), trabalhador(), trabalhador(), trabalhador(), trabalhador()]);
   if (resultados.length) await db.from('saude_links').upsert(resultados);
+
+  // Filme que ACABOU de quebrar: avisa quem tinha na lista que ele está indisponível por ora (uma vez).
+  try {
+    const pub = process.env.NEXT_PUBLIC_AVISOS_PUBLICA, priv = process.env.AVISOS_PRIVADA;
+    const novos = resultados.filter((r) => !r.ok && r.chave.startsWith('f') && !jaQuebrado.has(r.chave)).slice(0, 5);
+    if (pub && priv && novos.length) {
+      webpush.setVapidDetails('mailto:avisos@cinema-em-casa.local', pub, priv);
+      for (const n of novos) {
+        const { data: lista } = await db.from('lista_perfil').select('user_id').eq('content_id', Number(n.chave.slice(1))).neq('content_type', 'series').limit(200);
+        const donos = Array.from(new Set((lista || []).map((l: any) => l.user_id)));
+        if (!donos.length) continue;
+        const { data: subs } = await db.from('push_subscriptions').select('subscription_data').in('user_id', donos).or('active.is.null,active.eq.true').limit(100);
+        for (const s of subs || []) {
+          try { await webpush.sendNotification(s.subscription_data as any, JSON.stringify({ titulo: 'Título indisponível por enquanto', corpo: `“${n.titulo}”, da sua lista, está fora do ar. Já estamos corrigindo.`, url: '/minha-lista', tag: 'quebrado-' + n.chave })); } catch { /* inválido */ }
+        }
+      }
+    }
+  } catch { /* aviso extra: nunca derruba a verificação */ }
   return NextResponse.json({ conferidos: resultados.length, quebrados: resultados.filter((r) => !r.ok).length });
 }

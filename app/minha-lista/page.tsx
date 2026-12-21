@@ -1,5 +1,6 @@
 import { perfilIdServidor } from '@/lib/perfilServidor';
 import { supabaseServer } from '@/lib/supabase/server';
+import { BotaoCompartilharLista } from '@/components/BotaoCompartilharLista';
 import { MinhaListaSecao } from '@/components/MinhaListaSecao';
 import type { Cinema, Serie } from '@/lib/types';
 
@@ -84,7 +85,10 @@ export default async function MinhaListaPage() {
 
   return (
     <div className="px-3 pt-10 pb-10">
-      <h1 className="text-xl font-medium mb-4 px-2">Minha lista</h1>
+      <div className="flex flex-wrap items-center gap-4 mb-4 px-2">
+        <h1 className="text-xl font-medium">Minha lista</h1>
+        {!vazio && <BotaoCompartilharLista />}
+      </div>
 
       {vazio && (
         <p className="text-sm text-textmuted px-2">

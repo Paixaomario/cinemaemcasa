@@ -86,6 +86,7 @@ export default function LoginPage() {
     });
     setCarregando(false);
     if (error) {
+      fetch('/api/tentativa-falha', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email }) }).catch(() => {});
       const w = registrarFalha('login');
       setErro(w ? `Usuário ou senha incorretos. Aguarde ${textoEspera(w)} para tentar de novo.` : 'Usuário ou senha incorretos.');
       return;

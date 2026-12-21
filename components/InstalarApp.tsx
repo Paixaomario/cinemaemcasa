@@ -80,9 +80,11 @@ export function InstalarApp() {
   const instalar = async () => {
     if (!evento) return;
     await evento.prompt();
-    await evento.userChoice.catch(() => null);
+    const escolha = await evento.userChoice.catch(() => null);
     setEvento(null);
     dispensar();
+    if (escolha && escolha.outcome === 'accepted') window.location.href = '/ajuda'; // instalou: mostra o guia de uso
+
   };
 
   if (!visivel || !plataforma) return null;
@@ -120,6 +122,8 @@ export function InstalarApp() {
             No Chrome, Edge ou Brave, clique no ícone <b>Instalar</b> na barra de endereço ou em <b>⋮ → Instalar Cinema em Casa</b>. No Firefox do computador não há instalação; use o Chrome ou o Edge.
           </p>
         )}
+
+        <a href="/ajuda" className="focusable block text-center text-gold underline text-[0.875rem] mb-3">Ver guia de uso para cada aparelho</a>
 
         <div className="flex gap-2 justify-end">
           <button onClick={dispensar} className="focusable text-white/70 text-[0.875rem] px-4 py-2">Agora não</button>
