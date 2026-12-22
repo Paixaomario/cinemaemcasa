@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { souAdmin } from '@/lib/adminServidor';
 import { supabaseServer } from '@/lib/supabase/server';
 import { tmdbFetch } from '@/lib/tmdb';
+import { validarVideo, DICA_CONVERSAO } from '@/lib/validarVideo';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -13,7 +14,7 @@ const IMG = 'https://image.tmdb.org/t/p/';
 // "aplicar": false = só mostra o que seria cadastrado (nada é gravado).
 export async function POST(req: Request) {
   if (!(await souAdmin())) return NextResponse.json({ erro: 'Acesso negado.' }, { status: 403 });
-  const { texto, aplicar } = (await req.json()) as { texto: string; aplicar: boolean };
+  const { texto, aplicar, forcar } = (await req.json()) as { texto: string; aplicar: boolean; forcar?: boolean };
   const linhas = String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 25);
 
   const { data: ultimo } = await supabaseServer.from('cinema').select('id').order('id', { ascending: false }).limit(1);
@@ -33,6 +34,15 @@ export async function POST(req: Request) {
     }
     if (!tituloBruto || !url) {
       saida.push({ linha, status: 'Linha inválida (use titulo;ano;url;tmdb_id).' });
+      continue;
+    }
+    // Confere o arquivo ANTES de cadastrar: evita tela preta (HEVC, 10-bit, link morto...).
+    const vv = await validarVideo(url);
+    if (!vv.ok && !forcar) {
+      if (aplicar) {
+        await supabaseServer.from('video_revisao').upsert({ tipo: 'filme', ref_id: `novo:${tituloBruto}`, url, problema: vv.fatal.join(','), detalhe: { video: vv.video, audio: vv.audio, origem: 'importacao' }, checado_em: new Date().toISOString() }, { onConflict: 'tipo,ref_id' });
+      }
+      saida.push({ linha, titulo: tituloBruto, status: `NÃO cadastrado — arquivo com problema (${vv.fatal.join(', ')}${vv.video ? `; vídeo ${vv.video}, áudio ${vv.audio || '?'}` : ''}). ${DICA_CONVERSAO}` });
       continue;
     }
     let tmdbId = Number(tmdbBruto) || null;

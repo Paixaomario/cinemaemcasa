@@ -1230,3 +1230,6 @@ Rode `supabase/MELHORIAS-3.sql` (regras de admin, `pedidos_titulo`, `marcas_aber
 
 ## 86. Cadastro de séries por links
 - /admin/importar-serie + /api/admin/importar-serie: série, temporadas e episódios a partir de URLs do Archive (S01E02 no nome), com TMDB; "Conferir" antes de gravar. Usa service_role no servidor.
+
+## 87. Tela preta de vídeo (diagnóstico e prevenção)
+Veja `GUIA-VERIFICACAO-VIDEO.md`: `scripts/auditar-codec.mjs` (lê MP4: HEVC/10-bit/AC-3), `supabase/MELHORIAS-12-video.sql` (fila de revisão + backup/rollback), troca automática de link no Player, validação nos importadores (`lib/validarVideo.ts`) e `scripts/paixaoflix_validacao.py`.

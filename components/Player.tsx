@@ -216,6 +216,23 @@ export function PlayerVideoJS({
     const srcSeguro = src.trim().replace(/^http:\/\//i, 'https://');
     const srcReserva = normalizarUrlVideo(src);
     let usouReserva = srcReserva === srcSeguro;
+    let comecou = false;
+    let timerTroca: ReturnType<typeof setTimeout> | undefined;
+    // Troca para o endereço estável (archive.org/download) quando o 1º não responde:
+    // erro de rede OU 9 s sem sequer carregar os metadados (link de servidor antigo, 404 lento, etc.).
+    const trocarParaReserva = (): boolean => {
+      if (usouReserva || comecou) return false;
+      usouReserva = true;
+      try {
+        const pl = playerRef.current as unknown as { src: (o: { src: string; type: string }) => void; play?: () => Promise<void> | undefined } | null;
+        if (!pl) return false;
+        registrarErro('troca-link', (src || '').slice(0, 200));
+        pl.src({ src: srcReserva, type: guessType(srcReserva) });
+        pl.play?.()?.catch?.(() => {});
+        return true;
+      } catch { return false; }
+    };
+    if (!usouReserva) timerTroca = setTimeout(() => { if (ativo && !comecou) trocarParaReserva(); }, 9_000);
     // Se em 25s o vídeo não começou, avisa e oferece tentar de novo/voltar.
     const limite = setTimeout(() => {
       if (ativo) { registrarErro('lento', (src || '').slice(0, 200)); setErro((e) => e ?? 'lento'); }
@@ -300,15 +317,22 @@ export function PlayerVideoJS({
       });
 
       player.on('error', () => {
-        if (!usouReserva) {
-          usouReserva = true;
-          try { player.src({ src: srcReserva, type: guessType(srcReserva) }); player.play?.(); return; } catch { /* segue para o erro */ }
+        if (trocarParaReserva()) return;
+        const codigo = player.error?.()?.code;
+        // 3 = decodificação, 4 = formato/fonte não suportada: quase sempre codec (HEVC, 10-bit, HDR).
+        if (codigo === 3) {
+          registrarErro('codec', `MediaError ${codigo} ` + (src || '').slice(0, 180));
+          setErro('codec');
+          setCarregando(false);
+          return;
         }
-        registrarErro('falha', (src || '').slice(0, 200));
+        registrarErro('falha', `code=${codigo ?? '?'} ` + (src || '').slice(0, 200));
         setErro('falha');
         setCarregando(false);
       });
       const iniciou = () => {
+        comecou = true;
+        clearTimeout(timerTroca);
         clearTimeout(limite);
         setCarregando(false);
         setErro((e) => (e === 'lento' ? null : e));
@@ -323,6 +347,16 @@ export function PlayerVideoJS({
         }, 3000);
       });
       player.on('loadeddata', iniciou);
+      // Metadados chegaram mas o navegador não tem largura de imagem após 4 s → codec sem suporte.
+      player.on('loadedmetadata', () => {
+        setTimeout(() => {
+          const v = videoElRef.current;
+          if (ativo && v && v.readyState >= 1 && v.videoWidth === 0 && v.duration > 0) {
+            registrarErro('codec', 'sem imagem após metadados ' + (src || '').slice(0, 170));
+            setErro('codec');
+          }
+        }, 4000);
+      });
       player.on('waiting', () => setCarregando(true));
 
       player.on('timeupdate', () => {
@@ -346,6 +380,7 @@ export function PlayerVideoJS({
     return () => {
       ativo = false;
       clearTimeout(limite);
+      clearTimeout(timerTroca);
       playerRef.current?.dispose();
       playerRef.current = null;
     };
@@ -741,7 +776,7 @@ export function PlayerVideoJS({
       style={{ cursor: mostrar ? 'default' : 'none' }}
     >
       <div data-vjs-player className="w-full h-full">
-        <video ref={videoElRef} className="video-js w-full h-full" playsInline />
+        <video ref={videoElRef} className="video-js w-full h-full" playsInline {...{ "webkit-playsinline": "true" }} />
         {preCarregar && proximoSrc && (
           // Baixa o começo do próximo episódio em segundo plano (invisível e mudo).
           <video src={normalizarUrlVideo(proximoSrc)} preload={(typeof localStorage !== 'undefined' && localStorage.getItem('cec-economia') === '1') ? 'none' : 'auto'} muted playsInline aria-hidden="true" className="hidden" />
@@ -771,7 +806,7 @@ export function PlayerVideoJS({
           <i className="ti ti-alert-triangle text-4xl text-gold" aria-hidden="true" />
           <p className="text-sm text-white max-w-[360px]">
             {erro === 'codec'
-              ? 'Este arquivo tem áudio, mas a imagem está em um formato (como H.265/HEVC) que este navegador não reproduz. O arquivo precisa ser convertido para H.264.'
+              ? 'Este arquivo tem áudio, mas a imagem está em um formato (como H.265/HEVC ou 10-bit) que este aparelho não reproduz. O arquivo precisa ser convertido para H.264 + AAC. O administrador já foi avisado.'
               : erro === 'sem-arquivo'
               ? 'Este título ainda não tem arquivo de vídeo cadastrado.'
               : erro === 'lento'

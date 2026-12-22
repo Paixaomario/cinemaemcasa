@@ -1,0 +1,46 @@
+# Tela preta — diagnóstico, correção e verificação
+
+## Diagnóstico (o que foi encontrado)
+- Catálogo real: **676 filmes + 3.573 episódios** (não 25 mil).
+- Itens **antigos** têm `CONV_` no nome (foram convertidos → tocam). Itens **novos** (`paixaoflix-filme-…`, `paixaoflix-serie-…`) **não passam por conversão** → causa mais provável de "imagem some e fica só o som": vídeo **HEVC/H.265, 10-bit ou HDR** (o navegador toca o áudio e não decodifica a imagem). Áudio AC-3/DTS dá o inverso (imagem sem som).
+- Segunda causa possível (corrigida): links `iaNNN.us.archive.org/...` de servidor antigo (404 lento). O player agora troca sozinho para `archive.org/download/...` após erro ou 9 s sem carregar.
+- 561 filmes sem `duration_seconds` (não causa tela preta; só afeta barra "Continuar").
+- Legendas/áudio gravados como lista solta (`["en"]`) em 68 filmes: são ignorados com segurança (sem arquivo, nada a carregar).
+- **Não dá para corrigir só no banco:** arquivo HEVC/10-bit/AC-3 precisa ser **reconvertido e reenviado** ao Archive.org. O banco só consegue sinalizar e isolar.
+
+## 1. Rodar a auditoria (no seu computador; só lê)
+```
+cd /mnt/Séries/cinemaemcasa-main
+NEXT_PUBLIC_SUPABASE_URL="https://ebbuobnltsrvqxayrulk.supabase.co" \
+NEXT_PUBLIC_SUPABASE_ANON_KEY="(chave anon do Vercel)" \
+node scripts/auditar-codec.mjs --novos=40        # comece pelos 40 mais recentes
+node scripts/auditar-codec.mjs                   # depois todos (pode parar e continuar)
+```
+Gera `auditoria-video.csv`. Problemas: `hevc`, `h264-10bit`, `10bit`, `audio-sem-aac`, `404`, `moov-no-fim` (demora a iniciar), `sem-range`.
+Para registrar na fila do admin: rode antes o `MELHORIAS-12-video.sql` e use `--gravar` (com `SUPABASE_SERVICE_ROLE_KEY` só no seu terminal).
+
+## 2. SQL (`supabase/MELHORIAS-12-video.sql`)
+Cria `video_revisao`, `video_url_backup` e as funções `normalizar_urls_video(simular)` / `desfazer_normalizacao_urls()`. Nada muda no catálogo até você chamar `normalizar_urls_video(false)`; o desfazer só restaura links que você não editou depois.
+
+## 3. Reconverter o que falhou
+`ffmpeg -i ENTRADA -c:v libx264 -profile:v high -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart SAIDA.mp4`
+(ou `python3 scripts/paixaoflix_validacao.py arquivo.mkv saida.mp4`). Reenvie com o **mesmo nome de arquivo** no mesmo item do Archive; assim o link do banco continua valendo.
+
+## 4. Envios futuros
+- Admin → Importar (filmes e séries) agora lê o MP4 e **recusa** HEVC, 10-bit, áudio sem AAC, link morto ou que devolve HTML, explicando o comando de conversão.
+- No pipeline Python: chame `garantir_h264_aac()` antes do upload e `validar_url_publicada()` antes de gravar no Supabase (`scripts/paixaoflix_validacao.py`).
+
+## 5. Checklist por aparelho
+| Aparelho | H.264 8-bit + AAC | Atenção |
+|---|---|---|
+| Android Chrome/Brave | ok | HEVC depende do chip; 10-bit falha |
+| iPhone/iPad Safari e PWA | ok (HEVC 8-bit costuma tocar) | `playsinline` ativo; autoplay com som só após toque (o player tenta mudo e libera no toque); sem trava de orientação |
+| Samsung Tizen | ok até 1080p | 10-bit/AC-3 em MP4 pode falhar; pouca memória: use `Economia` |
+| LG webOS | ok | idem; HEVC varia por modelo |
+| Android TV/Google TV, Fire TV | ok | evite >1080p e 10-bit |
+
+## 6. Teste manual rápido (2 min)
+1. **Celular:** abra um filme novo → imagem+som em 10 s? Arraste a barra (se travar, `sem-range`). Gire a tela.
+2. **TV:** abra um filme antigo (`CONV_`) e um novo. Se só o novo falha, é codec.
+3. A mensagem "formato (H.265/HEVC ou 10-bit)" aparece em vez de tela preta; o erro vai para Admin → Erros.
+4. Admin → Importar com um link de teste HEVC: deve ser recusado.

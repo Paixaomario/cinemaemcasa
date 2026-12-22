@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { souAdmin } from '@/lib/adminServidor';
 import { tmdbFetch } from '@/lib/tmdb';
+import { validarVideo, DICA_CONVERSAO } from '@/lib/validarVideo';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -39,6 +40,14 @@ export async function POST(req: Request) {
   const { data: existente } = tmdbId ? await db.from('series').select('id_n,titulo').eq('tmdb_id', tmdbId).limit(1) : { data: null };
   const resumo = { serie: det?.name || serie, tmdbId, jaExiste: !!existente?.length, episodios: eps.length, temporadas: Array.from(new Set(eps.map((e) => e.temporada))).sort((a, b) => a - b) };
   if (!aplicar) return NextResponse.json({ ok: true, aplicado: false, resumo, previa: eps.slice(0, 12).map((e) => `T${e.temporada} E${e.episodio} ← ${e.arquivo}`) });
+
+  // Confere o 1º episódio de cada temporada (amostra, para caber no tempo da função) antes de gravar.
+  const amostra = resumo.temporadas.map((t) => eps.find((e) => e.temporada === t)!).filter(Boolean);
+  const checks = await Promise.all(amostra.map(async (e) => ({ e, v: await validarVideo(e.url) })));
+  const ruins = checks.filter((c) => !c.v.ok);
+  if (ruins.length) {
+    return NextResponse.json({ ok: false, aplicado: false, resumo, erro: `Arquivo com problema (${ruins.map((c) => `T${c.e.temporada}E${c.e.episodio}: ${c.v.fatal.join(', ')}`).join(' | ')}). Nada foi cadastrado. ${DICA_CONVERSAO}` });
+  }
 
   let serieId = existente?.[0]?.id_n as number | undefined;
   if (!serieId) {
