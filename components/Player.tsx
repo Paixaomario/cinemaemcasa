@@ -213,8 +213,11 @@ export function PlayerVideoJS({
     // (carregava para sempre). Sobe para https quando possível.
     // Link direto do Archive (iaXXXX...) abre de imediato (sem redirecionamento): é tentado PRIMEIRO.
     // O endereço estável archive.org/download/... fica de reserva (serve se o arquivo mudou de servidor).
-    const srcSeguro = src.trim().replace(/^http:\/\//i, 'https://');
-    const srcReserva = normalizarUrlVideo(src);
+    // Filme em várias partes: o banco guarda "url1,url2". Toca a 1ª e, ao terminar, segue para a próxima.
+    const partes = src.split(/,(?=https?:\/\/)/).map((x) => x.trim()).filter(Boolean);
+    let parteAtual = 0;
+    const srcSeguro = partes[0].replace(/^http:\/\//i, 'https://');
+    const srcReserva = normalizarUrlVideo(partes[0]);
     let usouReserva = srcReserva === srcSeguro;
     let comecou = false;
     let timerTroca: ReturnType<typeof setTimeout> | undefined;
@@ -310,6 +313,13 @@ export function PlayerVideoJS({
       });
 
       player.on('ended', () => {
+        if (parteAtual + 1 < partes.length) {
+          parteAtual++;
+          const prox = normalizarUrlVideo(partes[parteAtual]);
+          player.src({ src: prox, type: guessType(prox) });
+          player.play?.()?.catch?.(() => {});
+          return;
+        }
         // Terminou: marca como concluído (sai de "Continuar assistindo").
         if (userId) saveProgress(player.currentTime() ?? 0, true);
         if (nextEpisodeHref && autoplayRef.current) setCountdown(10);
@@ -1185,7 +1195,7 @@ export function PlayerVideoJS({
  * servidor certo. Também sobe http:// para https://.
  */
 export function normalizarUrlVideo(src: string): string {
-  let url = src.trim().replace(/^http:\/\//i, 'https://');
+  let url = src.split(/,(?=https?:\/\/)/)[0].trim().replace(/^http:\/\//i, 'https://');
   const m = url.match(/^https:\/\/ia\d+\.[a-z]+\.archive\.org\/\d+\/items\/([^/]+)\/(.+)$/i);
   if (m) url = `https://archive.org/download/${m[1]}/${m[2]}`;
   return url;

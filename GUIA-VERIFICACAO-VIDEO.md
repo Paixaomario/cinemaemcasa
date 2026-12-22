@@ -44,3 +44,10 @@ Cria `video_revisao`, `video_url_backup` e as funções `normalizar_urls_video(s
 2. **TV:** abra um filme antigo (`CONV_`) e um novo. Se só o novo falha, é codec.
 3. A mensagem "formato (H.265/HEVC ou 10-bit)" aparece em vez de tela preta; o erro vai para Admin → Erros.
 4. Admin → Importar com um link de teste HEVC: deve ser recusado.
+
+## 7. Resultado da 1ª auditoria (40 mais recentes) e o que significa
+- **Codec: nenhum HEVC.** Todos H.264 (`avc1`). O pipeline `paixaoflix.py` já converte e valida; a hipótese de codec **não** se confirmou.
+- `sem-trilha-audio` (40 itens) era **falso alarme** do auditor (caixa moov maior que o trecho lido). Corrigido no script.
+- **`http-403` (27 itens: Friends, Ozark, Homem-Aranha…):** o Archive recusa o download para quem **não está logado**. No Archive você abre porque está logado na sua conta. Isso dá tela preta/erro no sistema. Confirme: `curl -sI "LINK" | head -5` (esperado `200/206`; `403` = restrito/removido) e `curl -s https://archive.org/metadata/ITEM | head -c 400` (procure `is_dark`). A versão nova do auditor já diz o motivo (`item-dark-removido`, `item-restrito-so-logado`, `arquivo-nao-esta-no-item`).
+- **14 filmes em partes** (`url1,url2`): o banco guarda dois links separados por vírgula; antes o player tentava abrir a string inteira (erro/tela preta). Agora toca a parte 1 e segue para a 2.
+- 1 link 404 (Esqueceram de Mim, parte 1 mal encaminhada/ausente).

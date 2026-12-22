@@ -5,6 +5,7 @@
 --    O app só escreve depois do login; o servidor (service_role) ignora RLS e continua funcionando.
 drop policy if exists "party_messages_insercao_publica" on public.party_messages;
 drop policy if exists "party_messages_insert" on public.party_messages;
+drop policy if exists "party_messages_insert_logado" on public.party_messages;
 create policy "party_messages_insert_logado" on public.party_messages
   for insert to authenticated with check (char_length(message) between 1 and 500);
 

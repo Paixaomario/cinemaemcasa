@@ -95,6 +95,7 @@ function posicaoMoov(buf) {
 async function auditarUrl(url) {
   const res = { status: 0, problemas: [], detalhe: {} };
   let u = url.trim();
+  if (/,https?:\/\//i.test(u)) { res.problemas.push('url-varias-partes'); u = u.split(/,(?=https?:\/\/)/)[0]; } // filme em partes: testa a 1ª
   if (/^http:\/\/(?!localhost)/i.test(u)) { res.problemas.push('url-http'); u = u.replace(/^http:/i, 'https:'); }
   if (!/\.mp4(\?|$)/i.test(u)) res.problemas.push('nao-mp4');
   if (/\s/.test(u) || /[^\x20-\x7e]/.test(u)) res.problemas.push('url-caracteres-estranhos');
@@ -105,20 +106,50 @@ async function auditarUrl(url) {
   res.detalhe.acceptRanges = ini.r.headers.get('accept-ranges');
   res.detalhe.cors = ini.r.headers.get('access-control-allow-origin');
   res.detalhe.bytes = ini.total;
-  if (ini.r.status === 404) { res.problemas.push('404'); return res; }
-  if (ini.r.status >= 400) { res.problemas.push(`http-${ini.r.status}`); return res; }
+  if (ini.r.status >= 400) {
+    res.problemas.push(ini.r.status === 404 ? '404' : `http-${ini.r.status}`);
+    // pergunta ao Archive o que há com o item (restrito? removido? arquivo com outro nome?)
+    const m = u.match(/archive\.org\/download\/([^/]+)\/(.+?)(?:\?.*)?$/);
+    if (m) {
+      try {
+        const j = await (await fetch(`https://archive.org/metadata/${m[1]}`, { signal: AbortSignal.timeout(20000) })).json();
+        if (!j || !j.metadata) { res.problemas.push('item-nao-existe-ou-removido'); }
+        else {
+          if (j.is_dark) res.problemas.push('item-dark-removido');
+          if (j.metadata.access_restricted_item === 'true' || j.metadata['access-restricted-item'] === 'true') res.problemas.push('item-restrito-so-logado');
+          const nome = decodeURIComponent(m[2]);
+          const arqs = (j.files || []).map((f) => f.name);
+          res.detalhe.arquivoExiste = arqs.includes(nome);
+          if (!res.detalhe.arquivoExiste) { res.problemas.push('arquivo-nao-esta-no-item'); res.detalhe.mp4NoItem = arqs.filter((n) => /\.mp4$/i.test(n)).slice(0, 5).join(' | '); }
+        }
+      } catch { /* sem metadata */ }
+    }
+    return res;
+  }
   if (ini.r.status === 200) res.problemas.push('sem-range'); // servidor ignorou Range: seek/retomar ruim
   if (/text\/html/.test(res.detalhe.contentType || '')) { res.problemas.push('devolve-html'); return res; }
   const achados = { video: new Set(), audio: new Set() };
   const ordem = posicaoMoov(ini.buf);
   let temMoov = ordem.includes('moov');
-  analisar(ini.buf, achados);
+  // Lê a caixa moov INTEIRA (ela pode passar de 1,5 MB em filmes longos; ler só o começo causava falso "sem áudio").
+  const moovCompleto = async (buf, base) => {
+    const i = buf.indexOf('moov', 4, 'latin1');
+    if (i < 4) return false;
+    const tam = buf.readUInt32BE(i - 4);
+    const ini0 = base + i - 4;
+    if (i - 4 + tam <= buf.length) { analisar(buf.subarray(i - 4, i - 4 + tam), achados); return true; }
+    if (tam > 60_000_000) return true;
+    const m = await faixa(u, ini0, ini0 + tam - 1);
+    analisar(m.buf, achados); return true;
+  };
+  if (temMoov) { try { await moovCompleto(ini.buf, 0); } catch { analisar(ini.buf, achados); } }
+  else analisar(ini.buf, achados);
   if (!temMoov && ini.total > 0) {
-    // moov no fim do arquivo: lê o final
     res.problemas.push('moov-no-fim');
     try {
-      const fim = await faixa(u, Math.max(0, ini.total - 4_000_000), ini.total - 1);
-      analisar(fim.buf, achados); temMoov = fim.buf.includes('moov');
+      const base = Math.max(0, ini.total - 4_000_000);
+      const fim = await faixa(u, base, ini.total - 1);
+      temMoov = fim.buf.includes('moov'); if (temMoov) await moovCompleto(fim.buf, base);
     } catch { /* ignora */ }
   }
   if (!temMoov) res.problemas.push('sem-moov');
@@ -136,7 +167,7 @@ async function auditarUrl(url) {
   return res;
 }
 
-const GRAVES = new Set(['404', 'inacessivel', 'devolve-html', 'sem-moov', 'hevc', 'av1', 'h264-10bit', '10bit', 'audio-sem-aac', 'sem-trilha-video', 'vp9-em-mp4']);
+const GRAVES = new Set(['404', 'http-403', 'item-dark-removido', 'item-restrito-so-logado', 'arquivo-nao-esta-no-item', 'item-nao-existe-ou-removido', 'url-varias-partes', 'inacessivel', 'devolve-html', 'sem-moov', 'hevc', 'av1', 'h264-10bit', '10bit', 'audio-sem-aac', 'sem-trilha-video', 'vp9-em-mp4']);
 
 async function main() {
   if (URL_UNICA) { console.log(JSON.stringify(await auditarUrl(URL_UNICA), null, 1)); return; }
