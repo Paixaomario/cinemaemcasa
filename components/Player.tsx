@@ -309,7 +309,7 @@ export function PlayerVideoJS({
         try {
           // (a tela cheia do site é do documento inteiro e já foi pedida no clique em "Assistir";
           // pedir tela cheia de um elemento por cima disso deixava o vídeo preto ao sair)
-          if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' } as FullscreenOptions);
+          /* fullscreen automático removido */
         } catch {
           // Bloqueado pelo navegador — os controles normais continuam.
         }
@@ -334,7 +334,7 @@ export function PlayerVideoJS({
             player.play?.()?.catch?.(() => {});
             const liberarSom = () => {
               player.muted?.(false);
-              if (!document.fullscreenElement) document.documentElement.requestFullscreen?.()?.catch?.(() => {});
+              /* sem fullscreen no desbloqueio de som */
             };
             document.addEventListener('pointerdown', liberarSom, { once: true });
           });
@@ -617,17 +617,7 @@ export function PlayerVideoJS({
       registrarAtividade();
       // Ao SAIR da tela cheia alguns navegadores deixam a camada do <video> presa (só som, sem imagem,
       // sem menus). Recriar o <video> no mesmo ponto resolve. Só se estava tocando/pausado de verdade.
-      if (!cheia) {
-        setTimeout(() => {
-          if (document.fullscreenElement) return;
-          const pl = playerRef.current as any;
-          const v = videoElRef.current;
-          if (!pl || !v || v.readyState < 2) return;
-          const t = pl.currentTime?.();
-          if (typeof t === 'number' && t > 0) retomarRef.current = t;
-          setTentativa((n) => n + 1);
-        }, 400);
-      }
+      if (!cheia) { /* mantém instância do player */ }
     };
     document.addEventListener('fullscreenchange', aoFs);
     return () => {
