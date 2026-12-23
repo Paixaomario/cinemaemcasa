@@ -88,6 +88,7 @@ export function PlayerVideoJS({
   };
   const [audioTrack, setAudioTrack] = useState(audioTracks?.[0]?.lang || '');
   const [subtitleTrack, setSubtitleTrack] = useState('off');
+  const [playerPronto, setPlayerPronto] = useState(0);
   const [menuAberto, setMenuAberto] = useState(false);
   const autoplayRef = useRef(true);
 
@@ -142,7 +143,7 @@ export function PlayerVideoJS({
     const t = player.textTracks?.();
     if (t) setTimeout(() => { for (let i = 0; i < t.length; i++) if (t[i].label === faixa.lang) t[i].mode = 'showing'; }, 200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [subtitleTrack]);
+  }, [subtitleTrack, playerPronto]);
   const [controlesVisiveis, setControlesVisiveis] = useState(true);
   const [erro, setErro] = useState<null | 'sem-arquivo' | 'falha' | 'lento' | 'codec'>(src ? null : 'sem-arquivo');
   const [carregando, setCarregando] = useState(!!src);
@@ -218,28 +219,40 @@ export function PlayerVideoJS({
     let parteAtual = 0;
     const srcSeguro = partes[0].replace(/^http:\/\//i, 'https://');
     const srcReserva = normalizarUrlVideo(partes[0]);
-    let usouReserva = srcReserva === srcSeguro;
     let comecou = false;
     let timerTroca: ReturnType<typeof setTimeout> | undefined;
-    // Troca para o endereço estável (archive.org/download) quando o 1º não responde:
-    // erro de rede OU 9 s sem sequer carregar os metadados (link de servidor antigo, 404 lento, etc.).
+    // Cadeia de tentativas: (1) link como está, (2) endereço estável archive.org/download,
+    // (3) e (4) as mesmas com crossorigin="anonymous" — o Firefox bloqueia (OpaqueResponseBlocking) alguns
+    // vídeos de outro domínio no modo normal; no modo CORS o bloqueio não se aplica.
+    const tentativas: { u: string; cors: boolean }[] = [{ u: srcSeguro, cors: false }];
+    if (srcReserva !== srcSeguro) tentativas.push({ u: srcReserva, cors: false });
+    tentativas.push({ u: srcReserva, cors: true });
+    if (srcReserva !== srcSeguro) tentativas.push({ u: srcSeguro, cors: true });
+    let idxTent = 0;
+    const agendarTroca = () => {
+      clearTimeout(timerTroca);
+      if (idxTent + 1 < tentativas.length) timerTroca = setTimeout(() => { if (ativo && !comecou) trocarParaReserva(); }, 9_000);
+    };
     const trocarParaReserva = (): boolean => {
-      if (usouReserva || comecou) return false;
-      usouReserva = true;
+      if (comecou || idxTent + 1 >= tentativas.length) return false;
+      idxTent++;
+      const t = tentativas[idxTent];
       try {
-        const pl = playerRef.current as unknown as { src: (o: { src: string; type: string }) => void; play?: () => Promise<void> | undefined } | null;
+        const pl = playerRef.current as unknown as { src: (o: { src: string; type: string }) => void; play?: () => Promise<void> | undefined; crossOrigin?: (v: string | null) => void } | null;
         if (!pl) return false;
-        registrarErro('troca-link', (src || '').slice(0, 200));
-        pl.src({ src: srcReserva, type: guessType(srcReserva) });
+        registrarErro('troca-link', `tentativa ${idxTent + 1}${t.cors ? ' (cors)' : ''} ` + t.u.slice(0, 170));
+        pl.crossOrigin?.(t.cors ? 'anonymous' : null);
+        pl.src({ src: t.u, type: guessType(t.u) });
         pl.play?.()?.catch?.(() => {});
+        agendarTroca();
         return true;
       } catch { return false; }
     };
-    if (!usouReserva) timerTroca = setTimeout(() => { if (ativo && !comecou) trocarParaReserva(); }, 9_000);
+    agendarTroca();
     // Se em 25s o vídeo não começou, avisa e oferece tentar de novo/voltar.
     const limite = setTimeout(() => {
       if (ativo) { registrarErro('lento', (src || '').slice(0, 200)); setErro((e) => e ?? 'lento'); }
-    }, 25_000);
+    }, 45_000);
 
     (async () => {
       const videojs = (await import('video.js')).default;
@@ -258,6 +271,7 @@ export function PlayerVideoJS({
       });
 
       playerRef.current = player;
+      setPlayerPronto((n) => n + 1);
 
       // Retomar de onde parou (só se passou de 10s e não está no fim).
       if (startAt && startAt > 10) {
@@ -785,12 +799,14 @@ export function PlayerVideoJS({
       onKeyDown={registrarAtividade}
       style={{ cursor: mostrar ? 'default' : 'none' }}
     >
+      <div key={`${src}-${tentativa}`} className="w-full h-full">
       <div data-vjs-player className="w-full h-full">
         <video ref={videoElRef} className="video-js w-full h-full" playsInline {...{ "webkit-playsinline": "true" }} />
         {preCarregar && proximoSrc && (
           // Baixa o começo do próximo episódio em segundo plano (invisível e mudo).
           <video src={normalizarUrlVideo(proximoSrc)} preload={(typeof localStorage !== 'undefined' && localStorage.getItem('cec-economia') === '1') ? 'none' : 'auto'} muted playsInline aria-hidden="true" className="hidden" />
         )}
+      </div>
       </div>
 
       {/* camada de clique no vídeo (play/pause no mouse; toques no celular) */}

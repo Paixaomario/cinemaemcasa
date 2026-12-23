@@ -51,3 +51,6 @@ Cria `video_revisao`, `video_url_backup` e as funções `normalizar_urls_video(s
 - **`http-403` (27 itens: Friends, Ozark, Homem-Aranha…):** o Archive recusa o download para quem **não está logado**. No Archive você abre porque está logado na sua conta. Isso dá tela preta/erro no sistema. Confirme: `curl -sI "LINK" | head -5` (esperado `200/206`; `403` = restrito/removido) e `curl -s https://archive.org/metadata/ITEM | head -c 400` (procure `is_dark`). A versão nova do auditor já diz o motivo (`item-dark-removido`, `item-restrito-so-logado`, `arquivo-nao-esta-no-item`).
 - **14 filmes em partes** (`url1,url2`): o banco guarda dois links separados por vírgula; antes o player tentava abrir a string inteira (erro/tela preta). Agora toca a parte 1 e segue para a 2.
 - 1 link 404 (Esqueceram de Mim, parte 1 mal encaminhada/ausente).
+
+## 8. "A resource is blocked by OpaqueResponseBlocking" (Firefox)
+O Firefox bloqueia um vídeo de OUTRO domínio quando a resposta não é reconhecida como mídia (tipo errado, resposta parcial sem tipo `video/*`, redirecionamento sem CORS). Resultado: o link abre numa aba, mas dentro do site fica preto. O Player agora tenta, em ordem: link do banco → `archive.org/download` → as duas com `crossorigin="anonymous"` (modo CORS, onde o bloqueio não vale). Para ver os cabeçalhos reais de um link: `bash scripts/diagnostico-link.sh "LINK"`.
