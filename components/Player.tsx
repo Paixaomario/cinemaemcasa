@@ -87,36 +87,8 @@ if (!v || !videoSrc) return;
 setErroMsg(null);
 aplicouStartRef.current = false;
 
-const isHls = /\.m3u8(\?|$)/i.test(videoSrc);
-let hlsInstance: { destroy: () => void } | null = null;
-let cancelado = false;
-
-(async () => {
-  if (isHls && !v.canPlayType('application/vnd.apple.mpegurl')) {
-    try {
-      const mod = await import('hls.js');
-      const Hls = mod.default;
-      if (!cancelado && Hls.isSupported()) {
-        const hls = new Hls({ enableWorker: true });
-        hls.loadSource(videoSrc);
-        hls.attachMedia(v);
-        hlsInstance = hls;
-        return;
-      }
-    } catch {
-      // cai para atribuição direta abaixo
-    }
-  }
-  if (!cancelado) {
-    v.src = videoSrc;
+v.src = videoSrc;
     v.load();
-  }
-})();
-
-return () => {
-  cancelado = true;
-  hlsInstance?.destroy();
-};
 }, [videoSrc]);
 
 async function salvarProgresso(atual: number, total: number) {
