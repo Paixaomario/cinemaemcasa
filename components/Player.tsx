@@ -281,7 +281,7 @@ export function PlayerVideoJS({
         controls: false,
         fluid: false,
         fill: true,
-        preload: (typeof localStorage !== 'undefined' && localStorage.getItem('cec-economia') === '1') ? 'metadata' : 'auto',
+        preload: 'metadata',
         playbackRates: [0.5, 1, 1.25, 1.5, 2],
         sources: [{ src: tentativas[0].u, type: guessType(tentativas[0].u) }],
         poster: poster || undefined
@@ -826,7 +826,7 @@ export function PlayerVideoJS({
         <video ref={videoElRef} className="video-js w-full h-full" playsInline {...{ "webkit-playsinline": "true" }} />
         {preCarregar && proximoSrc && (
           // Baixa o começo do próximo episódio em segundo plano (invisível e mudo).
-          <video src={normalizarUrlVideo(proximoSrc)} preload={(typeof localStorage !== 'undefined' && localStorage.getItem('cec-economia') === '1') ? 'none' : 'auto'} muted playsInline aria-hidden="true" className="hidden" />
+          <video src={normalizarUrlVideo(proximoSrc)} preload="metadata" muted playsInline aria-hidden="true" className="hidden" />
         )}
       </div>
       </div>
