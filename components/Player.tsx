@@ -290,3 +290,4 @@ return (
 }
 
 export { PlayerVideoJS as Player };
+export { normalizarUrlVideo } from '@/lib/url';
