@@ -11,6 +11,7 @@ type ProximoItem = { titulo: string; href: string };
 
 export type PlayerProps = {
 titulo?: string;
+  subtitulo?: string | null;
 src?: string | null;
 poster?: string | null;
 subtitles?: SubItem[] | null;
@@ -46,6 +47,7 @@ return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 export function PlayerVideoJS(props: PlayerProps) {
 const {
 titulo = 'Reprodução',
+    subtitulo = null,
 src,
 poster,
 subtitles,
@@ -173,7 +175,7 @@ return (
       >
         ← Sair
       </button>
-      <h1 className="text-sm sm:text-base font-semibold truncate">{titulo}</h1>
+      <h1 className="text-sm sm:text-base font-semibold truncate">{subtitulo ? `${titulo} — ${subtitulo}` : titulo}</h1>
     </div>
     <div className="flex items-center gap-2 shrink-0">
       {proximos.length > 0 && (
