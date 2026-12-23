@@ -1,4 +1,4 @@
-const CACHE = 'cinema-em-casa-v6';
+const CACHE = 'cinema-em-casa-v7';
 const SHELL = ['/manifest.json', '/offline.html'];
 // Páginas principais: guardadas a cada visita para abrir (sem dados novos) quando a internet cai.
 const PAGINAS = ['/', '/filmes', '/series', '/minha-lista', '/historico', '/busca'];
@@ -52,7 +52,7 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(async () => (await caches.match(req)) || Response.error())
   );
 });
 

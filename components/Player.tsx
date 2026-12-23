@@ -77,6 +77,7 @@ export function PlayerVideoJS({
   const videoElRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<VideoJsPlayer | null>(null);
   const router = useRouter();
+  void exitHref; // a saída do player sempre leva para a Home
   const [countdown, setCountdown] = useState<number | null>(null);
   const [perguntaNota, setPerguntaNota] = useState(false);
   const avaliarFim = async (valor: 5 | 1) => {
@@ -221,18 +222,16 @@ export function PlayerVideoJS({
     const srcReserva = normalizarUrlVideo(partes[0]);
     let comecou = false;
     let timerTroca: ReturnType<typeof setTimeout> | undefined;
-    // Cadeia de tentativas: (1) link como está, (2) endereço estável archive.org/download,
-    // (3) e (4) as mesmas com crossorigin="anonymous" — o Firefox bloqueia (OpaqueResponseBlocking) alguns
-    // vídeos de outro domínio no modo normal; no modo CORS o bloqueio não se aplica.
-    const tentativas: { u: string; cors: boolean }[] = [{ u: srcSeguro, cors: false }];
-    if (srcReserva !== srcSeguro) tentativas.push({ u: srcReserva, cors: false });
+    // Cadeia de tentativas — a ordem que sempre funcionou vem primeiro:
+    // (1) endereço estável archive.org/download (o Archive redireciona sozinho ao servidor atual);
+    // (2) o link exatamente como está no banco; (3) modo CORS (só como último recurso: o Firefox pode
+    // bloquear vídeo de outro domínio no modo normal). A troca acontece SÓ quando o navegador acusa
+    // erro de verdade — nunca por tempo, para não interromper um download lento que está funcionando.
+    const tentativas: { u: string; cors: boolean }[] = [{ u: srcReserva, cors: false }];
+    if (srcReserva !== srcSeguro) tentativas.push({ u: srcSeguro, cors: false });
     tentativas.push({ u: srcReserva, cors: true });
-    if (srcReserva !== srcSeguro) tentativas.push({ u: srcSeguro, cors: true });
     let idxTent = 0;
-    const agendarTroca = () => {
-      clearTimeout(timerTroca);
-      if (idxTent + 1 < tentativas.length) timerTroca = setTimeout(() => { if (ativo && !comecou) trocarParaReserva(); }, 9_000);
-    };
+    const agendarTroca = () => { clearTimeout(timerTroca); };
     const trocarParaReserva = (): boolean => {
       if (comecou || idxTent + 1 >= tentativas.length) return false;
       idxTent++;
@@ -266,7 +265,7 @@ export function PlayerVideoJS({
         fill: true,
         preload: (typeof localStorage !== 'undefined' && localStorage.getItem('cec-economia') === '1') ? 'metadata' : 'auto',
         playbackRates: [0.5, 1, 1.25, 1.5, 2],
-        sources: [{ src: srcSeguro, type: guessType(srcSeguro) }],
+        sources: [{ src: tentativas[0].u, type: guessType(tentativas[0].u) }],
         poster: poster || undefined
       });
 
@@ -596,7 +595,21 @@ export function PlayerVideoJS({
       setVolume(pl.volume?.() ?? 1);
       setMudo(!!pl.muted?.());
     }, 250);
-    const aoFs = () => setTelaCheia(!!document.fullscreenElement);
+    const aoFs = () => {
+      setTelaCheia(!!document.fullscreenElement);
+      // Alguns navegadores deixam o <video> sem imagem (só som) após mudar a tela cheia: força um repaint.
+      const repintar = () => {
+        const v = videoElRef.current;
+        if (!v) return;
+        v.style.visibility = 'hidden';
+        void v.offsetHeight;
+        v.style.visibility = '';
+        const pl = playerRef.current as any;
+        try { if (pl && !pl.paused?.() && v.videoWidth > 0) { const t = pl.currentTime?.(); if (typeof t === 'number') pl.currentTime(t + 0.01); } } catch { /* ok */ }
+      };
+      setTimeout(repintar, 120);
+      setTimeout(repintar, 600);
+    };
     document.addEventListener('fullscreenchange', aoFs);
     return () => {
       clearInterval(id);
@@ -684,7 +697,7 @@ export function PlayerVideoJS({
         e.preventDefault();
         e.stopPropagation();
         if (menuRef.current !== null) setMenu(null); // Voltar fecha o menu antes de sair
-        else router.push(exitHref);
+        else router.push('/');
         return;
       }
 
@@ -729,7 +742,7 @@ export function PlayerVideoJS({
     window.addEventListener('keydown', aoTeclar, true); // captura: roda antes da navegação geral
     return () => window.removeEventListener('keydown', aoTeclar, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exitHref, subtitleTrack]);
+  }, [subtitleTrack]);
 
   // Áudio alternativo (arquivo de áudio separado por idioma) sincronizado com o vídeo.
   useEffect(() => {
@@ -849,7 +862,7 @@ export function PlayerVideoJS({
               </button>
             )}
             <button
-              onClick={() => router.push(exitHref)}
+              onClick={() => router.push('/')}
               className="focusable bg-accent text-white text-[0.8125rem] font-medium rounded-card px-5 py-2.5"
             >
               Voltar
@@ -879,7 +892,7 @@ export function PlayerVideoJS({
         }`}
       >
         <button
-          onClick={() => router.push(exitHref)}
+          onClick={() => router.push('/')}
           aria-label="Voltar"
           className="focusable w-11 h-11 rounded-full bg-black/50 flex items-center justify-center text-white shrink-0"
         >
@@ -1019,6 +1032,11 @@ export function PlayerVideoJS({
               <i className="ti ti-device-tv text-3xl" aria-hidden="true" />
             </button>
           )}
+          {typeof document !== 'undefined' && !document.documentElement.hasAttribute('data-tv') && (
+            <button onClick={minimizar} aria-label="Janela flutuante" title="Janela flutuante" className="focusable w-11 h-11 flex items-center justify-center">
+              <i className="ti ti-picture-in-picture text-3xl" aria-hidden="true" />
+            </button>
+          )}
           <button onClick={alternarTelaCheia} aria-label={telaCheia ? 'Sair da tela cheia' : 'Tela cheia'} className="focusable w-11 h-11 flex items-center justify-center">
             <i className={`ti ${telaCheia ? 'ti-minimize' : 'ti-maximize'} text-3xl`} aria-hidden="true" />
           </button>
@@ -1149,7 +1167,7 @@ export function PlayerVideoJS({
           <i className="ti ti-moon text-5xl text-gold" aria-hidden="true" />
           <p className="text-lg">Temporizador encerrado. Boa noite!</p>
           <button onClick={() => { setAvisoSono(false); (playerRef.current as any)?.play(); }} className="focusable bg-accent text-white rounded-card px-6 py-2.5">Continuar assistindo</button>
-          <button onClick={() => router.push(exitHref)} className="focusable text-white/80 underline py-2">Sair</button>
+          <button onClick={() => router.push('/')} className="focusable text-white/80 underline py-2">Sair</button>
         </div>
       )}
       {foraDoHorario && (
@@ -1176,7 +1194,7 @@ export function PlayerVideoJS({
             <button onClick={() => avaliarFim(5)} className="focusable bg-gold text-black font-bold rounded-card px-6 py-2.5">👍 Gostei</button>
             <button onClick={() => avaliarFim(1)} className="focusable bg-white/15 text-white rounded-card px-6 py-2.5">👎 Não gostei</button>
           </div>
-          <button onClick={() => { setPerguntaNota(false); router.push(exitHref); }} className="focusable text-white/70 text-[0.9375rem] px-4 py-2">Pular e sair</button>
+          <button onClick={() => { setPerguntaNota(false); router.push('/'); }} className="focusable text-white/70 text-[0.9375rem] px-4 py-2">Pular e sair</button>
         </div>
       )}
 

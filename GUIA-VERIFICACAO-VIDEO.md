@@ -54,3 +54,10 @@ Cria `video_revisao`, `video_url_backup` e as funções `normalizar_urls_video(s
 
 ## 8. "A resource is blocked by OpaqueResponseBlocking" (Firefox)
 O Firefox bloqueia um vídeo de OUTRO domínio quando a resposta não é reconhecida como mídia (tipo errado, resposta parcial sem tipo `video/*`, redirecionamento sem CORS). Resultado: o link abre numa aba, mas dentro do site fica preto. O Player agora tenta, em ordem: link do banco → `archive.org/download` → as duas com `crossorigin="anonymous"` (modo CORS, onde o bloqueio não vale). Para ver os cabeçalhos reais de um link: `bash scripts/diagnostico-link.sh "LINK"`.
+
+## 9. Correção de regressão (22/12 noite)
+- Voltou a usar primeiro o endereço estável `archive.org/download/...` (o link `iaNNN` gravado no banco pode estar com servidor antigo; o "direto primeiro" quebrou conteúdos antigos).
+- A troca de link agora só ocorre quando o navegador acusa **erro** (nunca por tempo). Trocar a cada 9 s interrompia downloads lentos e acabava no modo CORS, que o Archive não libera (erro `blocked by CORS policy` no console).
+- Sair do player leva sempre para a Home. Botão "Janela flutuante" visível na barra de controles (fora da TV).
+- Ao entrar/sair da tela cheia o vídeo é repintado (evita imagem preta com som).
+- Service worker v7: respostas de erro corretas quando a rede cai.
