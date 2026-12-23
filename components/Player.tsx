@@ -241,7 +241,7 @@ export function PlayerVideoJS({
         const pl = playerRef.current as unknown as { src: (o: { src: string; type: string }) => void; play?: () => Promise<void> | undefined; crossOrigin?: (v: string | null) => void } | null;
         if (!pl) return false;
         registrarErro('troca-link', `tentativa ${idxTent + 1}${t.cors ? ' (cors)' : ''} ` + t.u.slice(0, 170));
-        pl.crossOrigin?.(t.cors ? 'anonymous' : null);
+        pl.crossOrigin?.(null);
         pl.src({ src: t.u, type: guessType(t.u) });
         pl.play?.()?.catch?.(() => {});
         agendarTroca();
