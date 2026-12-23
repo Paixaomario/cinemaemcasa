@@ -61,3 +61,9 @@ O Firefox bloqueia um vídeo de OUTRO domínio quando a resposta não é reconhe
 - Sair do player leva sempre para a Home. Botão "Janela flutuante" visível na barra de controles (fora da TV).
 - Ao entrar/sair da tela cheia o vídeo é repintado (evita imagem preta com som).
 - Service worker v7: respostas de erro corretas quando a rede cai.
+
+## 10. Tela cheia / tela preta ao sair (23/12)
+- A tela cheia agora é sempre a do documento (uma só). Antes o site pedia tela cheia do documento e depois de um elemento por cima; ao sair, a camada do vídeo ficava presa (só som, sem menus).
+- Ao sair da tela cheia o `<video>` é recriado no mesmo ponto (volta a tocar do mesmo minuto).
+- Botão ✕ de saída sempre visível no canto superior direito do player.
+- Títulos na fila `video_revisao` (removidos do Archive, 10-bit, HEVC) mostram aviso claro. Para liberar após consertar: `update video_revisao set ignorado=true where tipo='episodio' and ref_id='5635';` (requer MELHORIAS-13).

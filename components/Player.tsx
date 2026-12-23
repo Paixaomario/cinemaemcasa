@@ -90,6 +90,7 @@ export function PlayerVideoJS({
   const [audioTrack, setAudioTrack] = useState(audioTracks?.[0]?.lang || '');
   const [subtitleTrack, setSubtitleTrack] = useState('off');
   const [playerPronto, setPlayerPronto] = useState(0);
+  const retomarRef = useRef<number | null>(null);
   const [menuAberto, setMenuAberto] = useState(false);
   const autoplayRef = useRef(true);
 
@@ -146,7 +147,7 @@ export function PlayerVideoJS({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subtitleTrack, playerPronto]);
   const [controlesVisiveis, setControlesVisiveis] = useState(true);
-  const [erro, setErro] = useState<null | 'sem-arquivo' | 'falha' | 'lento' | 'codec'>(src ? null : 'sem-arquivo');
+  const [erro, setErro] = useState<null | 'sem-arquivo' | 'falha' | 'lento' | 'codec' | 'indisponivel'>(src ? null : 'sem-arquivo');
   const [carregando, setCarregando] = useState(!!src);
   const [tentativa, setTentativa] = useState(0);
   const [tempoAtual, setTempoAtual] = useState(0);
@@ -254,6 +255,23 @@ export function PlayerVideoJS({
     }, 45_000);
 
     (async () => {
+      // Arquivo já diagnosticado como inutilizável (removido do Archive, 10-bit, HEVC…): avisa em vez de tela preta.
+      try {
+        const idn = Math.abs(Number(contentId));
+        if (idn) {
+          const { supabaseBrowser } = await import('@/lib/supabase/client');
+          const { data: rev } = await supabaseBrowser.from('video_revisao').select('problema').eq('tipo', Number(contentId) < 0 ? 'episodio' : 'filme').eq('ref_id', String(idn)).eq('ignorado', false).maybeSingle();
+          const pb = String(rev?.problema || '');
+          if (ativo && pb) {
+            clearTimeout(limite);
+            clearTimeout(timerTroca);
+            setCarregando(false);
+            setErro(/dark|404|nao-existe|restrito/.test(pb) ? 'indisponivel' : /10bit|hevc|av1|audio-sem-aac|vp9/.test(pb) ? 'codec' : 'falha');
+            return;
+          }
+        }
+      } catch { /* sem a checagem, segue normalmente */ }
+
       const videojs = (await import('video.js')).default;
 
       if (!ativo || !videoElRef.current) return;
@@ -273,10 +291,12 @@ export function PlayerVideoJS({
       setPlayerPronto((n) => n + 1);
 
       // Retomar de onde parou (só se passou de 10s e não está no fim).
-      if (startAt && startAt > 10) {
+      const inicioEm = retomarRef.current ?? startAt;
+      retomarRef.current = null;
+      if (inicioEm && inicioEm > 3) {
         player.one('loadedmetadata', () => {
           const dur = player.duration?.();
-          if (typeof dur === 'number' && dur > 0 && startAt < dur * 0.95) player.currentTime(startAt);
+          if (typeof dur === 'number' && dur > 0 && inicioEm < dur * 0.95) player.currentTime(inicioEm);
         });
       }
 
@@ -287,10 +307,9 @@ export function PlayerVideoJS({
       // não uma garantia.
       player.one('play', async () => {
         try {
-          const el = videoElRef.current?.closest('.cinema-player-skin');
-          if (el && el.requestFullscreen && !document.fullscreenElement) {
-            await el.requestFullscreen();
-          }
+          // (a tela cheia do site é do documento inteiro e já foi pedida no clique em "Assistir";
+          // pedir tela cheia de um elemento por cima disso deixava o vídeo preto ao sair)
+          if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' } as FullscreenOptions);
         } catch {
           // Bloqueado pelo navegador — os controles normais continuam.
         }
@@ -315,10 +334,7 @@ export function PlayerVideoJS({
             player.play?.()?.catch?.(() => {});
             const liberarSom = () => {
               player.muted?.(false);
-              const el = videoElRef.current?.closest('.cinema-player-skin');
-              if (el && el.requestFullscreen && !document.fullscreenElement) {
-                el.requestFullscreen().catch(() => {});
-              }
+              if (!document.fullscreenElement) document.documentElement.requestFullscreen?.()?.catch?.(() => {});
             };
             document.addEventListener('pointerdown', liberarSom, { once: true });
           });
@@ -596,19 +612,22 @@ export function PlayerVideoJS({
       setMudo(!!pl.muted?.());
     }, 250);
     const aoFs = () => {
-      setTelaCheia(!!document.fullscreenElement);
-      // Alguns navegadores deixam o <video> sem imagem (só som) após mudar a tela cheia: força um repaint.
-      const repintar = () => {
-        const v = videoElRef.current;
-        if (!v) return;
-        v.style.visibility = 'hidden';
-        void v.offsetHeight;
-        v.style.visibility = '';
-        const pl = playerRef.current as any;
-        try { if (pl && !pl.paused?.() && v.videoWidth > 0) { const t = pl.currentTime?.(); if (typeof t === 'number') pl.currentTime(t + 0.01); } } catch { /* ok */ }
-      };
-      setTimeout(repintar, 120);
-      setTimeout(repintar, 600);
+      const cheia = !!document.fullscreenElement;
+      setTelaCheia(cheia);
+      registrarAtividade();
+      // Ao SAIR da tela cheia alguns navegadores deixam a camada do <video> presa (só som, sem imagem,
+      // sem menus). Recriar o <video> no mesmo ponto resolve. Só se estava tocando/pausado de verdade.
+      if (!cheia) {
+        setTimeout(() => {
+          if (document.fullscreenElement) return;
+          const pl = playerRef.current as any;
+          const v = videoElRef.current;
+          if (!pl || !v || v.readyState < 2) return;
+          const t = pl.currentTime?.();
+          if (typeof t === 'number' && t > 0) retomarRef.current = t;
+          setTentativa((n) => n + 1);
+        }, 400);
+      }
     };
     document.addEventListener('fullscreenchange', aoFs);
     return () => {
@@ -643,7 +662,7 @@ export function PlayerVideoJS({
   const alternarTelaCheia = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else await raizRef.current?.requestFullscreen?.();
+      else await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' } as FullscreenOptions);
     } catch {
       // sem suporte (iPhone) — ignora
     }
@@ -846,6 +865,8 @@ export function PlayerVideoJS({
           <p className="text-sm text-white max-w-[360px]">
             {erro === 'codec'
               ? 'Este arquivo tem áudio, mas a imagem está em um formato (como H.265/HEVC ou 10-bit) que este aparelho não reproduz. O arquivo precisa ser convertido para H.264 + AAC. O administrador já foi avisado.'
+              : erro === 'indisponivel'
+              ? 'Este título está indisponível no momento (o arquivo foi removido da fonte). O administrador já foi avisado.'
               : erro === 'sem-arquivo'
               ? 'Este título ainda não tem arquivo de vídeo cadastrado.'
               : erro === 'lento'
@@ -884,6 +905,15 @@ export function PlayerVideoJS({
           Pular abertura
         </button>
       )}
+
+      {/* Saída de emergência: sempre visível, não depende dos controles (nem do estado do vídeo) */}
+      <button
+        onClick={() => { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* ok */ } router.push('/'); }}
+        aria-label="Sair para o início"
+        className="absolute top-2 right-2 z-[70] w-9 h-9 rounded-full bg-black/40 text-white/70 hover:text-white hover:bg-black/70 flex items-center justify-center"
+      >
+        <i className="ti ti-x text-xl" aria-hidden="true" />
+      </button>
 
       {/* Topo: voltar + título */}
       <div
