@@ -155,6 +155,19 @@ v.load();
 useEffect(() => {
 const v = videoRef.current;
 if (!v) return;
+const onEnter = () => setEmPip(true);
+const onLeave = () => setEmPip(false);
+v.addEventListener('enterpictureinpicture', onEnter);
+v.addEventListener('leavepictureinpicture', onLeave);
+return () => {
+  v.removeEventListener('enterpictureinpicture', onEnter);
+  v.removeEventListener('leavepictureinpicture', onLeave);
+};
+}, [videoSrc]);
+
+useEffect(() => {
+const v = videoRef.current;
+if (!v) return;
 const tracks = v.textTracks;
 for (let i = 0; i < tracks.length; i += 1) {
   tracks[i].mode = i === legendaIdx ? 'showing' : 'hidden';
@@ -200,7 +213,9 @@ try {
 }, []);
 
 const alternarPip = useCallback(async () => {
-const v = videoRef.current as (HTMLVideoElement & { requestPictureInPicture?: () => Promise<PictureInPictureWindow> }) | null;
+const v = videoRef.current as
+  | (HTMLVideoElement & { requestPictureInPicture?: () => Promise<PictureInPictureWindow> })
+  | null;
 if (!v) return;
 try {
   if (document.pictureInPictureElement) {
@@ -324,9 +339,13 @@ const progressoPct = duracao > 0 ? Math.min(100, Math.max(0, (tempo / duracao) *
 
 if (!videoSrc) {
 return (
-  <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center gap-4 p-6">
+  <div className="fixed inset-0 w-screen h-dvh bg-black text-white flex flex-col items-center justify-center gap-4 p-6 z-50">
     <p className="text-base font-medium">Sem fonte de vídeo disponível.</p>
-    <button onClick={() => router.push(exitHref)} className="px-4 py-2 rounded bg-zinc-800 hover:bg-zinc-700">
+    <button
+      type="button"
+      onClick={() => router.push(exitHref)}
+      className="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-sm font-medium"
+    >
       Voltar
     </button>
   </div>
@@ -338,58 +357,83 @@ return (
   ref={containerRef}
   onMouseMove={agendarOcultarControles}
   onClick={agendarOcultarControles}
-  className="relative w-screen h-screen bg-black text-white overflow-hidden select-none"
+  className="fixed inset-0 w-screen h-dvh bg-black text-white overflow-hidden select-none z-50"
 >
-  {/* Topo: apenas Sair à esquerda e ações à direita com margem segura para não cortar */}
+  {/* Topo: apenas Voltar à esquerda e ações essenciais à direita */}
   <div
-    className={`absolute top-0 inset-x-0 z-30 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-4 bg-gradient-to-b from-black/85 to-transparent transition-opacity duration-300 ${
+    className={`absolute top-0 inset-x-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-7 py-5 bg-gradient-to-b from-black/85 via-black/40 to-transparent transition-opacity duration-300 ${
       controlesVisiveis || menuAberto ? 'opacity-100' : 'opacity-0 pointer-events-none'
     }`}
   >
     <button
       type="button"
-      onClick={() => router.push(exitHref)}
-      className="px-3.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 backdrop-blur text-sm font-medium shrink-0"
+      aria-label="Voltar"
+      onClick={(e) => {
+        e.stopPropagation();
+        router.push(exitHref);
+      }}
+      className="h-10 w-10 rounded-full bg-black/55 hover:bg-white/20 border border-white/15 flex items-center justify-center transition shrink-0"
     >
-      ← Sair
+      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+        <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </button>
 
-    <div className="flex flex-wrap items-center justify-end gap-2 max-w-full">
+    <div className="flex items-center gap-2.5 shrink-0">
       {audioOpcoes.length > 0 && (
         <button
           type="button"
-          onClick={() => setAudioIdx((i) => (i + 1 >= audioOpcoes.length ? -1 : i + 1))}
-          className="px-3 py-1.5 rounded-md bg-white/15 hover:bg-white/25 backdrop-blur text-xs sm:text-sm whitespace-nowrap shrink-0"
+          onClick={(e) => {
+            e.stopPropagation();
+            setAudioIdx((i) => (i + 1 >= audioOpcoes.length ? -1 : i + 1));
+          }}
+          className="h-10 px-3.5 rounded-full bg-black/55 hover:bg-white/20 border border-white/15 text-xs font-medium whitespace-nowrap shrink-0 transition"
         >
-          Áudio: {audioIdx >= 0 ? audioOpcoes[audioIdx].label : 'Padrão'}
+          {audioIdx >= 0 ? audioOpcoes[audioIdx].label : 'Áudio'}
         </button>
       )}
 
       {proximos.length > 0 && (
         <button
           type="button"
-          onClick={() => setMenuAberto((m) => (m === 'fila' ? null : 'fila'))}
-          className="px-3 py-1.5 rounded-md bg-white/15 hover:bg-white/25 backdrop-blur text-xs sm:text-sm whitespace-nowrap shrink-0"
+          aria-label="Episódios"
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenuAberto((m) => (m === 'fila' ? null : 'fila'));
+          }}
+          className="h-10 px-3.5 rounded-full bg-black/55 hover:bg-white/20 border border-white/15 flex items-center gap-2 text-xs font-medium whitespace-nowrap shrink-0 transition"
         >
-          Fila ({proximos.length})
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M4 6h16M4 12h16M4 18h10" strokeLinecap="round" />
+          </svg>
+          <span>{proximos.length}</span>
         </button>
       )}
 
       {nextEpisodeHref && (
         <button
           type="button"
-          onClick={() => router.push(nextEpisodeHref)}
-          className="px-3.5 py-1.5 rounded-md bg-red-600 hover:bg-red-500 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 shadow"
+          onClick={(e) => {
+            e.stopPropagation();
+            router.push(nextEpisodeHref);
+          }}
+          className="h-10 px-4 rounded-full bg-[#e50914] hover:bg-[#f6121d] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-lg transition"
         >
-          Próximo →
+          <span>Próximo</span>
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 5l11 7-11 7V5zm12 0h2v14h-2V5z" />
+          </svg>
         </button>
       )}
     </div>
   </div>
 
-  {/* Gaveta de fila */}
+  {/* Gaveta de episódios / fila */}
   {menuAberto === 'fila' && proximos.length > 0 && (
-    <div className="absolute top-16 right-4 sm:right-6 z-40 w-72 max-h-80 overflow-y-auto rounded-lg bg-zinc-950/95 border border-white/15 p-3 space-y-1.5 shadow-2xl">
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="absolute top-20 right-4 sm:right-7 z-40 w-72 max-h-80 overflow-y-auto rounded-xl bg-zinc-950/95 border border-white/15 p-2 space-y-1 shadow-2xl backdrop-blur-md"
+    >
       {proximos.map((item, idx) => (
         <button
           key={`${item.href}-${idx}`}
@@ -398,7 +442,7 @@ return (
             setMenuAberto(null);
             router.push(item.href);
           }}
-          className="w-full text-left text-sm px-2.5 py-2 rounded hover:bg-white/10 truncate"
+          className="w-full text-left text-sm px-3 py-2.5 rounded-lg hover:bg-white/10 truncate transition"
         >
           {idx + 1}. {item.titulo}
         </button>
@@ -408,14 +452,19 @@ return (
 
   {/* Gaveta de legendas */}
   {menuAberto === 'legenda' && (
-    <div className="absolute bottom-24 right-4 sm:right-6 z-40 w-56 rounded-lg bg-zinc-950/95 border border-white/15 p-2 space-y-1 shadow-2xl">
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="absolute bottom-24 right-4 sm:right-7 z-40 w-56 rounded-xl bg-zinc-950/95 border border-white/15 p-1.5 space-y-1 shadow-2xl backdrop-blur-md"
+    >
       <button
         type="button"
         onClick={() => {
           setLegendaIdx(-1);
           setMenuAberto(null);
         }}
-        className={`w-full text-left text-sm px-3 py-1.5 rounded ${legendaIdx === -1 ? 'bg-red-600 text-white' : 'hover:bg-white/10'}`}
+        className={`w-full text-left text-sm px-3 py-2 rounded-lg transition ${
+          legendaIdx === -1 ? 'bg-[#e50914] text-white font-medium' : 'hover:bg-white/10'
+        }`}
       >
         Desativada
       </button>
@@ -427,7 +476,9 @@ return (
             setLegendaIdx(idx);
             setMenuAberto(null);
           }}
-          className={`w-full text-left text-sm px-3 py-1.5 rounded ${legendaIdx === idx ? 'bg-red-600 text-white' : 'hover:bg-white/10'}`}
+          className={`w-full text-left text-sm px-3 py-2 rounded-lg transition ${
+            legendaIdx === idx ? 'bg-[#e50914] text-white font-medium' : 'hover:bg-white/10'
+          }`}
         >
           {leg.label}
         </button>
@@ -437,7 +488,10 @@ return (
 
   {/* Gaveta de velocidade */}
   {menuAberto === 'velocidade' && (
-    <div className="absolute bottom-24 right-20 sm:right-24 z-40 w-36 rounded-lg bg-zinc-950/95 border border-white/15 p-1.5 space-y-1 shadow-2xl">
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="absolute bottom-24 right-20 sm:right-32 z-40 w-36 rounded-xl bg-zinc-950/95 border border-white/15 p-1.5 space-y-1 shadow-2xl backdrop-blur-md"
+    >
       {VELOCIDADES.map((vel) => (
         <button
           key={vel}
@@ -447,15 +501,17 @@ return (
             if (videoRef.current) videoRef.current.playbackRate = vel;
             setMenuAberto(null);
           }}
-          className={`w-full text-left text-sm px-3 py-1.5 rounded ${velocidade === vel ? 'bg-red-600 text-white' : 'hover:bg-white/10'}`}
+          className={`w-full text-left text-sm px-3 py-1.5 rounded-lg transition ${
+            velocidade === vel ? 'bg-[#e50914] text-white font-medium' : 'hover:bg-white/10'
+          }`}
         >
-          {vel === 1 ? 'Normal (1x)' : `${vel}x`}
+          {vel === 1 ? '1x Normal' : `${vel}x`}
         </button>
       ))}
     </div>
   )}
 
-  {/* Botão Pular abertura (estilo Netflix) */}
+  {/* Botão Pular abertura */}
   {podePularAbertura && (
     <button
       type="button"
@@ -465,13 +521,13 @@ return (
           videoRef.current.currentTime = aberturaFim;
         }
       }}
-      className="absolute bottom-24 right-4 sm:right-6 z-30 px-4 py-2 rounded-md bg-white text-black font-semibold text-sm shadow-xl hover:bg-zinc-200"
+      className="absolute bottom-24 right-4 sm:right-7 z-30 px-5 py-2.5 rounded bg-white text-black font-bold text-sm shadow-2xl hover:bg-zinc-200 transition"
     >
-      Pular abertura →
+      Pular abertura
     </button>
   )}
 
-  {/* Área de vídeo */}
+  {/* Área principal de vídeo */}
   {erroMsg ? (
     <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-6 text-center">
       <p className="text-base font-semibold text-red-400">{erroMsg}</p>
@@ -486,14 +542,14 @@ return (
               void v.play().catch(() => {});
             }
           }}
-          className="px-4 py-2 rounded bg-red-600 hover:bg-red-500 text-sm font-medium"
+          className="px-4 py-2 rounded-full bg-[#e50914] hover:bg-[#f6121d] text-sm font-medium"
         >
           Tentar novamente
         </button>
         <button
           type="button"
           onClick={() => router.push(exitHref)}
-          className="px-4 py-2 rounded bg-zinc-800 hover:bg-zinc-700 text-sm"
+          className="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-sm"
         >
           Sair
         </button>
@@ -533,14 +589,21 @@ return (
     </video>
   )}
 
-  {/* Barra inferior customizada (estilo Netflix + YouTube) */}
+  {/* Controles inferiores no padrão Netflix / YouTube */}
   <div
     onClick={(e) => e.stopPropagation()}
-    className={`absolute bottom-0 inset-x-0 z-30 px-4 sm:px-6 pb-4 pt-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent transition-opacity duration-300 ${
+    className={`absolute bottom-0 inset-x-0 z-30 px-4 sm:px-7 pb-5 pt-14 bg-gradient-to-t from-black/95 via-black/65 to-transparent transition-opacity duration-300 ${
       controlesVisiveis || menuAberto ? 'opacity-100' : 'opacity-0 pointer-events-none'
     }`}
   >
-    <div className="relative w-full h-2 rounded-full bg-white/25 cursor-pointer mb-3 group"
+    {/* Scrubber */}
+    <div
+      role="slider"
+      aria-label="Progresso"
+      aria-valuemin={0}
+      aria-valuemax={Math.floor(duracao) || 0}
+      aria-valuenow={Math.floor(tempo)}
+      tabIndex={0}
       onClick={(e) => {
         const v = videoRef.current;
         if (!v || !duracao) return;
@@ -549,82 +612,121 @@ return (
         v.currentTime = ratio * duracao;
         setTempo(v.currentTime);
       }}
+      className="relative w-full h-1.5 hover:h-2.5 rounded-full bg-white/25 cursor-pointer mb-4 transition-all group"
     >
       <div
         className="absolute inset-y-0 left-0 rounded-full bg-white/35"
         style={{ width: `${bufferPct}%` }}
       />
       <div
-        className="absolute inset-y-0 left-0 rounded-full bg-red-600"
+        className="relative h-full rounded-full bg-[#e50914]"
         style={{ width: `${progressoPct}%` }}
-      />
+      >
+        <span className="hidden group-hover:block absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#e50914] ring-2 ring-white shadow" />
+      </div>
     </div>
 
-    <div className="flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2 sm:gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Esquerda */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <button
           type="button"
+          aria-label={pausado ? 'Reproduzir' : 'Pausar'}
           onClick={alternarPlay}
-          className="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-semibold"
+          className="h-10 w-10 rounded-full hover:bg-white/15 flex items-center justify-center transition"
         >
-          {pausado ? '▶ Play' : '❚❚ Pause'}
+          {pausado ? (
+            <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.5v13l11-6.5-11-6.5z" />
+            </svg>
+          ) : (
+            <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+            </svg>
+          )}
         </button>
+
         <button
           type="button"
+          aria-label="Voltar 10 segundos"
           onClick={() => pularSegundos(-10)}
-          className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-xs sm:text-sm"
+          className="h-10 px-2.5 rounded-full hover:bg-white/15 flex items-center gap-1 text-xs font-medium transition"
         >
-          -10s
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M3 4v4h4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>10</span>
         </button>
+
         <button
           type="button"
+          aria-label="Avançar 10 segundos"
           onClick={() => pularSegundos(10)}
-          className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-xs sm:text-sm"
+          className="h-10 px-2.5 rounded-full hover:bg-white/15 flex items-center gap-1 text-xs font-medium transition"
         >
-          +10s
+          <span>10</span>
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+            <path d="M21 12a9 9 0 1 1-3-6.7L21 8" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M21 4v4h-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            const v = videoRef.current;
-            if (!v) return;
-            v.muted = !v.muted;
-            setMutado(v.muted);
-          }}
-          className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-xs sm:text-sm"
-        >
-          {mutado || volume === 0 ? '🔇' : '🔊'}
-        </button>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={mutado ? 0 : volume}
-          onChange={(e) => {
-            const val = Number(e.target.value);
-            setVolume(val);
-            setMutado(val === 0);
-            if (videoRef.current) {
-              videoRef.current.volume = val;
-              videoRef.current.muted = val === 0;
-            }
-          }}
-          aria-label="Volume"
-          className="hidden sm:block w-20 accent-red-600 cursor-pointer"
-        />
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={mutado ? 'Ativar som' : 'Silenciar'}
+            onClick={() => {
+              const v = videoRef.current;
+              if (!v) return;
+              v.muted = !v.muted;
+              setMutado(v.muted);
+            }}
+            className="h-10 w-10 rounded-full hover:bg-white/15 flex items-center justify-center transition"
+          >
+            {mutado || volume === 0 ? (
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                <path d="M23 9l-6 6M17 9l6 6" strokeLinecap="round" />
+              </svg>
+            ) : (
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" strokeLinecap="round" />
+              </svg>
+            )}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={mutado ? 0 : volume}
+            onChange={(e) => {
+              const val = Number(e.target.value);
+              setVolume(val);
+              setMutado(val === 0);
+              if (videoRef.current) {
+                videoRef.current.volume = val;
+                videoRef.current.muted = val === 0;
+              }
+            }}
+            aria-label="Volume"
+            className="hidden md:block w-24 accent-[#e50914] cursor-pointer"
+          />
+        </div>
 
-        <span className="text-xs text-white/80 tabular-nums">
+        <span className="text-xs text-white/85 tabular-nums ml-1">
           {formatTempo(tempo)} / {formatTempo(duracao)}
         </span>
       </div>
 
-      <div className="flex items-center gap-2">
+      {/* Direita */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button
           type="button"
           onClick={() => setMenuAberto((m) => (m === 'velocidade' ? null : 'velocidade'))}
-          className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-xs sm:text-sm"
+          className="h-10 px-3 rounded-full hover:bg-white/15 text-xs font-semibold tabular-nums transition"
         >
           {velocidade}x
         </button>
@@ -632,30 +734,50 @@ return (
         {legendaOpcoes.length > 0 && (
           <button
             type="button"
+            aria-label="Legendas"
             onClick={() => setMenuAberto((m) => (m === 'legenda' ? null : 'legenda'))}
-            className="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-xs sm:text-sm"
+            className={`h-10 px-3 rounded-full flex items-center gap-1.5 text-xs font-semibold transition ${
+              legendaIdx >= 0 ? 'bg-white text-black' : 'hover:bg-white/15'
+            }`}
           >
-            CC
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="M7 13h4M13 13h4M7 17h10" strokeLinecap="round" />
+            </svg>
+            <span>CC</span>
           </button>
         )}
 
         <button
           type="button"
+          aria-label="Tela flutuante"
+          title="Tela flutuante"
           onClick={() => void alternarPip()}
-          className={`px-2.5 py-1.5 rounded text-xs sm:text-sm ${
-            emPip ? 'bg-red-600 text-white' : 'bg-white/10 hover:bg-white/20'
+          className={`h-10 w-10 rounded-full flex items-center justify-center transition ${
+            emPip ? 'bg-[#e50914] text-white' : 'hover:bg-white/15'
           }`}
-          title="Tela flutuante (Picture-in-Picture)"
         >
-          PiP
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" />
+          </svg>
         </button>
 
         <button
           type="button"
+          aria-label={emTelaCheia ? 'Sair da tela cheia' : 'Tela cheia'}
           onClick={() => void alternarTelaCheia()}
-          className="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-medium"
+          className="h-10 w-10 rounded-full hover:bg-white/15 flex items-center justify-center transition"
         >
-          {emTelaCheia ? 'Sair tela cheia' : 'Tela cheia'}
+          {emTelaCheia ? (
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
         </button>
       </div>
     </div>
