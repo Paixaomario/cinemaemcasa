@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { normalizarImagem, normalizarUrlVideo } from '@/lib/url';
 
 export { normalizarUrlVideo } from '@/lib/url';
@@ -33,11 +33,17 @@ exitHref?: string;
 
 const VELOCIDADES = [0.75, 1, 1.25, 1.5, 2];
 
-function getSupabaseBrowser() {
+let cachedSupabase: SupabaseClient | null = null;
+
+function getSupabaseClient(): SupabaseClient | null {
+if (cachedSupabase) return cachedSupabase;
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (!url || !key) return null;
-return createClient(url, key);
+cachedSupabase = createClient(url, key, {
+auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+});
+return cachedSupabase;
 }
 
 function formatTempo(seg: number) {
@@ -74,6 +80,7 @@ const containerRef = useRef<HTMLDivElement | null>(null);
 const videoRef = useRef<HTMLVideoElement | null>(null);
 const hideTimerRef = useRef<number | null>(null);
 const ultimoSaveRef = useRef<number>(0);
+const authBloqueadoRef = useRef<boolean>(false);
 const aplicouStartRef = useRef<boolean>(false);
 
 const audioOpcoes = useMemo(
@@ -274,16 +281,21 @@ return () => window.removeEventListener('keydown', onKey);
 }, [alternarPlay, pularSegundos, alternarTelaCheia, alternarPip, agendarOcultarControles]);
 
 async function salvarProgresso(atual: number, total: number) {
-if (!userId || !Number.isFinite(atual) || atual < 5) return;
+if (authBloqueadoRef.current || !userId || !Number.isFinite(atual) || atual < 5) return;
 const agora = Date.now();
-if (agora - ultimoSaveRef.current < 15_000) return;
+if (agora - ultimoSaveRef.current < 20_000) return;
 ultimoSaveRef.current = agora;
 
-const sb = getSupabaseBrowser();
+const sb = getSupabaseClient();
 if (!sb) return;
 
 try {
-  await sb.from('user_progress').upsert(
+  const { data } = await sb.auth.getSession();
+  if (!data.session?.access_token) {
+    authBloqueadoRef.current = true;
+    return;
+  }
+  const { error } = await sb.from('user_progress').upsert(
     {
       user_id: userId,
       perfil_id: perfilId || 'conta',
@@ -295,6 +307,9 @@ try {
     },
     { onConflict: 'user_id,perfil_id,content_id' }
   );
+  if (error && (error.code === '42501' || error.message?.toLowerCase().includes('jwt'))) {
+    authBloqueadoRef.current = true;
+  }
 } catch {}
 }
 
@@ -563,8 +578,8 @@ return (
   )}
 
   {semQuadro && (
-    <div className="pointer-events-auto absolute top-20 left-1/2 -translate-x-1/2 z-40 bg-zinc-950/95 border border-red-500/50 text-white px-4 py-3 rounded-xl text-xs flex items-center gap-3 shadow-2xl">
-      <span>Codec de vídeo incompatível com este navegador/TV (0px).</span>
+    <div className="pointer-events-auto absolute top-20 left-1/2 -translate-x-1/2 z-40 bg-zinc-950/95 border border-red-500/50 text-white px-4 py-3 rounded-xl text-xs flex flex-wrap items-center gap-3 shadow-2xl">
+      <span>Sem quadro de vídeo (0px) — codec incompatível ou bloqueio de extensão.</span>
       <button
         type="button"
         onClick={() => setControlesNativos((c) => !c)}
@@ -572,6 +587,14 @@ return (
       >
         {controlesNativos ? 'Ocultar nativo' : 'Controles nativos'}
       </button>
+      <a
+        href={videoSrc}
+        target="_blank"
+        rel="noreferrer"
+        className="px-3 py-1 rounded bg-[#e50914] text-white font-medium"
+      >
+        Abrir mídia
+      </a>
     </div>
   )}
 
