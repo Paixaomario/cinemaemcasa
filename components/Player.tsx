@@ -605,7 +605,8 @@ return (
       onLoadedMetadata={handleLoadedMetadata}
       onProgress={atualizarBuffer}
       onTimeUpdate={handleTimeUpdate}
-      onPlay={() => setPausado(false)}
+      onPlaying={() => { setPausado(false); if (videoRef.current) videoRef.current.removeAttribute("poster"); }}
+          onPlay={() => setPausado(false)}
       onPause={() => {
         setPausado(true);
         const v = videoRef.current;
