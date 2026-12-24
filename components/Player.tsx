@@ -5,13 +5,15 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { normalizarImagem, normalizarUrlVideo } from '@/lib/url';
 
-type SubItem = { label?: string; srclang?: string; src?: string; url?: string };
-type AudioItem = { label?: string; language?: string; src?: string; url?: string };
+export { normalizarUrlVideo } from '@/lib/url';
+
+type SubItem = { label?: string; srclang?: string; lang?: string; src?: string; url?: string };
+type AudioItem = { label?: string; language?: string; lang?: string; src?: string; url?: string };
 type ProximoItem = { titulo: string; href: string };
 
 export type PlayerProps = {
 titulo?: string;
-  subtitulo?: string | null;
+subtitulo?: string | null;
 src?: string | null;
 poster?: string | null;
 subtitles?: SubItem[] | null;
@@ -24,6 +26,8 @@ startAt?: number;
 nextEpisodeHref?: string | null;
 proximoSrc?: string | null;
 proximos?: ProximoItem[];
+aberturaInicio?: number | null;
+aberturaFim?: number | null;
 exitHref?: string;
 };
 
@@ -47,10 +51,11 @@ return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 export function PlayerVideoJS(props: PlayerProps) {
 const {
 titulo = 'Reprodução',
-    subtitulo = null,
+subtitulo = null,
 src,
 poster,
 subtitles,
+audioTracks,
 contentId,
 contentType = 'movie',
 userId = null,
@@ -59,6 +64,8 @@ startAt = 0,
 nextEpisodeHref = null,
 proximoSrc = null,
 proximos = [],
+aberturaInicio = null,
+aberturaFim = null,
 exitHref = '/filmes',
 } = props;
 
@@ -67,7 +74,18 @@ const videoRef = useRef<HTMLVideoElement | null>(null);
 const ultimoSaveRef = useRef<number>(0);
 const aplicouStartRef = useRef<boolean>(false);
 
-const videoSrc = useMemo(() => normalizarUrlVideo(src), [src]);
+const audioOpcoes = useMemo(
+() => (audioTracks || []).map((a, i) => ({
+  label: a.label || a.language || a.lang || `Áudio ${i + 1}`,
+  url: normalizarUrlVideo(a.src || a.url),
+})).filter((a) => Boolean(a.url)),
+[audioTracks]
+);
+
+const [audioIdx, setAudioIdx] = useState<number>(-1);
+const fonteAtiva = audioIdx >= 0 && audioOpcoes[audioIdx] ? audioOpcoes[audioIdx].url : src;
+
+const videoSrc = useMemo(() => normalizarUrlVideo(fonteAtiva), [fonteAtiva]);
 const posterSrc = useMemo(() => normalizarImagem(poster), [poster]);
 const proxSrc = useMemo(() => normalizarUrlVideo(proximoSrc), [proximoSrc]);
 
@@ -85,12 +103,10 @@ setMontado(true);
 useEffect(() => {
 const v = videoRef.current;
 if (!v || !videoSrc) return;
-
 setErroMsg(null);
 aplicouStartRef.current = false;
-
 v.src = videoSrc;
-    v.load();
+v.load();
 }, [videoSrc]);
 
 async function salvarProgresso(atual: number, total: number) {
@@ -128,9 +144,7 @@ if (!aplicouStartRef.current && startAt > 0 && Number.isFinite(v.duration) && st
   aplicouStartRef.current = true;
   v.currentTime = startAt;
 }
-v.play().catch(() => {
-  // autoplay bloqueado pelo navegador; usuário pode clicar em Play
-});
+void v.play().catch(() => {});
 }
 
 function handleTimeUpdate() {
@@ -152,6 +166,13 @@ const mapa: Record<number, string> = {
 };
 setErroMsg(code ? mapa[code] || `Erro de mídia #${code}` : 'Não foi possível carregar o vídeo.');
 }
+
+const podePularAbertura =
+aberturaInicio !== null &&
+aberturaFim !== null &&
+aberturaFim > aberturaInicio &&
+tempo >= aberturaInicio &&
+tempo <= aberturaFim;
 
 if (!videoSrc) {
 return (
@@ -175,9 +196,20 @@ return (
       >
         ← Sair
       </button>
-      <h1 className="text-sm sm:text-base font-semibold truncate">{subtitulo ? `${titulo} — ${subtitulo}` : titulo}</h1>
+      <h1 className="text-sm sm:text-base font-semibold truncate">
+        {subtitulo ? `${titulo} — ${subtitulo}` : titulo}
+      </h1>
     </div>
     <div className="flex items-center gap-2 shrink-0">
+      {audioOpcoes.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setAudioIdx((i) => (i + 1 >= audioOpcoes.length ? -1 : i + 1))}
+          className="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 text-xs sm:text-sm"
+        >
+          Áudio: {audioIdx >= 0 ? audioOpcoes[audioIdx].label : 'Padrão'}
+        </button>
+      )}
       {proximos.length > 0 && (
         <button
           type="button"
@@ -213,6 +245,20 @@ return (
         </button>
       ))}
     </div>
+  )}
+
+  {podePularAbertura && (
+    <button
+      type="button"
+      onClick={() => {
+        if (videoRef.current && aberturaFim !== null) {
+          videoRef.current.currentTime = aberturaFim;
+        }
+      }}
+      className="absolute bottom-20 right-6 z-30 px-4 py-2 rounded bg-white text-black font-semibold text-sm shadow-lg hover:bg-zinc-200"
+    >
+      Pular abertura →
+    </button>
   )}
 
   {erroMsg ? (
@@ -272,7 +318,7 @@ return (
             key={`${subSrc}-${i}`}
             kind="subtitles"
             src={subSrc}
-            srcLang={s?.srclang || 'pt'}
+            srcLang={s?.srclang || s?.lang || 'pt'}
             label={s?.label || 'Legenda'}
           />
         );
@@ -280,9 +326,7 @@ return (
     </video>
   )}
 
-  {montado && proxSrc && (
-    <link rel="prefetch" as="video" href={proxSrc} />
-  )}
+  {montado && proxSrc && <link rel="prefetch" as="video" href={proxSrc} />}
 
   <div className="pointer-events-none absolute bottom-2 left-4 z-10 text-[11px] text-white/60 bg-black/50 px-2 py-0.5 rounded">
     {pausado ? 'Pausado' : 'Reproduzindo'} · {formatTempo(tempo)} / {formatTempo(duracao)}
@@ -292,4 +336,3 @@ return (
 }
 
 export { PlayerVideoJS as Player };
-export { normalizarUrlVideo } from '@/lib/url';
