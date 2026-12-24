@@ -431,7 +431,7 @@ return (
   {menuAberto === 'fila' && proximos.length > 0 && (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute top-20 right-4 sm:right-7 z-40 w-72 max-h-80 overflow-y-auto rounded-xl bg-zinc-950/95 border border-white/15 p-2 space-y-1 shadow-2xl backdrop-blur-md"
+      className="absolute top-20 right-4 sm:right-7 z-40 w-72 max-h-80 overflow-y-auto rounded-xl bg-zinc-950/95 border border-white/15 p-2 space-y-1 shadow-2xl "
     >
       {proximos.map((item, idx) => (
         <button
@@ -453,7 +453,7 @@ return (
   {menuAberto === 'midia' && (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute bottom-24 right-4 sm:right-7 z-40 w-72 max-h-96 overflow-y-auto rounded-xl bg-zinc-950/95 border border-white/15 p-3 space-y-3 shadow-2xl backdrop-blur-md"
+      className="absolute bottom-24 right-4 sm:right-7 z-40 w-72 max-h-96 overflow-y-auto rounded-xl bg-zinc-950/95 border border-white/15 p-3 space-y-3 shadow-2xl "
     >
       <div className="space-y-1">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 px-2">Áudio</p>
@@ -527,7 +527,7 @@ return (
   {menuAberto === 'velocidade' && (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute bottom-24 right-20 sm:right-36 z-40 w-36 rounded-xl bg-zinc-950/95 border border-white/15 p-1.5 space-y-1 shadow-2xl backdrop-blur-md"
+      className="absolute bottom-24 right-20 sm:right-36 z-40 w-36 rounded-xl bg-zinc-950/95 border border-white/15 p-1.5 space-y-1 shadow-2xl "
     >
       {VELOCIDADES.map((vel) => (
         <button
