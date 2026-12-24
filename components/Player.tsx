@@ -101,6 +101,7 @@ const legendaOpcoes = useMemo(
 
 const [audioIdx, setAudioIdx] = useState<number>(-1);
 const [legendaIdx, setLegendaIdx] = useState<number>(-1);
+const [preencherTela, setPreencherTela] = useState<boolean>(true);
 const fonteAtiva = audioIdx >= 0 && audioOpcoes[audioIdx] ? audioOpcoes[audioIdx].url : src;
 
 const videoSrc = useMemo(() => normalizarUrlVideo(fonteAtiva), [fonteAtiva]);
@@ -119,7 +120,7 @@ const [velocidade, setVelocidade] = useState(1);
 const [emPip, setEmPip] = useState(false);
 const [emTelaCheia, setEmTelaCheia] = useState(false);
 const [controlesVisiveis, setControlesVisiveis] = useState(true);
-const [menuAberto, setMenuAberto] = useState<'fila' | 'legenda' | 'velocidade' | null>(null);
+const [menuAberto, setMenuAberto] = useState<'fila' | 'midia' | 'velocidade' | null>(null);
 
 const agendarOcultarControles = useCallback(() => {
 if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
@@ -133,8 +134,14 @@ if (!pausado && !menuAberto) {
 
 useEffect(() => {
 setMontado(true);
+const prevHtmlOverflow = document.documentElement.style.overflowX;
+const prevBodyOverflow = document.body.style.overflowX;
+document.documentElement.style.overflowX = 'hidden';
+document.body.style.overflowX = 'hidden';
 return () => {
   if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
+  document.documentElement.style.overflowX = prevHtmlOverflow;
+  document.body.style.overflowX = prevBodyOverflow;
 };
 }, []);
 
@@ -339,7 +346,10 @@ const progressoPct = duracao > 0 ? Math.min(100, Math.max(0, (tempo / duracao) *
 
 if (!videoSrc) {
 return (
-  <div className="fixed inset-0 left-0 right-0 top-0 bottom-0 w-full max-w-[100vw] h-dvh bg-black text-white flex flex-col items-center justify-center gap-4 p-6 z-50 box-border">
+  <div
+    style={{ left: 0, right: 0, top: 0, bottom: 0, transform: 'none' }}
+    className="fixed w-full max-w-[100vw] h-dvh bg-black text-white flex flex-col items-center justify-center gap-4 p-6 z-50 box-border"
+  >
     <p className="text-base font-medium">Sem fonte de vídeo disponível.</p>
     <button
       type="button"
@@ -355,11 +365,13 @@ return (
 return (
 <div
   ref={containerRef}
+  dir="ltr"
+  style={{ left: 0, right: 0, top: 0, bottom: 0, transform: 'none' }}
   onMouseMove={agendarOcultarControles}
   onClick={agendarOcultarControles}
-  className="fixed inset-0 left-0 right-0 top-0 bottom-0 w-full max-w-[100vw] h-dvh bg-black text-white overflow-hidden select-none z-50 box-border"
+  className="fixed w-full max-w-[100vw] h-dvh bg-black text-white overflow-hidden select-none z-50 box-border"
 >
-  {/* Topo: apenas Voltar à esquerda e ações essenciais à direita */}
+  {/* Topo */}
   <div
     className={`absolute top-0 inset-x-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-7 py-5 bg-gradient-to-b from-black/85 via-black/40 to-transparent transition-opacity duration-300 ${
       controlesVisiveis || menuAberto ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -380,19 +392,6 @@ return (
     </button>
 
     <div className="flex items-center gap-2.5 shrink-0">
-      {audioOpcoes.length > 0 && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setAudioIdx((i) => (i + 1 >= audioOpcoes.length ? -1 : i + 1));
-          }}
-          className="h-10 px-3.5 rounded-full bg-black/55 hover:bg-white/20 border border-white/15 text-xs font-medium whitespace-nowrap shrink-0 transition"
-        >
-          {audioIdx >= 0 ? audioOpcoes[audioIdx].label : 'Áudio'}
-        </button>
-      )}
-
       {proximos.length > 0 && (
         <button
           type="button"
@@ -450,39 +449,77 @@ return (
     </div>
   )}
 
-  {/* Gaveta de legendas */}
-  {menuAberto === 'legenda' && (
+  {/* Gaveta unificada de Áudio e Legendas */}
+  {menuAberto === 'midia' && (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute bottom-24 right-4 sm:right-7 z-40 w-56 rounded-xl bg-zinc-950/95 border border-white/15 p-1.5 space-y-1 shadow-2xl backdrop-blur-md"
+      className="absolute bottom-24 right-4 sm:right-7 z-40 w-72 max-h-96 overflow-y-auto rounded-xl bg-zinc-950/95 border border-white/15 p-3 space-y-3 shadow-2xl backdrop-blur-md"
     >
-      <button
-        type="button"
-        onClick={() => {
-          setLegendaIdx(-1);
-          setMenuAberto(null);
-        }}
-        className={`w-full text-left text-sm px-3 py-2 rounded-lg transition ${
-          legendaIdx === -1 ? 'bg-[#e50914] text-white font-medium' : 'hover:bg-white/10'
-        }`}
-      >
-        Desativada
-      </button>
-      {legendaOpcoes.map((leg, idx) => (
+      <div className="space-y-1">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 px-2">Áudio</p>
         <button
-          key={`${leg.url}-${idx}`}
           type="button"
           onClick={() => {
-            setLegendaIdx(idx);
+            setAudioIdx(-1);
             setMenuAberto(null);
           }}
           className={`w-full text-left text-sm px-3 py-2 rounded-lg transition ${
-            legendaIdx === idx ? 'bg-[#e50914] text-white font-medium' : 'hover:bg-white/10'
+            audioIdx === -1 ? 'bg-[#e50914] text-white font-medium' : 'hover:bg-white/10'
           }`}
         >
-          {leg.label}
+          Padrão do vídeo
         </button>
-      ))}
+        {audioOpcoes.map((aud, idx) => (
+          <button
+            key={`${aud.url}-${idx}`}
+            type="button"
+            onClick={() => {
+              setAudioIdx(idx);
+              setMenuAberto(null);
+            }}
+            className={`w-full text-left text-sm px-3 py-2 rounded-lg transition ${
+              audioIdx === idx ? 'bg-[#e50914] text-white font-medium' : 'hover:bg-white/10'
+            }`}
+          >
+            {aud.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="border-t border-white/10 pt-2 space-y-1">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 px-2">Legendas</p>
+        <button
+          type="button"
+          onClick={() => {
+            setLegendaIdx(-1);
+            setMenuAberto(null);
+          }}
+          className={`w-full text-left text-sm px-3 py-2 rounded-lg transition ${
+            legendaIdx === -1 ? 'bg-[#e50914] text-white font-medium' : 'hover:bg-white/10'
+          }`}
+        >
+          Desativada
+        </button>
+        {legendaOpcoes.length > 0 ? (
+          legendaOpcoes.map((leg, idx) => (
+            <button
+              key={`${leg.url}-${idx}`}
+              type="button"
+              onClick={() => {
+                setLegendaIdx(idx);
+                setMenuAberto(null);
+              }}
+              className={`w-full text-left text-sm px-3 py-2 rounded-lg transition ${
+                legendaIdx === idx ? 'bg-[#e50914] text-white font-medium' : 'hover:bg-white/10'
+              }`}
+            >
+              {leg.label}
+            </button>
+          ))
+        ) : (
+          <p className="text-xs text-zinc-500 px-3 py-1.5">Nenhuma faixa externa cadastrada.</p>
+        )}
+      </div>
     </div>
   )}
 
@@ -490,7 +527,7 @@ return (
   {menuAberto === 'velocidade' && (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute bottom-24 right-20 sm:right-32 z-40 w-36 rounded-xl bg-zinc-950/95 border border-white/15 p-1.5 space-y-1 shadow-2xl backdrop-blur-md"
+      className="absolute bottom-24 right-20 sm:right-36 z-40 w-36 rounded-xl bg-zinc-950/95 border border-white/15 p-1.5 space-y-1 shadow-2xl backdrop-blur-md"
     >
       {VELOCIDADES.map((vel) => (
         <button
@@ -527,9 +564,9 @@ return (
     </button>
   )}
 
-  {/* Área principal de vídeo */}
+  {/* Área principal de vídeo centralizada sem deslocamento */}
   {erroMsg ? (
-    <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-6 text-center">
+    <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center gap-4 p-6 text-center">
       <p className="text-base font-semibold text-red-400">{erroMsg}</p>
       <div className="flex gap-3">
         <button
@@ -561,7 +598,9 @@ return (
       poster={posterSrc}
       playsInline
       preload="metadata"
-      className="block w-full h-full max-w-full object-contain bg-black mx-auto"
+      className={`absolute inset-0 w-full h-full bg-black ${
+        preencherTela ? 'object-cover' : 'object-contain'
+      }`}
       onDoubleClick={() => void alternarTelaCheia()}
       onLoadedMetadata={handleLoadedMetadata}
       onProgress={atualizarBuffer}
@@ -589,14 +628,13 @@ return (
     </video>
   )}
 
-  {/* Controles inferiores no padrão Netflix / YouTube */}
+  {/* Controles inferiores */}
   <div
     onClick={(e) => e.stopPropagation()}
     className={`absolute bottom-0 inset-x-0 z-30 px-4 sm:px-7 pb-5 pt-14 bg-gradient-to-t from-black/95 via-black/65 to-transparent transition-opacity duration-300 ${
       controlesVisiveis || menuAberto ? 'opacity-100' : 'opacity-0 pointer-events-none'
     }`}
   >
-    {/* Scrubber */}
     <div
       role="slider"
       aria-label="Progresso"
@@ -626,8 +664,7 @@ return (
       </div>
     </div>
 
-    <div className="flex items-center justify-between gap-2 sm:gap-3 w-full min-w-0 overflow-x-auto no-scrollbar">
-      {/* Esquerda */}
+    <div className="flex items-center justify-between gap-2 sm:gap-3 w-full min-w-0 overflow-x-auto">
       <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <button
           type="button"
@@ -721,7 +758,6 @@ return (
         </span>
       </div>
 
-      {/* Direita */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button
           type="button"
@@ -731,22 +767,34 @@ return (
           {velocidade}x
         </button>
 
-        {legendaOpcoes.length > 0 && (
-          <button
-            type="button"
-            aria-label="Legendas"
-            onClick={() => setMenuAberto((m) => (m === 'legenda' ? null : 'legenda'))}
-            className={`h-10 px-3 rounded-full flex items-center gap-1.5 text-xs font-semibold transition ${
-              legendaIdx >= 0 ? 'bg-white text-black' : 'hover:bg-white/15'
-            }`}
-          >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <path d="M7 13h4M13 13h4M7 17h10" strokeLinecap="round" />
-            </svg>
-            <span>CC</span>
-          </button>
-        )}
+        <button
+          type="button"
+          aria-label="Áudio e legendas"
+          onClick={() => setMenuAberto((m) => (m === 'midia' ? null : 'midia'))}
+          className={`h-10 px-3 rounded-full flex items-center gap-1.5 text-xs font-semibold transition ${
+            menuAberto === 'midia' || legendaIdx >= 0 || audioIdx >= 0
+              ? 'bg-white text-black'
+              : 'hover:bg-white/15'
+          }`}
+        >
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M7 13h4M13 13h4M7 17h10" strokeLinecap="round" />
+          </svg>
+          <span>Áudio / CC</span>
+        </button>
+
+        <button
+          type="button"
+          aria-label={preencherTela ? 'Ajustar proporção' : 'Preencher tela'}
+          title={preencherTela ? 'Ajustar (com faixas)' : 'Preencher tela'}
+          onClick={() => setPreencherTela((p) => !p)}
+          className={`h-10 px-3 rounded-full text-xs font-medium transition ${
+            preencherTela ? 'bg-white/20 text-white' : 'hover:bg-white/15 text-white/80'
+          }`}
+        >
+          {preencherTela ? 'Preencher' : 'Ajustar'}
+        </button>
 
         <button
           type="button"
