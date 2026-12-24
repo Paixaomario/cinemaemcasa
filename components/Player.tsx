@@ -374,7 +374,6 @@ return (
   onClick={agendarOcultarControles}
   className="fixed w-full max-w-[100vw] h-dvh bg-black text-white overflow-hidden select-none z-50 box-border"
 >
-  {/* Topo */}
   <div
     className={`absolute top-0 inset-x-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-7 py-5 bg-gradient-to-b from-black/85 via-black/40 to-transparent transition-opacity duration-300 ${
       controlesVisiveis || menuAberto ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -430,7 +429,6 @@ return (
     </div>
   </div>
 
-  {/* Menus */}
   {menuAberto === 'fila' && proximos.length > 0 && (
     <div
       onClick={(e) => e.stopPropagation()}
@@ -577,7 +575,6 @@ return (
     </div>
   )}
 
-  {/* Vídeo */}
   {erroMsg ? (
     <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center gap-4 p-6 text-center">
       <p className="text-base font-semibold text-red-400">{erroMsg}</p>
@@ -612,8 +609,7 @@ return (
       controls={controlesNativos}
       playsInline
       preload="auto"
-      style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
-      className={`absolute inset-0 z-0 w-full h-full bg-black will-change-transform ${
+      className={`absolute inset-0 z-0 w-full h-full bg-black ${
         preencherTela ? 'object-cover' : 'object-contain'
       }`}
       onDoubleClick={() => void alternarTelaCheia()}
@@ -647,7 +643,6 @@ return (
     </video>
   )}
 
-  {/* Barra inferior */}
   <div
     onClick={(e) => e.stopPropagation()}
     className={`absolute bottom-0 inset-x-0 z-30 px-4 sm:px-7 pb-5 pt-14 bg-gradient-to-t from-black/95 via-black/65 to-transparent transition-opacity duration-300 ${
