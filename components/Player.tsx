@@ -102,8 +102,11 @@ const legendaOpcoes = useMemo(
 const [audioIdx, setAudioIdx] = useState<number>(-1);
 const [legendaIdx, setLegendaIdx] = useState<number>(-1);
 const [preencherTela, setPreencherTela] = useState<boolean>(false);
-const fonteAtiva = audioIdx >= 0 && audioOpcoes[audioIdx] ? audioOpcoes[audioIdx].url : src;
+const [controlesNativos, setControlesNativos] = useState<boolean>(false);
+const [semQuadro, setSemQuadro] = useState<boolean>(false);
+const [posterAtivo, setPosterAtivo] = useState<boolean>(true);
 
+const fonteAtiva = audioIdx >= 0 && audioOpcoes[audioIdx] ? audioOpcoes[audioIdx].url : src;
 const videoSrc = useMemo(() => normalizarUrlVideo(fonteAtiva), [fonteAtiva]);
 const posterSrc = useMemo(() => normalizarImagem(poster), [poster]);
 const proxSrc = useMemo(() => normalizarUrlVideo(proximoSrc), [proximoSrc]);
@@ -134,14 +137,14 @@ if (!pausado && !menuAberto) {
 
 useEffect(() => {
 setMontado(true);
-const prevHtmlOverflow = document.documentElement.style.overflowX;
-const prevBodyOverflow = document.body.style.overflowX;
+const prevHtml = document.documentElement.style.overflowX;
+const prevBody = document.body.style.overflowX;
 document.documentElement.style.overflowX = 'hidden';
 document.body.style.overflowX = 'hidden';
 return () => {
   if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
-  document.documentElement.style.overflowX = prevHtmlOverflow;
-  document.body.style.overflowX = prevBodyOverflow;
+  document.documentElement.style.overflowX = prevHtml;
+  document.body.style.overflowX = prevBody;
 };
 }, []);
 
@@ -153,11 +156,14 @@ useEffect(() => {
 const v = videoRef.current;
 if (!v || !videoSrc) return;
 setErroMsg(null);
+setSemQuadro(false);
+setPosterAtivo(true);
 aplicouStartRef.current = false;
 v.src = videoSrc;
 v.playbackRate = velocidade;
 v.load();
-}, [videoSrc, velocidade]);
+// eslint-disable-next-line react-hooks/exhaustive-deps
+}, [videoSrc]);
 
 useEffect(() => {
 const v = videoRef.current;
@@ -214,9 +220,7 @@ try {
   } else {
     await el.requestFullscreen();
   }
-} catch {
-  // ignora restrição do navegador
-}
+} catch {}
 }, []);
 
 const alternarPip = useCallback(async () => {
@@ -291,9 +295,7 @@ try {
     },
     { onConflict: 'user_id,perfil_id,content_id' }
   );
-} catch {
-  // ignora falha transitória
-}
+} catch {}
 }
 
 function atualizarBuffer() {
@@ -319,6 +321,7 @@ const v = videoRef.current;
 if (!v) return;
 setTempo(v.currentTime || 0);
 if (v.duration) setDuracao(v.duration);
+setSemQuadro(v.readyState >= 2 && v.videoWidth === 0);
 atualizarBuffer();
 void salvarProgresso(v.currentTime || 0, v.duration || 0);
 }
@@ -327,12 +330,12 @@ function handleError() {
 const v = videoRef.current;
 const code = v?.error?.code;
 const mapa: Record<number, string> = {
-  1: 'Reprodução interrompida (MEDIA_ERR_ABORTED).',
-  2: 'Falha de rede ao carregar o vídeo (MEDIA_ERR_NETWORK).',
-  3: 'Falha ao decodificar o vídeo (MEDIA_ERR_DECODE).',
-  4: 'Formato ou codec não suportado pelo navegador (MEDIA_ERR_SRC_NOT_SUPPORTED).',
+  1: 'Reprodução interrompida.',
+  2: 'Falha de rede ao carregar o vídeo.',
+  3: 'Falha ao decodificar o vídeo.',
+  4: 'Formato ou codec não suportado pelo navegador.',
 };
-setErroMsg(code ? mapa[code] || `Erro de mídia #${code}` : 'Não foi possível carregar o vídeo.');
+setErroMsg(code ? mapa[code] || `Erro #${code}` : 'Não foi possível carregar o vídeo.');
 }
 
 const podePularAbertura =
@@ -384,7 +387,7 @@ return (
         e.stopPropagation();
         router.push(exitHref);
       }}
-      className="h-10 w-10 rounded-full bg-black/55 hover:bg-white/20 border border-white/15 flex items-center justify-center transition shrink-0"
+      className="h-10 w-10 rounded-full bg-black/60 hover:bg-white/20 border border-white/15 flex items-center justify-center transition shrink-0"
     >
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
         <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -400,7 +403,7 @@ return (
             e.stopPropagation();
             setMenuAberto((m) => (m === 'fila' ? null : 'fila'));
           }}
-          className="h-10 px-3.5 rounded-full bg-black/55 hover:bg-white/20 border border-white/15 flex items-center gap-2 text-xs font-medium whitespace-nowrap shrink-0 transition"
+          className="h-10 px-3.5 rounded-full bg-black/60 hover:bg-white/20 border border-white/15 flex items-center gap-2 text-xs font-medium whitespace-nowrap shrink-0 transition"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 6h16M4 12h16M4 18h10" strokeLinecap="round" />
@@ -427,11 +430,11 @@ return (
     </div>
   </div>
 
-  {/* Gaveta de episódios / fila */}
+  {/* Menus */}
   {menuAberto === 'fila' && proximos.length > 0 && (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute top-20 right-4 sm:right-7 z-40 w-72 max-h-80 overflow-y-auto rounded-xl bg-zinc-950/95 border border-white/15 p-2 space-y-1 shadow-2xl "
+      className="absolute top-20 right-4 sm:right-7 z-40 w-72 max-h-80 overflow-y-auto rounded-xl bg-zinc-950/95 border border-white/15 p-2 space-y-1 shadow-2xl"
     >
       {proximos.map((item, idx) => (
         <button
@@ -449,11 +452,10 @@ return (
     </div>
   )}
 
-  {/* Gaveta unificada de Áudio e Legendas */}
   {menuAberto === 'midia' && (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute bottom-24 right-4 sm:right-7 z-40 w-72 max-h-96 overflow-y-auto rounded-xl bg-zinc-950/95 border border-white/15 p-3 space-y-3 shadow-2xl "
+      className="absolute bottom-24 right-4 sm:right-7 z-40 w-72 max-h-96 overflow-y-auto rounded-xl bg-zinc-950/95 border border-white/15 p-3 space-y-3 shadow-2xl"
     >
       <div className="space-y-1">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 px-2">Áudio</p>
@@ -523,11 +525,10 @@ return (
     </div>
   )}
 
-  {/* Gaveta de velocidade */}
   {menuAberto === 'velocidade' && (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="absolute bottom-24 right-20 sm:right-36 z-40 w-36 rounded-xl bg-zinc-950/95 border border-white/15 p-1.5 space-y-1 shadow-2xl "
+      className="absolute bottom-24 right-20 sm:right-36 z-40 w-36 rounded-xl bg-zinc-950/95 border border-white/15 p-1.5 space-y-1 shadow-2xl"
     >
       {VELOCIDADES.map((vel) => (
         <button
@@ -548,7 +549,6 @@ return (
     </div>
   )}
 
-  {/* Botão Pular abertura */}
   {podePularAbertura && (
     <button
       type="button"
@@ -564,7 +564,20 @@ return (
     </button>
   )}
 
-  {/* Área principal de vídeo centralizada sem deslocamento */}
+  {semQuadro && (
+    <div className="pointer-events-auto absolute top-20 left-1/2 -translate-x-1/2 z-40 bg-zinc-950/95 border border-red-500/50 text-white px-4 py-3 rounded-xl text-xs flex items-center gap-3 shadow-2xl">
+      <span>Codec de vídeo incompatível com este navegador/TV (0px).</span>
+      <button
+        type="button"
+        onClick={() => setControlesNativos((c) => !c)}
+        className="px-3 py-1 rounded bg-white/15 hover:bg-white/25"
+      >
+        {controlesNativos ? 'Ocultar nativo' : 'Controles nativos'}
+      </button>
+    </div>
+  )}
+
+  {/* Vídeo */}
   {erroMsg ? (
     <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center gap-4 p-6 text-center">
       <p className="text-base font-semibold text-red-400">{erroMsg}</p>
@@ -595,18 +608,23 @@ return (
   ) : (
     <video
       ref={videoRef}
-      poster={posterSrc}
+      poster={posterAtivo ? posterSrc : undefined}
+      controls={controlesNativos}
       playsInline
-      preload="metadata"
-      className={`absolute inset-0 w-full h-full bg-black ${
+      preload="auto"
+      style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
+      className={`absolute inset-0 z-0 w-full h-full bg-black will-change-transform ${
         preencherTela ? 'object-cover' : 'object-contain'
       }`}
       onDoubleClick={() => void alternarTelaCheia()}
       onLoadedMetadata={handleLoadedMetadata}
       onProgress={atualizarBuffer}
       onTimeUpdate={handleTimeUpdate}
-      onPlaying={() => { setPausado(false); if (videoRef.current) videoRef.current.removeAttribute("poster"); }}
-          onPlay={() => setPausado(false)}
+      onPlaying={() => {
+        setPausado(false);
+        setPosterAtivo(false);
+      }}
+      onPlay={() => setPausado(false)}
       onPause={() => {
         setPausado(true);
         const v = videoRef.current;
@@ -629,7 +647,7 @@ return (
     </video>
   )}
 
-  {/* Controles inferiores */}
+  {/* Barra inferior */}
   <div
     onClick={(e) => e.stopPropagation()}
     className={`absolute bottom-0 inset-x-0 z-30 px-4 sm:px-7 pb-5 pt-14 bg-gradient-to-t from-black/95 via-black/65 to-transparent transition-opacity duration-300 ${
@@ -653,14 +671,8 @@ return (
       }}
       className="relative w-full h-1.5 hover:h-2.5 rounded-full bg-white/25 cursor-pointer mb-4 transition-all group"
     >
-      <div
-        className="absolute inset-y-0 left-0 rounded-full bg-white/35"
-        style={{ width: `${bufferPct}%` }}
-      />
-      <div
-        className="relative h-full rounded-full bg-[#e50914]"
-        style={{ width: `${progressoPct}%` }}
-      >
+      <div className="absolute inset-y-0 left-0 rounded-full bg-white/35" style={{ width: `${bufferPct}%` }} />
+      <div className="relative h-full rounded-full bg-[#e50914]" style={{ width: `${progressoPct}%` }}>
         <span className="hidden group-hover:block absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#e50914] ring-2 ring-white shadow" />
       </div>
     </div>
@@ -788,7 +800,6 @@ return (
         <button
           type="button"
           aria-label={preencherTela ? 'Ajustar proporção' : 'Preencher tela'}
-          title={preencherTela ? 'Ajustar (com faixas)' : 'Preencher tela'}
           onClick={() => setPreencherTela((p) => !p)}
           className={`h-10 px-3 rounded-full text-xs font-medium transition ${
             preencherTela ? 'bg-white/20 text-white' : 'hover:bg-white/15 text-white/80'
@@ -800,7 +811,6 @@ return (
         <button
           type="button"
           aria-label="Tela flutuante"
-          title="Tela flutuante"
           onClick={() => void alternarPip()}
           className={`h-10 w-10 rounded-full flex items-center justify-center transition ${
             emPip ? 'bg-[#e50914] text-white' : 'hover:bg-white/15'
