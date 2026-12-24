@@ -32,6 +32,11 @@ exitHref?: string;
 
 const VELOCIDADES = [0.75, 1, 1.25, 1.5, 2];
 
+function isMobileDevice() {
+if (typeof window === 'undefined') return false;
+return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.matchMedia('(max-width: 900px)').matches;
+}
+
 function formatTempo(seg: number) {
 if (!Number.isFinite(seg) || seg < 0) return '00:00';
 const s = Math.floor(seg);
@@ -65,6 +70,7 @@ const containerRef = useRef<HTMLDivElement | null>(null);
 const videoRef = useRef<HTMLVideoElement | null>(null);
 const hideTimerRef = useRef<number | null>(null);
 const aplicouStartRef = useRef<boolean>(false);
+const tentouFsAutoRef = useRef<boolean>(false);
 
 const audioOpcoes = useMemo(
 () =>
@@ -115,6 +121,51 @@ const [emTelaCheia, setEmTelaCheia] = useState(false);
 const [controlesVisiveis, setControlesVisiveis] = useState(true);
 const [menuAberto, setMenuAberto] = useState<'fila' | 'midia' | 'velocidade' | null>(null);
 
+const travarPaisagemMobile = useCallback(async () => {
+if (!isMobileDevice()) return;
+try {
+  const ori = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+  if (ori && typeof ori.lock === 'function') {
+    await ori.lock('landscape');
+  }
+} catch {}
+}, []);
+
+const destravarOrientacao = useCallback(() => {
+try {
+  const ori = screen.orientation as ScreenOrientation & { unlock?: () => void };
+  if (ori && typeof ori.unlock === 'function') {
+    ori.unlock();
+  }
+} catch {}
+}, []);
+
+const entrarTelaCheia = useCallback(async () => {
+const el = containerRef.current;
+const v = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+try {
+  if (!document.fullscreenElement && el && typeof el.requestFullscreen === 'function') {
+    await el.requestFullscreen();
+  } else if (v && typeof v.webkitEnterFullscreen === 'function') {
+    v.webkitEnterFullscreen();
+  }
+  await travarPaisagemMobile();
+} catch {
+  await travarPaisagemMobile();
+}
+}, [travarPaisagemMobile]);
+
+const alternarTelaCheia = useCallback(async () => {
+try {
+  if (document.fullscreenElement) {
+    await document.exitFullscreen();
+    destravarOrientacao();
+  } else {
+    await entrarTelaCheia();
+  }
+} catch {}
+}, [entrarTelaCheia, destravarOrientacao]);
+
 const agendarOcultarControles = useCallback(() => {
 if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
 setControlesVisiveis(true);
@@ -127,10 +178,12 @@ if (!pausado && !menuAberto) {
 
 useEffect(() => {
 setMontado(true);
+void entrarTelaCheia();
 return () => {
   if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
+  destravarOrientacao();
 };
-}, []);
+}, [entrarTelaCheia, destravarOrientacao]);
 
 useEffect(() => {
 agendarOcultarControles();
@@ -172,10 +225,15 @@ for (let i = 0; i < tracks.length; i += 1) {
 }, [legendaIdx, legendaOpcoes.length]);
 
 useEffect(() => {
-const onFs = () => setEmTelaCheia(Boolean(document.fullscreenElement));
+const onFs = () => {
+  const ativo = Boolean(document.fullscreenElement);
+  setEmTelaCheia(ativo);
+  if (ativo) void travarPaisagemMobile();
+  else destravarOrientacao();
+};
 document.addEventListener('fullscreenchange', onFs);
 return () => document.removeEventListener('fullscreenchange', onFs);
-}, []);
+}, [travarPaisagemMobile, destravarOrientacao]);
 
 const alternarPlay = useCallback(() => {
 const v = videoRef.current;
@@ -193,18 +251,6 @@ if (!v) return;
 const alvo = Math.max(0, Math.min(v.duration || Infinity, (v.currentTime || 0) + delta));
 v.currentTime = alvo;
 setTempo(alvo);
-}, []);
-
-const alternarTelaCheia = useCallback(async () => {
-const el = containerRef.current;
-if (!el) return;
-try {
-  if (document.fullscreenElement) {
-    await document.exitFullscreen();
-  } else {
-    await el.requestFullscreen();
-  }
-} catch {}
 }, []);
 
 const alternarPip = useCallback(async () => {
@@ -327,7 +373,10 @@ return (
     <p className="text-base font-medium">Sem fonte de vídeo disponível.</p>
     <button
       type="button"
-      onClick={() => router.push(exitHref)}
+      onClick={() => {
+        destravarOrientacao();
+        router.push(exitHref);
+      }}
       className="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-sm font-medium"
     >
       Voltar
@@ -341,7 +390,13 @@ return (
   ref={containerRef}
   dir="ltr"
   onMouseMove={agendarOcultarControles}
-  onClick={agendarOcultarControles}
+  onClick={() => {
+    agendarOcultarControles();
+    if (!tentouFsAutoRef.current && !document.fullscreenElement) {
+      tentouFsAutoRef.current = true;
+      void entrarTelaCheia();
+    }
+  }}
   className="fixed inset-0 w-full h-dvh bg-black text-white overflow-hidden select-none z-50"
 >
   <div
@@ -354,6 +409,8 @@ return (
       aria-label="Voltar"
       onClick={(e) => {
         e.stopPropagation();
+        destravarOrientacao();
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
         router.push(exitHref);
       }}
       className="h-10 w-10 rounded-full bg-black/60 hover:bg-white/20 border border-white/15 flex items-center justify-center transition shrink-0"
