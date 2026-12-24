@@ -516,8 +516,6 @@ return (
         const v = videoRef.current;
         if (v) void salvarProgresso(v.currentTime || 0, v.duration || 0);
       }}
-      onLeavePictureInPicture={() => setEmPip(false)}
-      onEnterPictureInPicture={() => setEmPip(true)}
       onEnded={() => {
         if (nextEpisodeHref) router.push(nextEpisodeHref);
       }}
