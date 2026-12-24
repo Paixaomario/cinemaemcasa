@@ -101,7 +101,7 @@ const legendaOpcoes = useMemo(
 
 const [audioIdx, setAudioIdx] = useState<number>(-1);
 const [legendaIdx, setLegendaIdx] = useState<number>(-1);
-const [preencherTela, setPreencherTela] = useState<boolean>(true);
+const [preencherTela, setPreencherTela] = useState<boolean>(false);
 const fonteAtiva = audioIdx >= 0 && audioOpcoes[audioIdx] ? audioOpcoes[audioIdx].url : src;
 
 const videoSrc = useMemo(() => normalizarUrlVideo(fonteAtiva), [fonteAtiva]);
