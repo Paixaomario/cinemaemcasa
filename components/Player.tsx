@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { normalizarImagem, normalizarUrlVideo } from '@/lib/url';
 
 export { normalizarUrlVideo } from '@/lib/url';
@@ -33,19 +32,6 @@ exitHref?: string;
 
 const VELOCIDADES = [0.75, 1, 1.25, 1.5, 2];
 
-let cachedSupabase: SupabaseClient | null = null;
-
-function getSupabaseClient(): SupabaseClient | null {
-if (cachedSupabase) return cachedSupabase;
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-if (!url || !key) return null;
-cachedSupabase = createClient(url, key, {
-auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-});
-return cachedSupabase;
-}
-
 function formatTempo(seg: number) {
 if (!Number.isFinite(seg) || seg < 0) return '00:00';
 const s = Math.floor(seg);
@@ -64,7 +50,6 @@ subtitles,
 audioTracks,
 contentId,
 contentType = 'movie',
-userId = null,
 perfilId = 'conta',
 startAt = 0,
 nextEpisodeHref = null,
@@ -79,8 +64,6 @@ const router = useRouter();
 const containerRef = useRef<HTMLDivElement | null>(null);
 const videoRef = useRef<HTMLVideoElement | null>(null);
 const hideTimerRef = useRef<number | null>(null);
-const ultimoSaveRef = useRef<number>(0);
-const authBloqueadoRef = useRef<boolean>(false);
 const aplicouStartRef = useRef<boolean>(false);
 
 const audioOpcoes = useMemo(
@@ -144,14 +127,8 @@ if (!pausado && !menuAberto) {
 
 useEffect(() => {
 setMontado(true);
-const prevHtml = document.documentElement.style.overflowX;
-const prevBody = document.body.style.overflowX;
-document.documentElement.style.overflowX = 'hidden';
-document.body.style.overflowX = 'hidden';
 return () => {
   if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
-  document.documentElement.style.overflowX = prevHtml;
-  document.body.style.overflowX = prevBody;
 };
 }, []);
 
@@ -280,36 +257,18 @@ window.addEventListener('keydown', onKey);
 return () => window.removeEventListener('keydown', onKey);
 }, [alternarPlay, pularSegundos, alternarTelaCheia, alternarPip, agendarOcultarControles]);
 
-async function salvarProgresso(atual: number, total: number) {
-if (authBloqueadoRef.current || !userId || !Number.isFinite(atual) || atual < 5) return;
-const agora = Date.now();
-if (agora - ultimoSaveRef.current < 20_000) return;
-ultimoSaveRef.current = agora;
-
-const sb = getSupabaseClient();
-if (!sb) return;
-
+function salvarProgressoLocal(atual: number, total: number) {
+if (!Number.isFinite(atual) || atual < 5) return;
 try {
-  const { data } = await sb.auth.getSession();
-  if (!data.session?.access_token) {
-    authBloqueadoRef.current = true;
-    return;
-  }
-  const { error } = await sb.from('user_progress').upsert(
-    {
-      user_id: userId,
-      perfil_id: perfilId || 'conta',
-      content_id: String(contentId),
-      content_type: contentType,
+  const chave = `cinemaemcasa:progress:${contentType}:${perfilId}:${contentId}`;
+  localStorage.setItem(
+    chave,
+    JSON.stringify({
       watched_time: Math.floor(atual),
       duration: Number.isFinite(total) && total > 0 ? Math.floor(total) : 0,
-      last_watched: new Date().toISOString(),
-    },
-    { onConflict: 'user_id,perfil_id,content_id' }
+      updated_at: Date.now(),
+    })
   );
-  if (error && (error.code === '42501' || error.message?.toLowerCase().includes('jwt'))) {
-    authBloqueadoRef.current = true;
-  }
 } catch {}
 }
 
@@ -338,7 +297,7 @@ setTempo(v.currentTime || 0);
 if (v.duration) setDuracao(v.duration);
 setSemQuadro(v.readyState >= 2 && v.videoWidth === 0);
 atualizarBuffer();
-void salvarProgresso(v.currentTime || 0, v.duration || 0);
+salvarProgressoLocal(v.currentTime || 0, v.duration || 0);
 }
 
 function handleError() {
@@ -364,10 +323,7 @@ const progressoPct = duracao > 0 ? Math.min(100, Math.max(0, (tempo / duracao) *
 
 if (!videoSrc) {
 return (
-  <div
-    style={{ left: 0, right: 0, top: 0, bottom: 0, transform: 'none' }}
-    className="fixed w-full max-w-[100vw] h-dvh bg-black text-white flex flex-col items-center justify-center gap-4 p-6 z-50 box-border"
-  >
+  <div className="fixed inset-0 w-full h-dvh bg-black text-white flex flex-col items-center justify-center gap-4 p-6 z-50">
     <p className="text-base font-medium">Sem fonte de vídeo disponível.</p>
     <button
       type="button"
@@ -384,10 +340,9 @@ return (
 <div
   ref={containerRef}
   dir="ltr"
-  style={{ left: 0, right: 0, top: 0, bottom: 0, transform: 'none' }}
   onMouseMove={agendarOcultarControles}
   onClick={agendarOcultarControles}
-  className="fixed w-full max-w-[100vw] h-dvh bg-black text-white overflow-hidden select-none z-50 box-border"
+  className="fixed inset-0 w-full h-dvh bg-black text-white overflow-hidden select-none z-50"
 >
   <div
     className={`absolute top-0 inset-x-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-7 py-5 bg-gradient-to-b from-black/85 via-black/40 to-transparent transition-opacity duration-300 ${
@@ -631,7 +586,7 @@ return (
       poster={posterAtivo ? posterSrc : undefined}
       controls={controlesNativos}
       playsInline
-      preload="auto"
+      preload="metadata"
       className={`absolute inset-0 z-0 w-full h-full bg-black ${
         preencherTela ? 'object-cover' : 'object-contain'
       }`}
@@ -644,11 +599,7 @@ return (
         setPosterAtivo(false);
       }}
       onPlay={() => setPausado(false)}
-      onPause={() => {
-        setPausado(true);
-        const v = videoRef.current;
-        if (v) void salvarProgresso(v.currentTime || 0, v.duration || 0);
-      }}
+      onPause={() => setPausado(true)}
       onEnded={() => {
         if (nextEpisodeHref) router.push(nextEpisodeHref);
       }}
