@@ -339,7 +339,7 @@ const progressoPct = duracao > 0 ? Math.min(100, Math.max(0, (tempo / duracao) *
 
 if (!videoSrc) {
 return (
-  <div className="fixed inset-0 w-screen h-dvh bg-black text-white flex flex-col items-center justify-center gap-4 p-6 z-50">
+  <div className="fixed inset-0 left-0 right-0 top-0 bottom-0 w-full max-w-[100vw] h-dvh bg-black text-white flex flex-col items-center justify-center gap-4 p-6 z-50 box-border">
     <p className="text-base font-medium">Sem fonte de vídeo disponível.</p>
     <button
       type="button"
@@ -357,7 +357,7 @@ return (
   ref={containerRef}
   onMouseMove={agendarOcultarControles}
   onClick={agendarOcultarControles}
-  className="fixed inset-0 w-screen h-dvh bg-black text-white overflow-hidden select-none z-50"
+  className="fixed inset-0 left-0 right-0 top-0 bottom-0 w-full max-w-[100vw] h-dvh bg-black text-white overflow-hidden select-none z-50 box-border"
 >
   {/* Topo: apenas Voltar à esquerda e ações essenciais à direita */}
   <div
@@ -561,7 +561,7 @@ return (
       poster={posterSrc}
       playsInline
       preload="metadata"
-      className="w-full h-full object-contain bg-black"
+      className="block w-full h-full max-w-full object-contain bg-black mx-auto"
       onDoubleClick={() => void alternarTelaCheia()}
       onLoadedMetadata={handleLoadedMetadata}
       onProgress={atualizarBuffer}
@@ -626,7 +626,7 @@ return (
       </div>
     </div>
 
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-2 sm:gap-3 w-full min-w-0 overflow-x-auto no-scrollbar">
       {/* Esquerda */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <button
