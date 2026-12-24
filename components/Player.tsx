@@ -120,6 +120,7 @@ const [emPip, setEmPip] = useState(false);
 const [emTelaCheia, setEmTelaCheia] = useState(false);
 const [controlesVisiveis, setControlesVisiveis] = useState(true);
 const [menuAberto, setMenuAberto] = useState<'fila' | 'midia' | 'velocidade' | null>(null);
+  const [previewScrub, setPreviewScrub] = useState<{ pct: number; tempo: number; x: number } | null>(null);
 
 const travarPaisagemMobile = useCallback(async () => {
 if (!isMobileDevice()) return;
@@ -680,14 +681,7 @@ return (
       controlesVisiveis || menuAberto ? 'opacity-100' : 'opacity-0 pointer-events-none'
     }`}
   >
-    <div
-      role="slider"
-      aria-label="Progresso"
-      aria-valuemin={0}
-      aria-valuemax={Math.floor(duracao) || 0}
-      aria-valuenow={Math.floor(tempo)}
-      tabIndex={0}
-      onClick={(e) => {
+    <div role="slider" aria-label="Progresso" aria-valuemin={0} aria-valuemax={Math.floor(duracao) || 0} aria-valuenow={Math.floor(tempo)} tabIndex={0} onMouseMove={(e) => { if (!duracao) return; const r = e.currentTarget.getBoundingClientRect(); const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); setPreviewScrub({ pct: ratio * 100, tempo: ratio * duracao, x: Math.min(r.width - 88, Math.max(88, e.clientX - r.left)) }); }} onMouseLeave={() => setPreviewScrub(null)} onTouchMove={(e) => { if (!duracao || !e.touches[0]) return; const r = e.currentTarget.getBoundingClientRect(); const ratio = Math.min(1, Math.max(0, (e.touches[0].clientX - r.left) / r.width)); setPreviewScrub({ pct: ratio * 100, tempo: ratio * duracao, x: Math.min(r.width - 88, Math.max(88, e.touches[0].clientX - r.left)) }); }} onTouchEnd={() => setPreviewScrub(null)} {
         const v = videoRef.current;
         if (!v || !duracao) return;
         const rect = e.currentTarget.getBoundingClientRect();
