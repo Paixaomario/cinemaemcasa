@@ -47,7 +47,45 @@ export async function GET(req: Request) {
     }
   };
   await Promise.all([trabalhador(), trabalhador(), trabalhador(), trabalhador(), trabalhador()]);
+  // AUTO-REPARO: link de servidor direto do Archive (iaNNN.us.archive.org/NN/items/ITEM/ARQ) que quebrou
+  // costuma funcionar no endereço estável archive.org/download/ITEM/ARQ. Testa e, se funcionar, troca
+  // (guardando a URL antiga em video_url_backup, que permite desfazer).
+  const reparados: string[] = [];
+  for (const r of resultados.filter((x) => !x.ok).slice(0, 10)) {
+    const m = /^https?:\/\/ia\d+\.us\.archive\.org\/\d+\/items\/([^/]+)\/(.+)$/i.exec(r.url);
+    if (!m) continue;
+    const nova = `https://archive.org/download/${m[1]}/${m[2]}`;
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 6000);
+      const chk = await fetch(nova, { method: 'HEAD', signal: ctrl.signal, redirect: 'follow' });
+      clearTimeout(t);
+      if (chk.status >= 400) continue;
+      const tabela = r.chave.startsWith('f') ? 'cinema' : 'episodios';
+      const col = r.chave.startsWith('f') ? 'url' : 'arquivo';
+      const idCol = r.chave.startsWith('f') ? 'id' : 'id_n';
+      const antiga = (r.chave.startsWith('f') ? (filmes || []).find((f: any) => `f${f.id}` === r.chave)?.url : (eps || []).find((e: any) => `e${e.id_n}` === r.chave)?.arquivo) as string | undefined;
+      if (!antiga || antiga.includes(',')) continue; // multi-partes: não mexe
+      await db.from('video_url_backup').insert({ tabela, ref_id: r.chave.slice(1), url_antiga: antiga, url_nova: nova });
+      const { error: eUp } = await db.from(tabela).update({ [col]: nova }).eq(idCol, Number(r.chave.slice(1)));
+      if (!eUp) { r.ok = true; r.status = 200; r.url = nova.slice(0, 300); reparados.push(r.chave); }
+    } catch { /* tenta de novo na próxima volta */ }
+  }
   if (resultados.length) await db.from('saude_links').upsert(resultados);
+
+  // Esconde da Home o que está morto de verdade (falhou 2 verificações seguidas) e traz de volta quando voltar.
+  try {
+    const mortos = resultados.filter((r) => !r.ok && jaQuebrado.has(r.chave));
+    if (mortos.length) {
+      await db.from('video_revisao').upsert(
+        mortos.map((r) => ({ tipo: r.chave.startsWith('f') ? 'filme' : 'episodio', ref_id: r.chave.slice(1), url: r.url, problema: 'link-morto', detalhe: { status: r.status }, checado_em: r.checado_em })),
+        { onConflict: 'tipo,ref_id', ignoreDuplicates: true }
+      );
+    }
+    for (const r of resultados.filter((x) => x.ok)) {
+      await db.from('video_revisao').delete().eq('tipo', r.chave.startsWith('f') ? 'filme' : 'episodio').eq('ref_id', r.chave.slice(1)).eq('problema', 'link-morto');
+    }
+  } catch { /* revisão é extra: nunca derruba a verificação */ }
 
   // Filme que ACABOU de quebrar: avisa quem tinha na lista que ele está indisponível por ora (uma vez).
   try {
@@ -66,5 +104,18 @@ export async function GET(req: Request) {
       }
     }
   } catch { /* aviso extra: nunca derruba a verificação */ }
-  return NextResponse.json({ conferidos: resultados.length, quebrados: resultados.filter((r) => !r.ok).length });
+  // Alerta ao admin: muitos links caíram de uma vez (ex.: Archive fora do ar ou item removido em massa).
+  try {
+    const pub = process.env.NEXT_PUBLIC_AVISOS_PUBLICA, priv = process.env.AVISOS_PRIVADA;
+    const caiu = resultados.filter((r) => !r.ok && !jaQuebrado.has(r.chave)).length;
+    if (pub && priv && caiu >= 8) {
+      webpush.setVapidDetails('mailto:avisos@cinema-em-casa.local', pub, priv);
+      const { data: admins } = await db.from('profiles').select('id').eq('is_admin', true);
+      const { data: subs } = await db.from('push_subscriptions').select('subscription_data').in('user_id', (admins || []).map((a: any) => a.id)).or('active.is.null,active.eq.true').limit(20);
+      for (const s of subs || []) {
+        try { await webpush.sendNotification(s.subscription_data as any, JSON.stringify({ titulo: 'Atenção: vários links caíram', corpo: `${caiu} vídeos falharam na última verificação. Veja o Painel de saúde.`, url: '/admin/saude', tag: 'saude-links-alerta' })); } catch { /* inválido */ }
+      }
+    }
+  } catch { /* alerta extra */ }
+  return NextResponse.json({ reparados, conferidos: resultados.length, quebrados: resultados.filter((r) => !r.ok).length });
 }

@@ -182,7 +182,27 @@ export function LiveSearch() {
       const filtrados = filtroAdultoCliente()
         ? (data || []).filter((r) => !contemTermoAdulto(r.genero) && !contemTermoAdulto(r.tipo))
         : data || [];
-      setResultados(filtrados);
+      let finais = filtrados;
+      // Nada achado: tenta de novo tolerando erro de digitação ("vingadors" → Vingadores).
+      if (finais.length === 0 && termoAtual.length >= 3 && !noElenco && !temFiltro && !numerico) {
+        try {
+          const { data: ap } = await supabaseBrowser.rpc('busca_aproximada', { p_termo: termoAtual });
+          const lista = (ap || []) as { tabela: string; ref_id: number }[];
+          const idsF = lista.filter((x) => x.tabela === 'cinema').map((x) => x.ref_id);
+          const idsS = lista.filter((x) => x.tabela === 'series').map((x) => x.ref_id);
+          const [rf, rs] = await Promise.all([
+            idsF.length ? supabaseBrowser.from('cinema').select('id,titulo,description,category,year,poster,banner,url').in('id', idsF) : Promise.resolve({ data: [] as any[] }),
+            idsS.length ? supabaseBrowser.from('series').select('id_n,titulo,descricao,genero,ano,poster,capa,banner').in('id_n', idsS) : Promise.resolve({ data: [] as any[] })
+          ]);
+          const aprox: SearchCatalogItem[] = [
+            ...(rf.data || []).map((x: any) => ({ id: x.id, source_table: 'cinema', source_id: x.id, tipo: 'movie', titulo: x.titulo, descricao: x.description, genero: x.category, ano: x.year, poster: x.poster, banner: x.banner, url: x.url })),
+            ...(rs.data || []).map((x: any) => ({ id: x.id_n, source_table: 'series', source_id: x.id_n, tipo: 'series', titulo: x.titulo, descricao: x.descricao, genero: x.genero, ano: x.ano, poster: x.poster || x.capa, banner: x.banner, url: null }))
+          ] as SearchCatalogItem[];
+          finais = filtroAdultoCliente() ? aprox.filter((r) => !contemTermoAdulto(r.genero) && !contemTermoAdulto(r.tipo)) : aprox;
+          if (finais.length) setAvisoBusca('Não achei exatamente isso. Veja títulos parecidos:');
+        } catch { /* sem busca aproximada: segue vazio */ }
+      }
+      setResultados(finais);
       setBuscando(false);
       if (filtrados.length > 0) guardarBusca(termoAtual);
     }, 300);

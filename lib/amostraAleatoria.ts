@@ -1,6 +1,7 @@
 import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Cinema } from './types';
+import { getFilmesIndisponiveis } from './indisponiveis';
 
 function embaralhar<T>(lista: T[]): T[] {
   const copia = [...lista];
@@ -54,6 +55,7 @@ export async function amostrarCinema(// eslint-disable-next-line @typescript-esl
   const inicio = Math.floor(Math.random() * (maxInicio + 1));
   const { data } = await montar(false).order('id', { ascending: true }).range(inicio, inicio + janela - 1);
 
-  const candidatos = embaralhar((data || []) as Cinema[]).filter((c) => !excluirIds?.has(c.id));
+  const mortos = new Set<number>(await getFilmesIndisponiveis().catch(() => [] as number[]));
+  const candidatos = embaralhar((data || []) as Cinema[]).filter((c) => !excluirIds?.has(c.id) && !mortos.has(Number(c.id)));
   return candidatos.slice(0, quantidade);
 }

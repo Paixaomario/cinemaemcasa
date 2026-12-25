@@ -1,5 +1,6 @@
 import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from '@/lib/colunas';
-import { supabaseServer } from '@/lib/supabase/server';
+import { unstable_cache } from 'next/cache';
+import { supabaseServer, supabasePublic } from '@/lib/supabase/server';
 import { getHomeRecommendations } from '@/lib/recommendations';
 import { enrichHeroes } from '@/lib/heroEnrichment';
 import { amostrarCinema } from '@/lib/amostraAleatoria';
@@ -19,6 +20,7 @@ import { getColecoes, type ItemColecao } from '@/lib/colecoes';
 import { Fragment } from 'react';
 import { contarFilmesDeCategorias } from '@/lib/contagens';
 import { getTopCasa } from '@/lib/topCasa';
+import { getFilmesIndisponiveis } from '@/lib/indisponiveis';
 import { ContinuarRow } from '@/components/ContinuarRow';
 import type { Cinema, HomeSection } from '@/lib/types';
 
@@ -222,12 +224,18 @@ function secoesPadrao(): HomeSection[] {
   }));
 }
 
-async function getSections(): Promise<HomeSection[]> {
-  const { data, error } = await supabaseServer
+// As seções da Home são iguais para todo mundo: ficam 2 min em cache (1 consulta a cada 2 min, não 1 por abertura).
+const lerSecoesBanco = unstable_cache(async () => {
+  const { data, error } = await supabasePublic
     .from('home_sections')
     .select('*')
     .eq('ativo', true)
     .order('posicao', { ascending: true });
+  return { data: data || [], erro: !!error };
+}, ['home-sections-v1'], { revalidate: 120 });
+
+async function getSections(): Promise<HomeSection[]> {
+  const { data, erro: error } = await lerSecoesBanco();
   const agora = new Date();
   const naJanela = (x: any) => {
     if (x.data_inicio && new Date(x.data_inicio) > agora) return false;
@@ -272,7 +280,8 @@ async function getSectionItems(section: HomeSection, jaUsados: Set<number>, fran
       .gte('created_at', new Date(Date.now() - 14 * 86_400_000).toISOString())
       .order('created_at', { ascending: false })
       .limit(8);
-    prioritarios = unicosPorFranquia(((data || []) as Cinema[]).filter((c) => !jaUsados.has(c.id)), franquiasUsadas, 3);
+    const mortos = new Set<number>(await getFilmesIndisponiveis().catch(() => [] as number[]));
+    prioritarios = unicosPorFranquia(((data || []) as Cinema[]).filter((c) => !jaUsados.has(c.id) && !mortos.has(Number(c.id))), franquiasUsadas, 3);
   }
 
   const ehLancamento = section.categorias.some((c) => /lan[cç]amento/i.test(c));
@@ -319,7 +328,6 @@ async function getHeroes(featuredSection: HomeSection | undefined, infantil: boo
 }
 
 export const dynamic = 'force-dynamic';
-export const fetchCache = 'force-no-store'; // Home sempre sorteia capas novas: nada de cache de dados do Next
 
 function SecaoColecao({ titulo, itens }: { titulo: string; itens: ItemColecao[] }) {
   return (
@@ -387,12 +395,14 @@ export default async function HomePage() {
   const outrasColecoes = colecoes.filter((c) => c.id !== 'principais-buscas');
   // Todas as listas Top 10 são DIVERSIFICADAS: nenhum título (nem saga/franquia)
   // aparece em mais de uma lista, e cada lista fica com 10 diferentes.
+  const filmesMortos = new Set<number>(await getFilmesIndisponiveis().catch(() => [] as number[]));
   const usadosTop10 = new Set<string>();
   const franquiasTop10 = new Set<string>();
   const compor = (lista: ItemTop10[]): ItemTop10[] => {
     const escolhidos: ItemTop10[] = [];
     for (const item of lista) {
       if (escolhidos.length >= 10) break;
+      if (item.tipo !== 'series' && filmesMortos.has(Number(item.id))) continue;
       const chaveItem = `${item.tipo}-${item.id}`;
       const franquia = chaveFranquia(item.titulo);
       if (usadosTop10.has(chaveItem) || franquiasTop10.has(franquia)) continue;

@@ -35,6 +35,7 @@ export function NovidadesSino() {
   const [vistoEm, setVistoEm] = useState(0);
   const [vistosIds, setVistosIds] = useState<string[]>([]);
   const [, setRelogio] = useState(0);
+  const [filtro, setFiltro] = useState<'todos' | 'filme' | 'serie' | 'pedido'>('todos');
   const [pedidos, setPedidos] = useState<{ id: string; titulo: string }[]>([]);
 
   // Pedidos de título já atendidos (aviso único por pedido)
@@ -156,7 +157,7 @@ export function NovidadesSino() {
     const fora = (e: Event) => { if (!(e.target as HTMLElement | null)?.closest?.('[data-sino]')) setAberto(false); };
     document.addEventListener('pointerdown', fora, true);
     return () => { clearTimeout(fechar); clearInterval(relogio); document.removeEventListener('pointerdown', fora, true); };
-  }, [aberto]);
+  }, [aberto, filtro]); // mexer nos filtros reinicia os 10 s
 
   const alternar = () => {
     setAberto((v) => !v);
@@ -189,14 +190,19 @@ export function NovidadesSino() {
       {aberto && (
         <div className="absolute right-0 mt-2 w-[clamp(310px,26vw,640px)] max-w-[calc(100vw-24px)] max-h-[70vh] overflow-y-auto bg-panel border border-border rounded-card p-2 shadow-[0_6px_24px_rgba(0,0,0,0.7)]">
           <p className="text-[0.75rem] text-textmuted px-2 py-1">Chegou nas últimas 24 horas</p>
-          {pedidos.map((p) => (
+          <div className="flex gap-1.5 px-2 pb-2 flex-wrap" role="tablist" aria-label="Filtrar novidades">
+            {([['todos', 'Tudo'], ['filme', 'Filmes'], ['serie', 'Séries'], ['pedido', 'Pedidos']] as const).map(([k, rot]) => (
+              <button key={k} type="button" role="tab" aria-selected={filtro === k} onClick={() => setFiltro(k)} className={`focusable text-[0.75rem] rounded-full px-3 py-1 border ${filtro === k ? 'bg-gold text-black border-gold font-bold' : 'border-white/25 text-white/80'}`}>{rot}</button>
+            ))}
+          </div>
+          {(filtro === 'todos' || filtro === 'pedido') && pedidos.map((p) => (
             <Link key={p.id} href={`/busca`} onClick={() => { marcarPedidoVisto(p.id); setAberto(false); }} className="focusable flex items-center gap-3 px-2 py-2 text-[0.8125rem] text-white rounded hover:bg-white/10 border-b border-white/10">
               <i className="ti ti-circle-check text-2xl text-green-400 shrink-0" aria-hidden="true" />
               <span className="leading-snug">Seu pedido &ldquo;{p.titulo}&rdquo; foi adicionado! Procure na busca.</span>
             </Link>
           ))}
-          {itens.length === 0 && pedidos.length === 0 && <p className="text-[0.8125rem] px-2 py-2 text-white/70">Nada novo por enquanto.</p>}
-          {itens.map((i) => (
+          {itens.filter((i) => filtro === 'todos' || (filtro === 'serie' ? i.tipo === 'serie' : filtro === 'filme' ? i.tipo !== 'serie' : false)).length === 0 && (filtro !== 'todos' && filtro !== 'pedido' || pedidos.length === 0) && <p className="text-[0.8125rem] px-2 py-2 text-white/70">Nada novo por enquanto.</p>}
+          {itens.filter((i) => filtro === 'todos' || (filtro === 'serie' ? i.tipo === 'serie' : filtro === 'filme' ? i.tipo !== 'serie' : false)).map((i) => (
             <Link key={i.id} href={i.href || `/filmes/${i.id}`} onClick={() => setAberto(false)} className="focusable flex items-center gap-3 px-2 py-2 text-[clamp(0.8125rem,1.1vw,1.5rem)] text-white rounded hover:bg-white/10">
               {i.capa ? (
                 // eslint-disable-next-line @next/next/no-img-element

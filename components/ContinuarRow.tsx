@@ -77,6 +77,17 @@ export function ContinuarRow({ items: inicial }: { items: Item[] }) {
       await supabaseBrowser.from('user_progress').delete().eq('user_id', u.user.id).eq('perfil_id', perfilIdAtual()).in('content_id', item.chaves);
     } catch { /* some da tela mesmo assim; volta no próximo carregamento se falhar */ }
   };
+  const jaVi = async (item: Item) => {
+    setItems((l) => l.filter((i) => i.id !== item.id));
+    try {
+      const { data: u } = await supabaseBrowser.auth.getUser();
+      if (!u.user || !item.chaves?.length) return;
+      const { data: linhas } = await supabaseBrowser.from('user_progress').select('content_id,duration').eq('user_id', u.user.id).eq('perfil_id', perfilIdAtual()).in('content_id', item.chaves);
+      for (const l of (linhas || []) as { content_id: string; duration: number }[]) {
+        if (Number(l.duration) > 0) await supabaseBrowser.from('user_progress').update({ watched_time: l.duration }).eq('user_id', u.user.id).eq('perfil_id', perfilIdAtual()).eq('content_id', l.content_id);
+      }
+    } catch { /* some da tela; volta no próximo carregamento se falhar */ }
+  };
   if (items.length === 0) return null;
   const roda = (e: React.WheelEvent<HTMLDivElement>) => {
     const el = ref.current;
@@ -89,6 +100,7 @@ export function ContinuarRow({ items: inicial }: { items: Item[] }) {
           <Cartao item={item} />
           <div className="flex items-center justify-between gap-2">
             <Recomecar href={item.href} />
+            <button type="button" onClick={() => jaVi(item)} aria-label={`Marcar ${item.titulo} como assistido`} className="focusable text-[0.75rem] text-white/60 hover:text-white px-1 pt-0.5">✓ Já vi</button>
             <button type="button" onClick={() => remover(item)} aria-label={`Remover ${item.titulo} de Continuar assistindo`} className="focusable text-[0.75rem] text-white/60 hover:text-white px-1 pt-0.5">✕ Remover</button>
           </div>
         </div>

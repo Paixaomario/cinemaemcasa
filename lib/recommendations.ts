@@ -1,5 +1,6 @@
 import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
-import { supabaseServer } from './supabase/server';
+import { unstable_cache } from 'next/cache';
+import { supabaseServer, supabasePublic } from './supabase/server';
 import type { Cinema } from './types';
 
 /**
@@ -43,16 +44,19 @@ export async function getHomeRecommendations(
   }
 
   // 2) Fallback: melhores avaliados do próprio catálogo, excluindo adulto.
-  const { data, error } = await supabaseServer
-    .from('cinema')
-    .select(COLS_CINEMA_LISTA)
-    .order('rating', { ascending: false })
-    .limit(limit * 3);
-
-  if (error || !data) return [];
-
+  const data = await melhoresAvaliados(limit * 3);
   return data.filter((t) => !isAdult(t, ADULT_TERMS)).slice(0, limit);
 }
+
+// Mesma lista para todos: cache de 30 min (antes era uma consulta a cada abertura da Home).
+const melhoresAvaliados = unstable_cache(
+  async (n: number): Promise<Cinema[]> => {
+    const { data, error } = await supabasePublic.from('cinema').select(COLS_CINEMA_LISTA).order('rating', { ascending: false }).limit(n);
+    return error || !data ? [] : (data as unknown as Cinema[]);
+  },
+  ['melhores-avaliados-v1'],
+  { revalidate: 1800 }
+);
 
 function isAdult(item: Cinema, terms: string[]): boolean {
   const haystack = `${item.category ?? ''} ${item.genre ?? ''}`.toLowerCase();

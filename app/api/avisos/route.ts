@@ -84,12 +84,12 @@ export async function GET(req: Request) {
   const dias = umSo ? 365 : 7;
   const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString();
   const [{ data: filmes }, { data: series }] = await Promise.all([
-    admin.from('cinema').select('id,titulo,poster,banner,description,created_at').eq('type', 'movie').gte('created_at', desde).order('created_at', { ascending: false }).limit(umSo ? 1 : 30),
+    admin.from('cinema').select('id,titulo,poster,banner,description,created_at,category').eq('type', 'movie').gte('created_at', desde).order('created_at', { ascending: false }).limit(umSo ? 1 : 30),
     admin.from('series').select('id_n,titulo,poster,capa,descricao,created_at').gte('created_at', desde).order('created_at', { ascending: false }).limit(umSo ? 1 : 30)
   ]);
   let novos = [
-    ...(filmes || []).map((f: any) => ({ chave: `f${f.id}`, quando: f.created_at, titulo: f.titulo, imagem: f.banner || f.poster, sinopse: f.description, url: `/filmes/${f.id}`, tipo: 'filme' })),
-    ...(series || []).map((s: any) => ({ chave: `s${s.id_n}`, quando: s.created_at, titulo: s.titulo, imagem: s.capa || s.poster, sinopse: s.descricao, url: `/series/${s.id_n}`, tipo: 'série' }))
+    ...(filmes || []).map((f: any) => ({ chave: `f${f.id}`, quando: f.created_at, titulo: f.titulo, imagem: f.banner || f.poster, sinopse: f.description, url: `/filmes/${f.id}`, tipo: 'filme', categoria: String(f.category || '') })),
+    ...(series || []).map((s: any) => ({ chave: `s${s.id_n}`, quando: s.created_at, titulo: s.titulo, imagem: s.capa || s.poster, sinopse: s.descricao, url: `/series/${s.id_n}`, tipo: 'série', categoria: '' }))
   ].sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
 
   // Modo normal: cada título é avisado UMA vez (tabela avisos_enviados), então pode rodar várias vezes ao dia.
@@ -129,18 +129,52 @@ export async function GET(req: Request) {
       }));
 
   // active nulo conta como ativo (aparelhos cadastrados antes sem esse campo preenchido)
-  const { data: subs, error: erroSubs } = await admin.from('push_subscriptions').select('id,subscription_data').or('active.is.null,active.eq.true').limit(500);
+  const { data: subs0, error: erroSubs } = await admin.from('push_subscriptions').select('id,user_id,subscription_data').or('active.is.null,active.eq.true').limit(500);
+  let subs = subs0 || [];
+
+  // AVISOS INTELIGENTES. Quem assistiu algo nos últimos 60 dias só recebe títulos do GÊNERO que já assiste
+  // (quem não tem histórico recebe tudo). No resumo semanal, só quem ficou 7+ dias sem assistir.
+  // Qualquer falha aqui cai no comportamento antigo (avisar todos).
+  let publico: (Set<string> | null)[] = enviar.map(() => null);
+  let ativos60: Set<string> | null = null;
+  try {
+    const userIds = Array.from(new Set(subs.map((x: any) => x.user_id).filter(Boolean)));
+    if (userIds.length && !teste) {
+      const [{ data: a60 }, { data: a7 }] = await Promise.all([
+        admin.from('user_progress').select('user_id').in('user_id', userIds).gte('last_watched', new Date(Date.now() - 60 * 86400000).toISOString()).limit(5000),
+        semana ? admin.from('user_progress').select('user_id').in('user_id', userIds).gte('last_watched', new Date(Date.now() - 7 * 86400000).toISOString()).limit(5000) : Promise.resolve({ data: [] as any[] })
+      ]);
+      ativos60 = new Set((a60 || []).map((r: any) => String(r.user_id)));
+      if (semana) {
+        const ativos7 = new Set((a7 || []).map((r: any) => String(r.user_id)));
+        subs = subs.filter((x: any) => !ativos7.has(String(x.user_id)));
+      } else {
+        publico = await Promise.all(enviar.map(async (n) => {
+          const token = n.categoria.split(/[,/|]/)[0].replace(/[%,()]/g, ' ').trim();
+          if (!token) return null;
+          const { data: ids } = await admin.from('cinema').select('id').eq('type', 'movie').ilike('category', `%${token}%`).limit(400);
+          if (!ids?.length) return null;
+          const { data: quem } = await admin.from('user_progress').select('user_id').in('content_id', ids.map((i: any) => String(i.id))).gte('last_watched', new Date(Date.now() - 60 * 86400000).toISOString()).limit(2000);
+          return new Set((quem || []).map((q: any) => String(q.user_id)));
+        }));
+      }
+    }
+  } catch { publico = enviar.map(() => null); ativos60 = null; }
   let enviados = 0;
+  let tentados = 0;
   const falhas: string[] = [];
-  for (const s of subs || []) {
+  for (const s of subs) {
     try {
-      for (const c of cargas) await webpush.sendNotification(s.subscription_data as any, JSON.stringify(c));
-      enviados++;
+      const uid = String((s as any).user_id);
+      const lista = semana ? cargas : cargas.filter((_, i) => !publico[i] || !ativos60 || !ativos60.has(uid) || publico[i]!.has(uid));
+      if (lista.length) tentados++;
+      for (const c of lista) await webpush.sendNotification(s.subscription_data as any, JSON.stringify(c));
+      if (lista.length) enviados++;
     } catch (e: any) {
       falhas.push(String(e?.statusCode || e?.message || 'erro').slice(0, 60));
       if (e?.statusCode === 404 || e?.statusCode === 410) await admin.from('push_subscriptions').update({ active: false }).eq('id', s.id);
     }
   }
-  if (marcar && enviados > 0) await admin.from('avisos_enviados').upsert(enviar.map((n) => ({ chave: n.chave })));
-  return NextResponse.json({ pedidosAvisados, episodiosAvisados, enviados, aparelhos: (subs || []).length, falhas: falhas.slice(0, 5), erroBanco: erroSubs?.message ?? null });
+  if (marcar && (enviados > 0 || tentados === 0)) await admin.from('avisos_enviados').upsert(enviar.map((n) => ({ chave: n.chave })));
+  return NextResponse.json({ pedidosAvisados, episodiosAvisados, enviados, aparelhos: subs.length, falhas: falhas.slice(0, 5), erroBanco: erroSubs?.message ?? null });
 }

@@ -7,6 +7,8 @@ import { EscalaTextoAplicar } from '@/components/EscalaTexto';
 import { ReceptorControle } from '@/components/ReceptorControle';
 import { AlertaConta } from '@/components/AlertaConta';
 import { MiniPlayer } from '@/components/MiniPlayer';
+import { FocoMemoria } from '@/components/FocoMemoria';
+import { MetricaAbertura } from '@/components/MetricaAbertura';
 import { AutoManutencao } from '@/components/AutoManutencao';
 import { PlatformProvider } from '@/components/PlatformProvider';
 import { HeroPreviewProvider } from '@/components/HeroPreviewContext';
@@ -97,6 +99,8 @@ export default function RootLayout({
             <ReceptorControle />
             <EscalaTextoAplicar />
             <AutoManutencao />
+        <MetricaAbertura />
+        <FocoMemoria />
           </PlatformProvider>
         </HeroPreviewProvider>
       </body>
