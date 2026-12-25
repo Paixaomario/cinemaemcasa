@@ -51,7 +51,7 @@ export function Sidebar() {
       onMouseLeave={() => setForcarFechado(false)}
       style={forcarFechado ? { width: '5.75rem' } : undefined}
       className="
-        group hidden md:flex md:flex-col md:justify-between
+        group hidden desk:flex desk:flex-col desk:justify-between
         fixed top-0 bottom-0 left-0 z-[130]
         w-[5.75rem] hover:w-[12rem] focus-within:w-[12rem]
         transition-[width] duration-300 ease-out

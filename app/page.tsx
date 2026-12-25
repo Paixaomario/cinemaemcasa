@@ -42,6 +42,7 @@ interface ItemContinuar {
   restanteMin?: number | null;
   totalMin?: number | null;
   rotulo?: string | null;
+  chaves?: string[];
 }
 
 // "Continuar assistindo" guarda cada título por no MÁXIMO 4 dias; passado
@@ -121,7 +122,7 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
   const seriesVistas = new Set<number>();
 
   for (const p of progresso) {
-    if (itens.length >= 8) break;
+    if (itens.length >= 3) break; // só 3: a seção é de algo inacabado, não uma fileira comum
     const idNum = Number(p.content_id);
     if (Number.isNaN(idNum)) continue;
 
@@ -142,6 +143,7 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
           descricao: filme.description,
           trailer: filme.trailer,
           progresso: pct(p),
+          chaves: [String(p.content_id)],
           ...tempos(p)
         });
       }
@@ -168,9 +170,19 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
       descricao: serie.descricao,
       trailer: serie.trailer,
       progresso: pct(p),
+      chaves: [String(p.content_id)],
       ...tempos(p),
       rotulo: numerosEp.has(episodioId) ? `Episódio ${numerosEp.get(episodioId)}` : 'Série'
     });
+  }
+  // Remover uma série tira TODOS os episódios dela do "continuar", senão o anterior reapareceria.
+  for (const it of itens) {
+    if (!it.id.startsWith('s-')) continue;
+    const sid = Number(it.id.split('-')[1]);
+    for (const p of progresso) {
+      const n = Number(p.content_id);
+      if (n < 0 && episodios.get(-n) === sid && !it.chaves!.includes(String(p.content_id))) it.chaves!.push(String(p.content_id));
+    }
   }
   return itens;
 }
@@ -307,6 +319,7 @@ async function getHeroes(featuredSection: HomeSection | undefined, infantil: boo
 }
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store'; // Home sempre sorteia capas novas: nada de cache de dados do Next
 
 function SecaoColecao({ titulo, itens }: { titulo: string; itens: ItemColecao[] }) {
   return (
@@ -338,8 +351,8 @@ export default async function HomePage() {
   async function resolverSecoesEmSequencia() {
     const resultado: { section: HomeSection; items: Cinema[]; total: number }[] = [];
     for (const s of secoesLinha) {
-      const items = await getSectionItems(s, jaUsadosNaHome, franquiasNaHome);
-      const total = await contarFilmesDeCategorias(s.categorias);
+      // a contagem roda junto com a busca das capas (antes esperava uma pela outra)
+      const [items, total] = await Promise.all([getSectionItems(s, jaUsadosNaHome, franquiasNaHome), contarFilmesDeCategorias(s.categorias)]);
       resultado.push({ section: s, items: infantil ? filtrarConteudoAdulto(items) : items, total });
     }
     return resultado;
@@ -357,6 +370,17 @@ export default async function HomePage() {
     getTop10Mensal().catch(() => [] as ItemTop10[]),
     getRecemChegados().catch(() => []),
     getProgramacoes().catch(() => [] as Programacao[])
+  ]);
+  // Estes blocos eram aguardados um a um (cada um esperava o anterior): agora saem todos juntos.
+  const [recomendados, saga, curtos, familia, porqueAssistiu, estreias, generosFav, topCasaBruto] = await Promise.all([
+    getHomeRecommendations(null, 8),
+    infantil ? Promise.resolve(null) : getTerminarSaga(perfilIdServidor()).catch(() => null),
+    infantil ? Promise.resolve([]) : getSelecaoDoDia('curtos').catch(() => []),
+    infantil ? Promise.resolve([]) : getSelecaoDoDia('familia').catch(() => []),
+    getPorqueAssistiu(perfilIdServidor()).catch(() => null),
+    infantil ? Promise.resolve([]) : getEstreiasNoCatalogo().catch(() => []),
+    getGenerosFavoritos(perfilIdServidor()).catch(() => null),
+    infantil ? Promise.resolve([] as ItemTop10[]) : getTopCasa().catch(() => [] as ItemTop10[])
   ]);
   const colecoes = colecoesBrutas;
   const colecaoBuscas = colecoes.find((c) => c.id === 'principais-buscas');
@@ -384,23 +408,7 @@ export default async function HomePage() {
   const top10Series = compor(infantil ? [] : top10SeriesBruto);
   const top10Filmes = compor(infantil ? [] : top10FilmesBruto);
   const top10Cinema = compor(top10Mensal);
-  const topCasaBruto = infantil ? [] : await getTopCasa().catch(() => [] as ItemTop10[]);
   const topCasa = topCasaBruto.length >= 3 ? topCasaBruto : [];
-
-  // Agente de indicações por IA: sempre a 4ª seção, restrita ao catálogo próprio.
-  // Já filtra termos adultos por padrão (ver lib/recommendations.ts),
-  // independente do modo infantil.
-  const recomendados = await getHomeRecommendations(null, 8);
-  const saga = infantil ? null : await getTerminarSaga(perfilIdServidor()).catch(() => null);
-  const [curtos, familia] = await Promise.all([
-    infantil ? Promise.resolve([]) : getSelecaoDoDia('curtos').catch(() => []),
-    infantil ? Promise.resolve([]) : getSelecaoDoDia('familia').catch(() => [])
-  ]);
-  const [porqueAssistiu, estreias, generosFav] = await Promise.all([
-    getPorqueAssistiu(perfilIdServidor()).catch(() => null),
-    infantil ? Promise.resolve([]) : getEstreiasNoCatalogo().catch(() => []),
-    getGenerosFavoritos(perfilIdServidor()).catch(() => null)
-  ]);
 
   const heroes = await enrichHeroes(heroesBase);
 

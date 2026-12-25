@@ -38,7 +38,7 @@ export function BottomNav() {
   return (
     <>
       {extra && (
-        <div className="md:hidden fixed left-3 right-3 bottom-[4.75rem] z-30 bg-black/95 border border-white/10 rounded-2xl shadow-[0_6px_24px_rgba(0,0,0,0.5)] flex justify-around items-center py-3 px-2">
+        <div className="desk:hidden fixed left-3 right-3 bottom-[4.75rem] z-30 bg-black/95 border border-white/10 rounded-2xl shadow-[0_6px_24px_rgba(0,0,0,0.5)] flex justify-around items-center py-3 px-2">
           {EXTRAS.map((item) => (
             <Link key={item.href} href={item.href} onClick={() => setExtra(false)} className="relative flex flex-col items-center gap-0.5 px-3 py-1">
               <span className="relative">
@@ -52,7 +52,7 @@ export function BottomNav() {
       )}
     <nav
       className="
-        md:hidden fixed left-3 right-3 bottom-3 z-30
+        desk:hidden fixed left-3 right-3 bottom-3 z-30
         bg-black/90 border border-white/10
         rounded-2xl shadow-[0_6px_24px_rgba(0,0,0,0.5)]
         flex justify-around items-center py-2 px-1

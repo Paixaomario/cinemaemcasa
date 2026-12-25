@@ -7,6 +7,7 @@ import { EscalaTextoAplicar } from '@/components/EscalaTexto';
 import { ReceptorControle } from '@/components/ReceptorControle';
 import { AlertaConta } from '@/components/AlertaConta';
 import { MiniPlayer } from '@/components/MiniPlayer';
+import { AutoManutencao } from '@/components/AutoManutencao';
 import { PlatformProvider } from '@/components/PlatformProvider';
 import { HeroPreviewProvider } from '@/components/HeroPreviewContext';
 import { SplashScreen } from '@/components/SplashScreen';
@@ -82,7 +83,7 @@ export default function RootLayout({
         <HeroPreviewProvider>
           <PlatformProvider>
             <Sidebar />
-            <main id="conteudo" className="md:pl-[5.75rem] pb-24 md:pb-0">{children}</main>
+            <main id="conteudo" className="desk:pl-[5.75rem] pb-24 desk:pb-0">{children}</main>
             <BottomNav />
             <AvisoOffline />
             <InstalarApp />
@@ -95,6 +96,7 @@ export default function RootLayout({
             <AlertaConta />
             <ReceptorControle />
             <EscalaTextoAplicar />
+            <AutoManutencao />
           </PlatformProvider>
         </HeroPreviewProvider>
       </body>

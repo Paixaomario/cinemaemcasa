@@ -357,7 +357,7 @@ export function HeroBanner({ heroes }: Props) {
   if (!emPrevia && !heroRotativo) return null;
 
   return (
-    <div ref={rootRef} className="relative w-full h-[68vh] md:h-full overflow-hidden bg-accent-soft md:-ml-[5.75rem] md:w-[calc(100%+5.75rem)] [--hh:68vh] md:[--hh:var(--hero-h)]">
+    <div ref={rootRef} className="relative w-full h-[68vh] md:h-full overflow-hidden bg-accent-soft desk:-ml-[5.75rem] desk:w-[calc(100%+5.75rem)] [--hh:68vh] md:[--hh:var(--hero-h)]">
       {videoDireto ? (
         <video
           ref={videoRef}

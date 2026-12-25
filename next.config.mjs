@@ -2,6 +2,10 @@
 import { withSentryConfig } from '@sentry/nextjs';
 
 const nextConfig = {
+  env: {
+    // Identifica a versão publicada: o aparelho percebe a versão nova e se atualiza sozinho.
+    NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now())
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '**.supabase.co' },

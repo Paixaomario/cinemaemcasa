@@ -1,4 +1,6 @@
-const CACHE = 'cinema-em-casa-v8';
+// Versão do cache = versão do build (registrado como /sw.js?v=BUILD): versão nova do site = cache novo, o antigo é apagado.
+const VERSAO = new URL(self.location.href).searchParams.get('v') || 'v9';
+const CACHE = 'cinema-em-casa-' + VERSAO;
 const SHELL = ['/manifest.json', '/offline.html'];
 const PAGINAS = ['/', '/filmes', '/series', '/minha-lista', '/historico', '/busca'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
@@ -14,4 +16,21 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(fetch(req).then((r) => { if (r.ok && r.status === 200) { const cl = r.clone(); caches.open(CACHE).then((c) => c.put(req, cl)).catch(() => {}); } return r; }).catch(async () => (await caches.match(req)) || new Response('', { status: 503 })));
+});
+
+// Avisos (push): mostra a notificação (com capa e sinopse) e abre o sistema ao tocar.
+self.addEventListener('push', (event) => {
+  let d = { titulo: 'Cinema em Casa', corpo: 'Tem novidade no catálogo.', url: '/', imagem: null };
+  try { d = { ...d, ...event.data.json() }; } catch (e) {}
+  event.waitUntil(self.registration.showNotification(d.titulo, { body: d.corpo, icon: '/icons/icon-192.png', image: d.imagem || undefined, badge: '/icons/icon-192.png', actions: [{ action: 'assistir', title: '▶ Assistir' }], tag: d.tag || undefined, renotify: !!d.tag, data: { url: d.url } }));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const alvo = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((lista) => {
+      for (const c of lista) { if ('focus' in c) { c.navigate?.(alvo).catch(() => {}); return c.focus(); } }
+      return clients.openWindow(alvo);
+    })
+  );
 });

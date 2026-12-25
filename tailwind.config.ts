@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
 
 const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
@@ -41,7 +42,13 @@ const config: Config = {
       }
     }
   },
-  plugins: []
+  plugins: [
+    // "desk": menu lateral só onde há mouse/teclado (computador) ou na TV. Celular e tablet — mesmo
+    // na horizontal, quando a largura passa de 768px — usam sempre a barra inferior.
+    plugin(({ addVariant }) => {
+      addVariant('desk', ['@media (min-width: 768px) and (hover: hover) and (pointer: fine)', 'html[data-tv="1"] &']);
+    })
+  ]
 };
 
 export default config;

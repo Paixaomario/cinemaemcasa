@@ -25,7 +25,7 @@ function tempoAtras(iso: string) {
   return d === 1 ? 'ontem' : `há ${d} dias`;
 }
 
-// Sino de novidades: filmes cadastrados nos últimos 7 dias. A bolinha
+// Sino de novidades: filmes cadastrados nas últimas 24 horas. A bolinha
 // mostra quantos chegaram desde a última vez que você abriu o sino.
 // Uma única consulta leve por sessão (plano gratuito).
 export function NovidadesSino() {
@@ -33,6 +33,8 @@ export function NovidadesSino() {
   const [itens, setItens] = useState<Novo[]>([]);
   const [aberto, setAberto] = useState(false);
   const [vistoEm, setVistoEm] = useState(0);
+  const [vistosIds, setVistosIds] = useState<string[]>([]);
+  const [, setRelogio] = useState(0);
   const [pedidos, setPedidos] = useState<{ id: string; titulo: string }[]>([]);
 
   // Pedidos de título já atendidos (aviso único por pedido)
@@ -63,15 +65,16 @@ export function NovidadesSino() {
     if (oculto) return;
     try {
       setVistoEm(Number(localStorage.getItem(VISTO) || 0));
-      const cache = sessionStorage.getItem('novidades_cache_v2');
+      setVistosIds(JSON.parse(localStorage.getItem('novidades_vistos_ids') || '[]'));
+      const cache = sessionStorage.getItem('novidades_cache_v3');
       if (cache) {
         const { ate, lista } = JSON.parse(cache);
-        if (Date.now() < ate) return setItens(lista);
+        if (Date.now() < ate) return setItens((lista as Novo[]).filter((i) => Date.now() - +new Date(i.created_at) < 24 * 3_600_000));
       }
     } catch {
       // segue sem cache
     }
-    const limite = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const limite = new Date(Date.now() - 24 * 3_600_000).toISOString();
     (async () => {
       const { data: filmes } = await supabaseBrowser
         .from('cinema')
@@ -124,7 +127,7 @@ export function NovidadesSino() {
       {
         setItens(lista);
         try {
-          sessionStorage.setItem('novidades_cache_v2', JSON.stringify({ ate: Date.now() + 600_000, lista }));
+          sessionStorage.setItem('novidades_cache_v3', JSON.stringify({ ate: Date.now() + 600_000, lista }));
         } catch {
           // ignora
         }
@@ -134,11 +137,31 @@ export function NovidadesSino() {
 
   if (oculto) return null;
 
-  const novos = itens.filter((i) => new Date(i.created_at).getTime() > vistoEm).length + pedidos.length;
+  const chaveItem = (i: Novo) => `${i.tipo || 'filme'}-${i.id}-${i.created_at}`;
+  const novos = itens.filter((i) => !vistosIds.includes(chaveItem(i))).length + pedidos.filter((p) => !vistosIds.includes(`pedido-${p.id}`)).length;
+
+  // Abre: marca TUDO que está na lista como visto (a bolinha zera e não volta a "travar" em um número).
+  const marcarTudoVisto = () => {
+    const ids = [...itens.map(chaveItem), ...pedidos.map((p) => `pedido-${p.id}`)];
+    const novo = Array.from(new Set([...vistosIds, ...ids])).slice(-200);
+    setVistosIds(novo);
+    try { localStorage.setItem('novidades_vistos_ids', JSON.stringify(novo)); } catch { /* ignora */ }
+  };
+
+  // Fecha sozinho em 10 s (tempo de ver as novidades) e ao tocar fora; relógio interno atualiza o "há X h".
+  useEffect(() => {
+    if (!aberto) return;
+    const fechar = setTimeout(() => setAberto(false), 10_000);
+    const relogio = setInterval(() => setRelogio((n) => n + 1), 30_000);
+    const fora = (e: Event) => { if (!(e.target as HTMLElement | null)?.closest?.('[data-sino]')) setAberto(false); };
+    document.addEventListener('pointerdown', fora, true);
+    return () => { clearTimeout(fechar); clearInterval(relogio); document.removeEventListener('pointerdown', fora, true); };
+  }, [aberto]);
 
   const alternar = () => {
     setAberto((v) => !v);
     if (!aberto) {
+      marcarTudoVisto();
       const agora = Date.now();
       setVistoEm(agora);
       try {
@@ -165,7 +188,7 @@ export function NovidadesSino() {
       </button>
       {aberto && (
         <div className="absolute right-0 mt-2 w-[clamp(310px,26vw,640px)] max-w-[calc(100vw-24px)] max-h-[70vh] overflow-y-auto bg-panel border border-border rounded-card p-2 shadow-[0_6px_24px_rgba(0,0,0,0.7)]">
-          <p className="text-[0.75rem] text-textmuted px-2 py-1">Chegou nos últimos 7 dias</p>
+          <p className="text-[0.75rem] text-textmuted px-2 py-1">Chegou nas últimas 24 horas</p>
           {pedidos.map((p) => (
             <Link key={p.id} href={`/busca`} onClick={() => { marcarPedidoVisto(p.id); setAberto(false); }} className="focusable flex items-center gap-3 px-2 py-2 text-[0.8125rem] text-white rounded hover:bg-white/10 border-b border-white/10">
               <i className="ti ti-circle-check text-2xl text-green-400 shrink-0" aria-hidden="true" />

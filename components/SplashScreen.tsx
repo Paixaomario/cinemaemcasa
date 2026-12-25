@@ -44,7 +44,7 @@ export function SplashScreen() {
     // Duração mínima de 6s para dar tempo de ler as informações, e só
     // chega a 100% quando a página REALMENTE terminou de carregar:
     // evento load + fontes + imagem do banner (ou 20s, o que vier antes).
-    const MINIMO_MS = 6000;
+    const MINIMO_MS = 1800; // antes 6 s: deixava TV/projetor/PC com aparência de lentidão
     const inicio = Date.now();
     let carregou = document.readyState === 'complete';
     let fontes = false;
@@ -61,19 +61,19 @@ export function SplashScreen() {
 
     const bannerPronto = () => {
       const img = document.querySelector<HTMLImageElement>('[data-hero-fixo] img, main img');
-      if (!img) return Date.now() - inicio > 8000; // páginas sem banner
+      if (!img) return Date.now() - inicio > 3000; // páginas sem banner
       return img.complete && img.naturalWidth > 0;
     };
 
     const id = setInterval(() => {
       const decorrido = Date.now() - inicio;
-      const pronto = (carregou && fontes && bannerPronto()) || decorrido > 12_000;
+      const pronto = (carregou && fontes && bannerPronto()) || decorrido > 5_000;
       setProgresso((atual) => {
         const alvoTempo = Math.min(90, (decorrido / MINIMO_MS) * 90);
         if (pronto && decorrido >= MINIMO_MS) return Math.min(100, atual + 3);
         return Math.min(95, Math.max(atual, Math.min(alvoTempo, 90)) + (decorrido > MINIMO_MS ? 0.05 : 0));
       });
-      if (decorrido > 15_000) setProgresso(100); // segurança: nunca prende a tela
+      if (decorrido > 7_000) setProgresso(100); // segurança: nunca prende a tela
     }, 100);
 
     return () => {
@@ -86,7 +86,7 @@ export function SplashScreen() {
   useEffect(() => {
     if (progresso >= 100 && !saindo) {
       setSaindo(true);
-      const t = setTimeout(() => setVisivel(false), 1200);
+      const t = setTimeout(() => setVisivel(false), 400);
       return () => clearTimeout(t);
     }
   }, [progresso, saindo]);

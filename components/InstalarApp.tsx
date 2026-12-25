@@ -35,12 +35,21 @@ export function InstalarApp() {
   }, [evento]);
 
   useEffect(() => {
-    if (document.documentElement.hasAttribute('data-tv')) return;
+    // TV/projetor/console: nunca oferece instalar (a marca data-tv só aparece depois; por isso olha também o user agent)
+    if (document.documentElement.hasAttribute('data-tv') || /web0s|webos|smart-?tv|tizen|hbbtv|netcast|googletv|android ?tv|aft[a-z]|bravia|viera|roku|crkey|playstation|xbox|nintendo/i.test(navigator.userAgent)) return;
     const instalado =
       window.matchMedia('(display-mode: standalone)').matches ||
       window.matchMedia('(display-mode: fullscreen)').matches ||
+      window.matchMedia('(display-mode: minimal-ui)').matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (instalado) return;
+    try {
+      // lembra para sempre que este aparelho já tem o app instalado (abrir pelo navegador depois não pergunta de novo)
+      if (instalado) { localStorage.setItem('cec_instalado', '1'); return; }
+      if (localStorage.getItem('cec_instalado') === '1') return;
+    } catch { if (instalado) return; }
+    (navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> }).getInstalledRelatedApps?.()
+      .then((apps) => { if (apps && apps.length) { try { localStorage.setItem('cec_instalado', '1'); } catch { /* ok */ } setVisivel(false); } })
+      .catch(() => undefined);
     try {
       if (Date.now() - Number(localStorage.getItem(CHAVE) || 0) < 3 * 86_400_000) return;
     } catch { /* sem localStorage */ }
@@ -62,9 +71,9 @@ export function InstalarApp() {
       mostrar('nativo');
     };
     window.addEventListener('beforeinstallprompt', aoPoderInstalar);
-    window.addEventListener('appinstalled', () => setVisivel(false));
+    window.addEventListener('appinstalled', () => { try { localStorage.setItem('cec_instalado', '1'); } catch { /* ok */ } setVisivel(false); });
     // Android sem o evento (alguns navegadores): depois de 8 s sem ele, mostra o passo a passo manual.
-    const reserva = setTimeout(() => { setPlataforma((p) => { if (!p) { setVisivel(true); return android ? 'android-manual' : 'desktop-manual'; } return p; }); }, 8000);
+    const reserva = android ? setTimeout(() => { setPlataforma((p) => { if (!p) { setVisivel(true); return 'android-manual'; } return p; }); }, 8000) : undefined;
     return () => {
       window.removeEventListener('beforeinstallprompt', aoPoderInstalar);
       if (timer) clearTimeout(timer);
@@ -86,6 +95,16 @@ export function InstalarApp() {
     if (escolha && escolha.outcome === 'accepted') window.location.href = '/ajuda'; // instalou: mostra o guia de uso
 
   };
+
+  // Controle remoto/teclado: ao abrir, o foco vai para o botão principal; Esc/Voltar fecha.
+  useEffect(() => {
+    if (!visivel) return;
+    const t = setTimeout(() => document.querySelector<HTMLElement>('[data-instalar-principal]')?.focus(), 80);
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Backspace' || e.keyCode === 10009 || e.keyCode === 461) { e.preventDefault(); dispensar(); } };
+    window.addEventListener('keydown', tecla, true);
+    return () => { clearTimeout(t); window.removeEventListener('keydown', tecla, true); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visivel]);
 
   if (!visivel || !plataforma) return null;
 
@@ -128,9 +147,9 @@ export function InstalarApp() {
         <div className="flex gap-2 justify-end">
           <button onClick={dispensar} className="focusable text-white/70 text-[0.875rem] px-4 py-2">Agora não</button>
           {plataforma === 'nativo' ? (
-            <button onClick={instalar} className="focusable bg-gold text-black font-bold text-[0.9375rem] rounded-card px-5 py-2">Instalar</button>
+            <button data-instalar-principal onClick={instalar} className="focusable bg-gold text-black font-bold text-[0.9375rem] rounded-card px-5 py-2">Instalar</button>
           ) : (
-            <button onClick={dispensar} className="focusable bg-gold text-black font-bold text-[0.9375rem] rounded-card px-5 py-2">Entendi</button>
+            <button data-instalar-principal onClick={dispensar} className="focusable bg-gold text-black font-bold text-[0.9375rem] rounded-card px-5 py-2">Entendi</button>
           )}
         </div>
       </div>

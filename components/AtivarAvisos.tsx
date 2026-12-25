@@ -51,6 +51,14 @@ export function AtivarAvisos() {
           setEstado('ativo');
           const e = await salvar(sub); // garante que o aparelho está no banco
           if (e) setMsgErro(e);
+        } else if (Notification.permission === 'granted') {
+          // permissão já dada mas sem inscrição (expirou/410): reinscreve sozinho, sem toque
+          try {
+            const reg = await navigator.serviceWorker.ready;
+            const nova = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(CHAVE_PUBLICA) });
+            const e = await salvar(nova);
+            if (e) { setMsgErro(e); setEstado('pronto'); } else setEstado('ativo');
+          } catch { setEstado('pronto'); }
         } else setEstado('pronto');
       })
       .catch(() => setEstado('pronto'));

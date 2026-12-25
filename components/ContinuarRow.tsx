@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { tamanhoTMDB } from '@/lib/exibicao';
+import { supabaseBrowser } from '@/lib/supabase/client';
+import { perfilIdAtual } from '@/lib/perfilAtivo';
 
 interface Item {
   id: string | number;
@@ -14,6 +16,7 @@ interface Item {
   restanteMin?: number | null;
   totalMin?: number | null;
   rotulo?: string | null;
+  chaves?: string[];
 }
 
 function fmt(min: number) {
@@ -63,19 +66,31 @@ function Recomecar({ href }: { href: string }) {
   return <a href={`${href.split('?')[0]}?t=0`} className="focusable inline-block text-[0.75rem] text-gold underline px-0.5 pt-0.5">Recomeçar do início</a>;
 }
 
-export function ContinuarRow({ items }: { items: Item[] }) {
+export function ContinuarRow({ items: inicial }: { items: Item[] }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [items, setItems] = useState(inicial);
+  const remover = async (item: Item) => {
+    setItems((l) => l.filter((i) => i.id !== item.id));
+    try {
+      const { data: u } = await supabaseBrowser.auth.getUser();
+      if (!u.user || !item.chaves?.length) return;
+      await supabaseBrowser.from('user_progress').delete().eq('user_id', u.user.id).eq('perfil_id', perfilIdAtual()).in('content_id', item.chaves);
+    } catch { /* some da tela mesmo assim; volta no próximo carregamento se falhar */ }
+  };
   if (items.length === 0) return null;
   const roda = (e: React.WheelEvent<HTMLDivElement>) => {
     const el = ref.current;
     if (el && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); el.scrollLeft += e.deltaY; }
   };
   return (
-    <div ref={ref} onWheel={roda} className="flex gap-2 md:gap-3 overflow-x-auto px-3 pb-2" style={{ scrollSnapType: 'x proximity' }}>
+    <div ref={ref} onWheel={roda} className="flex gap-2 md:gap-3 overflow-x-auto px-3 pb-2 py-3 rounded-lg bg-gradient-to-r from-[#1D4E7A]/25 to-transparent border-l-2 border-gold/70 ml-1" style={{ scrollSnapType: 'x proximity' }}>
       {items.map((item) => (
-        <div key={item.id} data-carousel-card="true" className="shrink-0 w-[62vw] sm:w-[34vw] md:w-[24vw] lg:w-[19vw] xl:w-[16vw]" style={{ scrollSnapAlign: 'start' }}>
+        <div key={item.id} data-carousel-card="true" className="shrink-0 w-[78vw] sm:w-[44vw] md:w-[31vw] lg:w-[27vw] xl:w-[24vw]" style={{ scrollSnapAlign: 'start' }}>
           <Cartao item={item} />
-          <Recomecar href={item.href} />
+          <div className="flex items-center justify-between gap-2">
+            <Recomecar href={item.href} />
+            <button type="button" onClick={() => remover(item)} aria-label={`Remover ${item.titulo} de Continuar assistindo`} className="focusable text-[0.75rem] text-white/60 hover:text-white px-1 pt-0.5">✕ Remover</button>
+          </div>
         </div>
       ))}
     </div>

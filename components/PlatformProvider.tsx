@@ -10,13 +10,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setPlataforma(detectarPlataforma());
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {
-        // Falha silenciosa: o app funciona normalmente sem SW, só perde
-        // o cache offline do shell.
-      });
-    }
+    // O registro do service worker e a auto-manutenção ficam em <AutoManutencao />.
   }, []);
 
   // IMPORTANTE: não focamos nada proativamente aqui. Nenhuma capa deve

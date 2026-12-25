@@ -10,13 +10,18 @@ export async function tmdbFetch(path: string) {
   const token = process.env.TMDB_API_READ_TOKEN || process.env.NEXT_PUBLIC_TMDB_TOKEN;
   if (!token) return null;
 
-  const res = await fetch(`${TMDB_BASE}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    next: { revalidate: 3600 }
-  });
-
-  if (!res.ok) return null;
-  return res.json();
+  // Nunca derruba a página: falha de rede, tempo esgotado (4 s) ou resposta inválida do TMDB = "sem dados extras".
+  try {
+    const res = await fetch(`${TMDB_BASE}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
 }
 
 /**

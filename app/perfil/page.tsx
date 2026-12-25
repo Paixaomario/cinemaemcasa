@@ -274,8 +274,8 @@ export default function PerfilPage() {
   if (editando) {
     return (
       <div className="min-h-screen flex items-center justify-center px-5 py-10">
-        <form onSubmit={salvar} className="w-full max-w-[340px] flex flex-col gap-4">
-          <h1 className="text-[1.5rem] font-heading font-bold text-center">
+        <form onSubmit={salvar} className="w-full max-w-[460px] flex flex-col gap-4 bg-white/[0.04] border border-white/10 rounded-2xl p-6 md:p-8">
+          <h1 className="text-[1.75rem] md:text-[2.25rem] font-heading font-medium text-center">
             {editando.id ? 'Editar perfil' : perfis.length === 0 ? 'Crie seu perfil' : 'Novo perfil'}
           </h1>
           <div className="flex justify-center">
@@ -312,7 +312,7 @@ export default function PerfilPage() {
                 key={k}
                 type="button"
                 onClick={() => setEditando({ ...editando, avatar: k, foto: null })}
-                className={`focusable rounded-md ${!editando.foto && editando.avatar === k ? 'ring-2 ring-gold' : ''}`}
+                className={`focusable rounded-md transition hover:scale-105 ${!editando.foto && editando.avatar === k ? 'ring-2 ring-gold scale-105' : 'opacity-80'}`}
                 aria-label={`Avatar ${k}`}
               >
                 <Avatar perfil={{ avatar: k, nome: '' }} tamanho={Math.round(tamAvatar * 0.45)} />
@@ -424,7 +424,7 @@ export default function PerfilPage() {
             className="w-full bg-card border border-border rounded-card px-3 py-2.5 text-sm text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           />
           {erro && <p className="text-[0.75rem] text-red-400 text-center">{erro}</p>}
-          <button type="submit" className="focusable bg-accent text-white text-sm font-medium rounded-card py-2.5">
+          <button type="submit" className="focusable bg-white text-black text-[0.9375rem] font-bold tracking-wide rounded-card py-3 hover:bg-gold transition">
             Salvar
           </button>
           {editando.pin_hash && (
@@ -481,24 +481,39 @@ export default function PerfilPage() {
     );
   }
 
-  // ---- Quem está assistindo?
+  // ---- Quem está assistindo? (padrão Netflix)
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-5 py-10 gap-8">
-      <h1 className="text-[1.75rem] md:text-[2.75rem] font-heading font-bold text-center">
+    <div className="min-h-screen flex flex-col items-center px-5 pt-[8vh] pb-10 bg-black">
+      <style>{`@keyframes cecEntra{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}`}</style>
+      <h1 className="text-[1.875rem] md:text-[3rem] font-heading font-medium tracking-tight text-center text-white mb-8 md:mb-12" style={{ animation: 'cecEntra .45s ease both' }}>
         {gerenciando ? 'Gerenciar perfis' : 'Quem está assistindo?'}
       </h1>
-      <div className="flex flex-wrap justify-center gap-5 md:gap-8 max-w-[1400px]">
-        {perfis.map((p) => (
-          <button key={p.id} onClick={() => escolher(p)} style={{ width: tamAvatar }} className="focusable flex flex-col items-center gap-2 rounded-md">
-            <div className="relative">
+      <div className="flex flex-wrap justify-center gap-x-5 gap-y-7 md:gap-x-9 max-w-[1400px]">
+        {perfis.map((p, i) => (
+          <button
+            key={p.id}
+            onClick={() => escolher(p)}
+            style={{ width: tamAvatar, animation: `cecEntra .45s ease ${0.08 * i}s both` }}
+            className="group focusable flex flex-col items-center gap-3 rounded-md outline-none"
+            aria-label={gerenciando ? `Editar perfil ${p.nome}` : `Entrar como ${p.nome}`}
+          >
+            <div className="relative rounded-md overflow-hidden ring-2 ring-transparent transition duration-200 group-hover:ring-white group-focus-visible:ring-white group-focus:ring-white group-hover:scale-[1.06] group-focus:scale-[1.06] group-active:scale-95">
               <Avatar perfil={p as any} tamanho={tamAvatar} />
-              {p.pin_hash && <span className="absolute bottom-1 right-1 text-[1rem]">🔒</span>}
+              {p.pin_hash && !gerenciando && (
+                <span className="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 flex items-center justify-center text-[0.875rem]" aria-label="Protegido por PIN">🔒</span>
+              )}
+              {p.infantil && (
+                <span className="absolute top-1.5 left-1.5 rounded bg-gold text-black text-[0.6875rem] font-bold px-1.5 py-0.5 tracking-wide">KIDS</span>
+              )}
               {gerenciando && (
-                <span className="absolute inset-0 rounded-md bg-black/55 flex items-center justify-center text-[1.75rem]">✏️</span>
+                <span className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                  <span className="w-[clamp(2.5rem,35%,4rem)] aspect-square rounded-full border-2 border-white flex items-center justify-center text-white">
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="w-1/2 h-1/2" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" /></svg>
+                  </span>
+                </span>
               )}
             </div>
-            <span className="text-[1.0625rem] md:text-[1.25rem] text-white/90">{p.nome}</span>
-            {p.infantil && <span className="text-[0.8125rem] text-gold -mt-1">Infantil</span>}
+            <span className="text-[1.0625rem] md:text-[1.375rem] text-white/60 transition group-hover:text-white group-focus:text-white truncate max-w-full">{p.nome}</span>
           </button>
         ))}
         {perfis.length < MAX_PERFIS && (
@@ -507,27 +522,33 @@ export default function PerfilPage() {
               setPinNovo('');
               setEditando({ nome: '', avatar: 'p1', infantil: false });
             }}
-            style={{ width: tamAvatar }}
-            className="focusable flex flex-col items-center gap-2 rounded-md"
+            style={{ width: tamAvatar, animation: `cecEntra .45s ease ${0.08 * perfis.length}s both` }}
+            className="group focusable flex flex-col items-center gap-3 rounded-md outline-none"
+            aria-label="Adicionar perfil"
           >
-            <div style={{ width: tamAvatar, height: tamAvatar }} className="rounded-md border-2 border-dashed border-white/40 flex items-center justify-center text-[2.75rem] text-white/60">
-              +
+            <div style={{ width: tamAvatar, height: tamAvatar }} className="rounded-md bg-white/5 ring-2 ring-transparent transition duration-200 group-hover:ring-white group-focus:ring-white group-hover:scale-[1.06] group-focus:scale-[1.06] flex items-center justify-center">
+              <span className="w-1/3 aspect-square rounded-full bg-white/70 text-black flex items-center justify-center text-[2.25rem] leading-none pb-1 transition group-hover:bg-white">+</span>
             </div>
-            <span className="text-[1.0625rem] md:text-[1.25rem] text-white/70">Adicionar perfil</span>
+            <span className="text-[1.0625rem] md:text-[1.375rem] text-white/60 transition group-hover:text-white group-focus:text-white">Adicionar perfil</span>
           </button>
         )}
       </div>
-      <div className="flex gap-6">
-        <button onClick={() => setGerenciando((v) => !v)} className="focusable border border-white/40 text-white/80 text-[0.875rem] rounded-card px-6 py-2">
+      <div className="flex flex-wrap justify-center items-center gap-4 mt-12 md:mt-16">
+        <button
+          onClick={() => setGerenciando((v) => !v)}
+          className={`focusable text-[0.9375rem] md:text-[1.0625rem] tracking-[0.15em] uppercase px-7 py-2.5 border transition ${gerenciando ? 'bg-white text-black border-white font-bold' : 'border-white/50 text-white/70 hover:border-white hover:text-white'}`}
+        >
           {gerenciando ? 'Concluído' : 'Gerenciar perfis'}
         </button>
-        <button onClick={sair} className="focusable text-[0.875rem] text-white/60">
+        <button onClick={sair} className="focusable text-[0.875rem] text-white/50 hover:text-white px-3 py-2">
           Sair da conta
         </button>
       </div>
-      <a href="/juntos" className="focusable text-gold underline text-[1.0625rem]">Assistir juntos: combinar listas de dois perfis</a>
-      <button onClick={() => window.dispatchEvent(new Event('cec-instalar'))} className="focusable text-gold underline text-[1.0625rem]">Instalar como aplicativo</button>
-      <EscalaTextoControle />
+      <div className="flex flex-col items-center gap-2 mt-8 text-[0.9375rem]">
+        <a href="/juntos" className="focusable text-white/60 hover:text-gold">Assistir juntos: combinar listas de dois perfis</a>
+        <button onClick={() => window.dispatchEvent(new Event('cec-instalar'))} className="focusable text-white/60 hover:text-gold">Instalar como aplicativo</button>
+      </div>
+      <div className="mt-6"><EscalaTextoControle /></div>
     </div>
   );
 }
