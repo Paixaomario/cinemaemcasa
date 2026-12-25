@@ -49,23 +49,23 @@ export function Sidebar() {
   return (
     <aside
       onMouseLeave={() => setForcarFechado(false)}
-      style={forcarFechado ? { width: '5.75rem' } : undefined}
+      style={forcarFechado ? { width: 'var(--sb-w)' } : undefined}
       className="
         group hidden desk:flex desk:flex-col desk:justify-between
         fixed top-0 bottom-0 left-0 z-[130]
-        w-[5.75rem] hover:w-[12rem] focus-within:w-[12rem]
+        w-[var(--sb-w)] hover:w-[12rem] focus-within:w-[12rem]
         transition-[width] duration-300 ease-out
         bg-black/70 backdrop-blur-md
-        py-[clamp(0.5rem,2vh,1.25rem)] overflow-y-auto overflow-x-hidden
+        py-[clamp(0.25rem,1.2vh,1rem)] overflow-hidden overscroll-contain
         [transform:translateZ(0)]
       "
     >
       <div>
-        <div className="px-[14px] mb-[clamp(0.5rem,2.5vh,2rem)] h-[clamp(2.5rem,7vh,4rem)] flex items-center relative">
+        <div className="px-[3px] mb-[clamp(0.25rem,1.5vh,2rem)] h-[clamp(2rem,6vh,4rem)] flex items-center relative">
           <Logo
             iconOnly
-            width={64}
-            className="absolute left-[14px] group-hover:opacity-0 group-focus-within:opacity-0 transition-opacity duration-200 shrink-0"
+            width={28}
+            className="absolute left-[3px] group-hover:opacity-0 group-focus-within:opacity-0 transition-opacity duration-200 shrink-0"
           />
           <Logo
             width={150}
@@ -87,11 +87,11 @@ export function Sidebar() {
                 href={item.href}
                 onClick={aoClicarItem}
                 aria-current={active ? 'page' : undefined}
-                className={`focusable flex items-center gap-3 pl-[1.5rem] pr-[3px] py-[clamp(0.3rem,1.3vh,0.75rem)] text-sm whitespace-nowrap ${
+                className={`focusable flex items-center gap-3 pl-[3px] pr-[3px] py-[clamp(0.15rem,0.9vh,0.75rem)] text-sm whitespace-nowrap ${
                   active ? 'bg-accent/70 text-white border-l-2 border-gold' : 'text-white/90 hover:text-white'
                 }`}
               >
-                <i className={`ti ti-${item.icon} text-[clamp(1.4rem,3.4vh,1.875rem)] shrink-0 text-white`} aria-hidden="true" />
+                <i className={`ti ti-${item.icon} text-[clamp(1.2rem,3.4vh,1.875rem)] shrink-0 text-white w-[clamp(1.6rem,3.6vh,2rem)] text-center`} aria-hidden="true" />
                 <span
                   className="
                     max-w-0 opacity-0 overflow-hidden
@@ -112,10 +112,10 @@ export function Sidebar() {
         <Link
           href="/admin"
           onClick={aoClicarItem}
-          className="focusable flex items-center gap-3 pl-[1.5rem] pr-[3px] py-[clamp(0.3rem,1.3vh,0.75rem)] text-sm text-white/90 hover:text-white whitespace-nowrap"
+          className="focusable flex items-center gap-3 pl-[3px] pr-[3px] py-[clamp(0.15rem,0.9vh,0.75rem)] text-sm text-white/90 hover:text-white whitespace-nowrap"
         >
-          <span className="relative shrink-0">
-            <i className="ti ti-settings text-[clamp(1.4rem,3.4vh,1.875rem)] text-white" aria-hidden="true" />
+          <span className="relative shrink-0 w-[clamp(1.6rem,3.6vh,2rem)] text-center">
+            <i className="ti ti-settings text-[clamp(1.2rem,3.4vh,1.875rem)] text-white" aria-hidden="true" />
             <Bolinha n={pedidos} />
           </span>
           <span
@@ -132,7 +132,7 @@ export function Sidebar() {
         <Link
           href="/perfil"
           onClick={aoClicarItem}
-          className="focusable flex items-center gap-3 pl-[1.5rem] pr-[3px] py-[clamp(0.3rem,1.3vh,0.75rem)] text-sm text-white/90 hover:text-white whitespace-nowrap"
+          className="focusable flex items-center gap-3 pl-[3px] pr-[3px] py-[clamp(0.15rem,0.9vh,0.75rem)] text-sm text-white/90 hover:text-white whitespace-nowrap"
         >
           {/* ícone do perfil = avatar ou foto escolhida pelo usuário */}
           <span className="w-[clamp(1.6rem,3.6vh,2rem)] h-[clamp(1.6rem,3.6vh,2rem)] rounded-full bg-accent flex items-center justify-center shrink-0 overflow-hidden">

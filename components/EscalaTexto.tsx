@@ -57,6 +57,7 @@ export function EscalaTextoControle() {
       <div className="flex flex-wrap justify-center gap-2 mt-1">
         <Interruptor chave="cec-auto-abertura" rotulo="Pular abertura sozinho" />
         <Interruptor chave="cec-economia" rotulo="Economia de dados" />
+        <Interruptor chave="cec-sem-cinema" rotulo="Desligar tela cheia automática (PC)" />
       </div>
       <p className="text-white/70 text-[1rem] mt-2">Tamanho da legenda</p>
       <div className="flex gap-2">

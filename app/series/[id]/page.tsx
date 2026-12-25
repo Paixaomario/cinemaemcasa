@@ -12,6 +12,7 @@ import { BotaoCompartilhar } from '@/components/BotaoCompartilhar';
 import { BotaoMinhaLista } from '@/components/BotaoMinhaLista';
 import { ElencoRow } from '@/components/ElencoRow';
 import { SinopseLerMais } from '@/components/SinopseLerMais';
+import { FocarAssistir } from '@/components/FocarAssistir';
 import { LinkAssistir } from '@/components/LinkAssistir';
 import { MarcadorAssistidos } from '@/components/MarcadorAssistidos';
 import type { Serie, Temporada, Episodio } from '@/lib/types';
@@ -151,6 +152,7 @@ export default async function SerieDetalhesPage({
           {elenco.length > 0 && <ElencoRow elenco={elenco} />}
 
           <div className="flex gap-3 flex-wrap mt-2">
+            <FocarAssistir />
             <ContinuarSerie
               serieId={serie.id_n}
               temporadas={temporadas.map((t) => ({ id_n: t.id_n, numero_temporada: t.numero_temporada }))}

@@ -45,6 +45,7 @@ export default function AdminPedidosPage() {
             {p.obs && <p className="text-[0.75rem] text-white/60">{p.obs}</p>}
             <p className="text-[0.6875rem] text-white/40">{new Date(p.criado_em).toLocaleString('pt-BR')} · {p.status}</p>
             <div className="flex gap-3 mt-1.5 text-[0.75rem]">
+              {p.status === 'pendente' && <button onClick={() => mudar(p.id, 'procurando')} className="focusable underline text-gold">Estou procurando</button>}
               <button onClick={() => mudar(p.id, 'atendido')} className="focusable underline text-green-400">Marcar adicionado</button>
               <button onClick={() => mudar(p.id, 'recusado')} className="focusable underline text-white/70">Recusar</button>
               <button onClick={() => mudar(p.id, 'pendente')} className="focusable underline text-white/70">Reabrir</button>

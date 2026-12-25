@@ -49,6 +49,7 @@ export default function ErroPagina({ error, reset }: { error: Error & { digest?:
         <p className="text-sm text-white/70 mb-5">
           {tentativas >= 1 ? 'Vamos limpar o armazenamento do aparelho e recarregar.' : 'Pode ser uma falha rápida de conexão. Tente de novo; se continuar, volte ao início.'}
         </p>
+        <p className="text-[0.6875rem] text-white/40 mb-3 break-words">Detalhe técnico: {String(error?.message || 'erro').slice(0, 140)}{error?.digest ? ` · ${error.digest}` : ''}</p>
         <div className="flex flex-col gap-2">
           <button onClick={tentar} disabled={pendente} className="focusable bg-accent text-white text-sm font-medium rounded-card px-5 py-2.5 disabled:opacity-60">
             {pendente ? 'Carregando…' : tentativas >= 1 ? 'Limpar e recarregar' : 'Tentar novamente'}

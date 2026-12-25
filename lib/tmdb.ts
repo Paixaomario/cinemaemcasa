@@ -6,16 +6,16 @@
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/original';
 
-export async function tmdbFetch(path: string) {
+export async function tmdbFetch(path: string, tempoMs = 4000) {
   const token = process.env.TMDB_API_READ_TOKEN || process.env.NEXT_PUBLIC_TMDB_TOKEN;
   if (!token) return null;
 
-  // Nunca derruba a página: falha de rede, tempo esgotado (4 s) ou resposta inválida do TMDB = "sem dados extras".
+  // Nunca derruba a página: falha de rede, tempo esgotado (4 s por padrão) ou resposta inválida do TMDB = "sem dados extras".
   try {
     const res = await fetch(`${TMDB_BASE}${path}`, {
       headers: { Authorization: `Bearer ${token}` },
       next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(4000)
+      signal: AbortSignal.timeout(tempoMs)
     });
     if (!res.ok) return null;
     return await res.json();

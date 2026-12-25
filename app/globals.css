@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Largura da barra lateral recolhida: o maior ícone (avatar) + 3px de cada lado. */
+:root { --sb-w: calc(clamp(1.6rem, 3.6vh, 2rem) + 6px); }
+
 html,
 body {
   background-color: #000000;
@@ -340,6 +343,10 @@ body {
 /* TV: texto ~35% maior (tudo em rem cresce junto). Telas grandes/projetor: ~20%. */
 html[data-tv] { font-size: 135%; }
 @media (min-width: 1900px) { html:not([data-tv]) { font-size: 120%; } }
+/* TV (webOS/Tizen): GPU fraca. Sem desfoque de fundo, sem animações de entrada e sem transições: o botão responde na hora. */
+html[data-tv] *, html[data-tv] *::before, html[data-tv] *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transition: none !important; }
+html[data-tv] .entrada-pagina { animation: none !important; }
+html[data-tv] aside { background: rgba(0,0,0,0.92) !important; }
 html[data-tv] .focusable:focus-visible,
 html[data-tv] .focusable[data-focused='true'] { box-shadow: 0 0 0 4px #e8c97a; }
 /* Foco visível também para links/botões comuns (teclado) */

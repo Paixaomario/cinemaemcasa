@@ -1,6 +1,10 @@
 import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { unstable_cache } from 'next/cache';
-import { tmdbFetch } from './tmdb';
+import { tmdbFetch as tmdbFetchBase } from './tmdb';
+
+// Coleções (livros, prisão, prêmios…) fazem MUITAS chamadas ao TMDB: precisam de mais tempo que uma página comum.
+// (Com 4 s, chamadas lentas voltavam vazias e a seção inteira sumia da Home — e ficava assim por 12 h no cache.)
+const tmdbFetch = (path: string) => tmdbFetchBase(path, 15000);
 import { supabasePublic } from './supabase/server';
 import { contemTermoAdulto } from './kidsMode';
 import { limparTituloExibicao, tamanhoTMDB } from './exibicao';
@@ -188,13 +192,25 @@ export const COLECOES = [
  * revalidate do fetch). Cada coleção custa ~6 chamadas ao TMDB e 2 ao
  * Supabase UMA vez a cada 12h — dentro do plano gratuito.
  */
-export const getColecoes = unstable_cache(
-  async () => {
-    const resultados = await Promise.all(
-      COLECOES.map(async (c) => ({ id: c.id, titulo: c.titulo, itens: await c.fn().catch(() => [] as ItemColecao[]) }))
-    );
-    return resultados.filter((r) => r.itens.length >= 3);
-  },
-  ['colecoes-home-v1'],
-  { revalidate: 43200 }
-);
+// Cada coleção tem o PRÓPRIO cache: se uma vier vazia/com falha, o erro impede de gravar no cache
+// (o unstable_cache não guarda quando a função falha) e ela é tentada de novo na próxima abertura.
+const colecoesEmCache = COLECOES.map((c) => ({
+  id: c.id,
+  titulo: c.titulo,
+  ler: unstable_cache(
+    async () => {
+      const itens = await c.fn();
+      if (itens.length < 3) throw new Error('coleção vazia: não guardar no cache');
+      return itens;
+    },
+    ['colecao-v2', c.id],
+    { revalidate: 43200 }
+  )
+}));
+
+export async function getColecoes() {
+  const resultados = await Promise.all(
+    colecoesEmCache.map(async (c) => ({ id: c.id, titulo: c.titulo, itens: await c.ler().catch(() => [] as ItemColecao[]) }))
+  );
+  return resultados.filter((r) => r.itens.length >= 3);
+}

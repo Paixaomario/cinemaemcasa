@@ -7,6 +7,7 @@ import { EscalaTextoAplicar } from '@/components/EscalaTexto';
 import { ReceptorControle } from '@/components/ReceptorControle';
 import { AlertaConta } from '@/components/AlertaConta';
 import { MiniPlayer } from '@/components/MiniPlayer';
+import { ModoCinema } from '@/components/ModoCinema';
 import { FocoMemoria } from '@/components/FocoMemoria';
 import { MetricaAbertura } from '@/components/MetricaAbertura';
 import { AutoManutencao } from '@/components/AutoManutencao';
@@ -63,10 +64,17 @@ export default function RootLayout({
         <link rel="preconnect" href="https://www.youtube.com" />
         <link rel="preconnect" href="https://i.ytimg.com" />
         <link rel="dns-prefetch" href="https://archive.org" />
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"
+        {/* Ícones: carregados SEM travar a primeira imagem (antes o site esperava o CDN responder; em TV lenta eram segundos).
+            Na TV, também liga o "Economia de dados" (banner sem vídeo) na primeira vez, para a navegação ficar leve. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css';document.head.appendChild(l);if(/web0s|webos|smart-?tv|tizen|hbbtv|netcast|bravia/i.test(navigator.userAgent)&&localStorage.getItem('cec-economia')===null){localStorage.setItem('cec-economia','1')}}catch(e){}})();"
+          }}
         />
+        <noscript>
+          <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+        </noscript>
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
         {/* iOS ignora boa parte do manifest.json — sem essas tags, o
@@ -85,7 +93,7 @@ export default function RootLayout({
         <HeroPreviewProvider>
           <PlatformProvider>
             <Sidebar />
-            <main id="conteudo" className="desk:pl-[5.75rem] pb-24 desk:pb-0">{children}</main>
+            <main id="conteudo" className="desk:pl-[var(--sb-w)] pb-24 desk:pb-0">{children}</main>
             <BottomNav />
             <AvisoOffline />
             <InstalarApp />
@@ -101,6 +109,7 @@ export default function RootLayout({
             <AutoManutencao />
         <MetricaAbertura />
         <FocoMemoria />
+        <ModoCinema />
           </PlatformProvider>
         </HeroPreviewProvider>
       </body>

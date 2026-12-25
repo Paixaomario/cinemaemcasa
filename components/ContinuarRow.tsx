@@ -63,7 +63,7 @@ function Cartao({ item }: { item: Item }) {
 }
 
 function Recomecar({ href }: { href: string }) {
-  return <a href={`${href.split('?')[0]}?t=0`} className="focusable inline-block text-[0.75rem] text-gold underline px-0.5 pt-0.5">Recomeçar do início</a>;
+  return <a href={`${href.split('?')[0]}?t=0`} className="focusable inline-block text-[0.75rem] text-gold underline px-0.5 pt-0.5">Do início</a>;
 }
 
 export function ContinuarRow({ items: inicial }: { items: Item[] }) {
@@ -96,12 +96,12 @@ export function ContinuarRow({ items: inicial }: { items: Item[] }) {
   return (
     <div ref={ref} onWheel={roda} className="flex gap-2 md:gap-3 overflow-x-auto px-3 pb-2 py-3 rounded-lg bg-gradient-to-r from-[#1D4E7A]/25 to-transparent border-l-2 border-gold/70 ml-1" style={{ scrollSnapType: 'x proximity' }}>
       {items.map((item) => (
-        <div key={item.id} data-carousel-card="true" className="shrink-0 w-[78vw] sm:w-[44vw] md:w-[31vw] lg:w-[27vw] xl:w-[24vw]" style={{ scrollSnapAlign: 'start' }}>
+        <div key={item.id} data-carousel-card="true" className="shrink-0 w-[46vw] sm:w-[31vw] md:w-[23vw] lg:w-[18vw] xl:w-[15vw]" style={{ scrollSnapAlign: 'start' }}>
           <Cartao item={item} />
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 pt-1">
             <Recomecar href={item.href} />
-            <button type="button" onClick={() => jaVi(item)} aria-label={`Marcar ${item.titulo} como assistido`} className="focusable text-[0.75rem] text-white/60 hover:text-white px-1 pt-0.5">✓ Já vi</button>
-            <button type="button" onClick={() => remover(item)} aria-label={`Remover ${item.titulo} de Continuar assistindo`} className="focusable text-[0.75rem] text-white/60 hover:text-white px-1 pt-0.5">✕ Remover</button>
+            <button type="button" onClick={() => jaVi(item)} aria-label={`Marcar ${item.titulo} como assistido`} className="focusable text-[0.75rem] text-white/70 hover:text-white">✓ Já vi</button>
+            <button type="button" onClick={() => remover(item)} aria-label={`Remover ${item.titulo} de Continuar assistindo`} className="focusable text-[0.75rem] text-white/70 hover:text-white">✕ Remover</button>
           </div>
         </div>
       ))}

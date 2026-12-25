@@ -8,6 +8,7 @@ import { limparTituloExibicao, qualidadeMaximaTMDB } from '@/lib/exibicao';
 import { HorizontalRow } from '@/components/HorizontalRow';
 import { BackButton } from '@/components/BackButton';
 import { GuardaModoInfantil } from '@/components/GuardaModoInfantil';
+import { FocarAssistir } from '@/components/FocarAssistir';
 import { LinkAssistir } from '@/components/LinkAssistir';
 import { AssistirJuntoButton } from '@/components/AssistirJuntoButton';
 import { BotaoAvaliar } from '@/components/BotaoAvaliar';
@@ -134,6 +135,7 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
 
           {elenco.length > 0 && <ElencoRow elenco={elenco} />}
 
+          <FocarAssistir />
           <div className="flex gap-3 flex-wrap mt-2">
             <LinkAssistir
               href={`/filmes/${filme.id}/assistir`}
