@@ -19,6 +19,15 @@ export function MetricaAbertura() {
         const ua = navigator.userAgent;
         const tv = document.documentElement.hasAttribute('data-tv') || /web0s|webos|smart-?tv|tizen|hbbtv|aft[a-z]|bravia/i.test(ua);
         const aparelho = tv ? 'tv' : /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|android|iphone/i.test(ua) ? 'celular' : 'pc';
+        // Aparelho que abre devagar duas vezes: liga sozinho o "Economia de dados" (sem vídeo no banner).
+        // Só decide uma vez; dá para desligar em Escala de texto → Economia de dados.
+        try {
+          if (localStorage.getItem('cec-economia') === null && fcp > 5000) {
+            const n = Number(localStorage.getItem('cec-lento') || 0) + 1;
+            localStorage.setItem('cec-lento', String(n));
+            if (n >= 2) localStorage.setItem('cec-economia', '1');
+          }
+        } catch { /* ok */ }
         void supabaseBrowser.rpc('registrar_metrica', {
           p_aparelho: aparelho,
           p_rota: location.pathname.replace(/\d+/g, ':n'),
