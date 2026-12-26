@@ -1,3 +1,4 @@
+import { corrigirUrlArchive, listaParaPlayer } from '@/lib/faixas';
 import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
 import { lerPosicaoSalva } from '@/lib/progresso';
@@ -58,10 +59,10 @@ export default async function AssistirEpisodioPage({
     <Player
       titulo={episodio.titulo || undefined}
       subtitulo={`Episódio ${episodio.numero_episodio}`}
-      src={episodio.arquivo}
+      src={corrigirUrlArchive(episodio.arquivo)}
       poster={episodio.banner || episodio.imagem_500}
-      subtitles={episodio.subtitles}
-      audioTracks={episodio.audio_tracks}
+      subtitles={listaParaPlayer(episodio.subtitles)}
+      audioTracks={listaParaPlayer(episodio.audio_tracks)}
       // Episódio = id NEGATIVO (filme = id positivo): os dois ids vêm de
       // tabelas diferentes e podem coincidir, e assim "Continuar assistindo"
       // sabe qual é qual sem mudar a estrutura do banco.

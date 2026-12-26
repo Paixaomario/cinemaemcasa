@@ -13,3 +13,16 @@ describe('normalizarFaixas', () => {
     expect(normalizarFaixas('x')).toEqual([]);
   });
 });
+
+import { listaParaPlayer } from '../faixas';
+describe('listaParaPlayer', () => {
+  it('objeto vira lista e {} vira lista vazia', () => {
+    expect(listaParaPlayer({ pt: 'https://x.com/a.vtt' })).toEqual([{ label: 'Português', srclang: 'pt', lang: 'pt', url: 'https://x.com/a.vtt' }]);
+    expect(listaParaPlayer({})).toEqual([]);
+    expect(listaParaPlayer(null)).toEqual([]);
+  });
+  it('lista continua igual', () => {
+    const l = [{ lang: 'pt', url: 'u' }];
+    expect(listaParaPlayer(l)).toEqual(l);
+  });
+});

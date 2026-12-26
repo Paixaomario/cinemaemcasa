@@ -1,3 +1,4 @@
+import { corrigirUrlArchive, listaParaPlayer } from '@/lib/faixas';
 import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
 import { lerPosicaoSalva } from '@/lib/progresso';
@@ -43,10 +44,10 @@ export default async function AssistirFilmePage({ params, searchParams }: { para
   return (
     <Player
       titulo={filme.titulo}
-      src={filme.url}
+      src={corrigirUrlArchive(filme.url)}
       poster={filme.backdrop || filme.banner}
-      subtitles={filme.subtitles}
-      audioTracks={filme.audio_tracks}
+      subtitles={listaParaPlayer(filme.subtitles)}
+      audioTracks={listaParaPlayer(filme.audio_tracks)}
       contentId={String(filme.id)}
       userId={usuario.user?.id ?? null}
       startAt={startAt}
