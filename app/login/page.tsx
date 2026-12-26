@@ -62,6 +62,8 @@ export default function LoginPage() {
     } catch { /* ignora */ }
     setEstado('ok');
     const prox = new URLSearchParams(window.location.search).get('proximo');
+    // convite de um filme/série: guarda o destino; a escolha de perfil leva até ele
+    if (prox && /^\/(filmes|series)\/\d+\/?$/.test(prox)) { try { sessionStorage.setItem('cec-destino', prox); } catch { /* ok */ } }
     setTimeout(() => router.push(prox && prox.startsWith('/vincular') ? prox : '/perfil'), 650);
   };
 

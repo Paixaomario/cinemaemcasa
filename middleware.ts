@@ -5,16 +5,27 @@ import { NextResponse, type NextRequest } from 'next/server';
 // e fica dentro do plano gratuito. A checagem completa é feita no navegador
 // (GuardaPerfil), que também exige o perfil escolhido.
 const LIVRES = ['/login', '/redefinir-senha'];
+// Robôs de PRÉVIA de link (WhatsApp, Telegram, Facebook, X, Discord...): em /filmes/ID e /series/ID recebem uma página mínima só
+// com nome, sinopse e imagem do título (o cartão do link) — nunca o catálogo nem a tela de detalhes.
+const ROBO_PREVIA = /whatsapp|telegrambot|facebookexternalhit|facebot|twitterbot|discordbot|slackbot|linkedinbot|skypeuripreview|pinterest|embedly|vkshare|line-poker|signal|viber|iMessage|redditbot/i;
+const TITULO = /^\/(filmes|series)\/(\d+)\/?$/;
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (LIVRES.some((p) => pathname === p || pathname.startsWith(p + '/'))) return NextResponse.next();
+  const t = TITULO.exec(pathname);
+  if (t && ROBO_PREVIA.test(req.headers.get('user-agent') || '')) {
+    const u = req.nextUrl.clone();
+    u.pathname = `/compartilhar/${t[1]}/${t[2]}`;
+    return NextResponse.rewrite(u);
+  }
   const logado = req.cookies.getAll().some((c) => /^sb-.+-auth-token/.test(c.name));
   if (logado) return NextResponse.next();
   const url = req.nextUrl.clone();
   url.pathname = '/login';
   url.search = '';
   if (pathname.startsWith('/vincular')) url.searchParams.set('proximo', pathname + req.nextUrl.search);
+  else if (TITULO.test(pathname)) url.searchParams.set('proximo', pathname); // quem recebeu o convite de um título cai nele depois de entrar
   return NextResponse.redirect(url);
 }
 

@@ -8,6 +8,11 @@ Atualizado em 25/12/2026. Tudo o que eu podia fazer sozinho já foi feito. Falta
 3. **Testar na LG webOS** após o deploy: abrir o site, navegar uns minutos e me dizer se a velocidade melhorou (Painel de saúde → "Velocidade de abertura" mostra os números).
 4. **Filme 357 "Impacto Brutal" (1988):** me diga o título original (ou o ano/país) para eu escrever a sinopse.
 
+## A2. Depois do deploy: testar o cartão do link
+1. Envie `https://cinemaemcasa.vercel.app` para você mesmo no WhatsApp e confira imagem, título e descrição. Se aparecer o link antigo (sem imagem), o WhatsApp guardou a prévia: limpe em https://developers.facebook.com/tools/debug/ (colar o link e "Scrape Again") e envie de novo.
+2. Teste também o link de um filme (`.../filmes/123`) e de um filme adulto (deve mostrar o cartão geral).
+3. Opcional: na Vercel, crie a variável `NEXT_PUBLIC_SITE_URL` com o endereço final do sistema (muito útil se você trocar para domínio próprio).
+
 ## B. Erros de tela ("Algo deu errado")
 Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer de novo, **não precisa copiar nada**: me diga a hora aproximada e eu leio a causa no banco.
 

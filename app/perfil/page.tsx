@@ -7,6 +7,7 @@ import { supabaseBrowser } from '@/lib/supabase/client';
 import { segundosDeEspera, registrarFalha, zerarTentativas, textoEspera } from '@/lib/tentativas';
 import { EscalaTextoControle } from '@/components/EscalaTexto';
 import { NomeDeUsuario } from '@/components/NomeDeUsuario';
+import { ConvidarAmigos } from '@/components/ConvidarAmigos';
 import { AvatarHumano, CHAVES_AVATAR } from '@/components/AvatarHumano';
 import {
   definirPerfilAtivo,
@@ -141,7 +142,12 @@ export default function PerfilPage() {
       // ignora
     }
     // navegação completa: garante o cookie do perfil infantil e a Home nova
-    setTimeout(() => window.location.assign('/'), 250);
+    let destino = '/';
+    try {
+      const d = sessionStorage.getItem('cec-destino');
+      if (d && /^\/(filmes|series)\/\d+\/?$/.test(d)) { destino = d; sessionStorage.removeItem('cec-destino'); }
+    } catch { /* ok */ }
+    setTimeout(() => window.location.assign(destino), 250);
   };
 
   const escolher = (p: PerfilAssistindo) => {
@@ -549,6 +555,7 @@ export default function PerfilPage() {
         <a href="/juntos" className="focusable text-white/60 hover:text-gold">Assistir juntos: combinar listas de dois perfis</a>
         <button onClick={() => window.dispatchEvent(new Event('cec-instalar'))} className="focusable text-white/60 hover:text-gold">Instalar como aplicativo</button>
       </div>
+      <ConvidarAmigos />
       <NomeDeUsuario />
       <div className="mt-6"><EscalaTextoControle /></div>
     </div>

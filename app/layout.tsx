@@ -21,6 +21,7 @@ import { TeclaVoltar } from '@/components/TeclaVoltar';
 import { ModoDescanso } from '@/components/ModoDescanso';
 import { GuardaPerfil } from '@/components/GuardaPerfil';
 import { NovidadesSino } from '@/components/NovidadesSino';
+import { SITE_URL, FRASE_SITE, DESCRICAO_SITE } from '@/lib/siteUrl';
 import { CaixaSegura as C } from '@/components/CaixaSegura';
 
 // Agente de layout: fontes oficiais do sistema. Inter para textos
@@ -36,8 +37,21 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: 'Cinema em Casa',
-  description: 'Filmes e séries do seu acervo pessoal, em qualquer tela.'
+  metadataBase: new URL(SITE_URL),
+  title: { default: 'Cinema em Casa · Filmes e séries em qualquer tela', template: '%s · Cinema em Casa' },
+  description: DESCRICAO_SITE,
+  applicationName: 'Cinema em Casa',
+  openGraph: {
+    type: 'website',
+    siteName: 'Cinema em Casa',
+    locale: 'pt_BR',
+    url: SITE_URL,
+    title: 'Cinema em Casa · ' + FRASE_SITE,
+    description: DESCRICAO_SITE,
+    images: [{ url: '/api/og/site', width: 1200, height: 630, alt: 'Cinema em Casa — ' + FRASE_SITE }]
+  },
+  twitter: { card: 'summary_large_image', title: 'Cinema em Casa · ' + FRASE_SITE, description: DESCRICAO_SITE, images: ['/api/og/site'] },
+  appleWebApp: { capable: true, title: 'Cinema em Casa', statusBarStyle: 'black-translucent' }
 };
 
 // CAUSA RAIZ de vários problemas de mobile reportados (menu lateral
@@ -51,7 +65,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: 'cover',
-  themeColor: '#000000'
+  themeColor: '#0b2a45'
 };
 
 export default function RootLayout({
