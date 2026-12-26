@@ -8,6 +8,8 @@ import { segundosDeEspera, registrarFalha, zerarTentativas, textoEspera } from '
 import { EscalaTextoControle } from '@/components/EscalaTexto';
 import { NomeDeUsuario } from '@/components/NomeDeUsuario';
 import { ConvidarAmigos } from '@/components/ConvidarAmigos';
+import { EmailDepois } from '@/components/EmailDepois';
+import { PrimeiroAcesso } from '@/components/PrimeiroAcesso';
 import { AvatarHumano, CHAVES_AVATAR } from '@/components/AvatarHumano';
 import {
   definirPerfilAtivo,
@@ -557,6 +559,8 @@ export default function PerfilPage() {
       </div>
       <ConvidarAmigos />
       <NomeDeUsuario />
+      <EmailDepois />
+      <PrimeiroAcesso />
       <div className="mt-6"><EscalaTextoControle /></div>
     </div>
   );

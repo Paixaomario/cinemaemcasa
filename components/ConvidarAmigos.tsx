@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { supabaseBrowser } from '@/lib/supabase/client';
 
 const TEXTO = 'Te convidei para o Cinema em Casa: seu cinema nas mãos ou em casa, você escolhe! Filmes e séries em qualquer tela. Entre aqui:';
 
@@ -8,7 +9,12 @@ const TEXTO = 'Te convidei para o Cinema em Casa: seu cinema nas mãos ou em cas
 export function ConvidarAmigos() {
   const [msg, setMsg] = useState('');
   const convidar = async () => {
-    const url = (process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/$/, '');
+    let url = (process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/$/, '');
+    try {
+      // link rastreado: quem se cadastrar por ele conta como convidado seu
+      const { data: u } = await supabaseBrowser.auth.getUser();
+      if (u.user) url = `${url}/login?ref=${u.user.id.slice(0, 8)}`;
+    } catch { /* link simples */ }
     try {
       if (navigator.share) { await navigator.share({ title: 'Cinema em Casa', text: TEXTO, url }); return; }
     } catch { return; } // cancelou

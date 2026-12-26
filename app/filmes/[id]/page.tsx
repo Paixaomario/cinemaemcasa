@@ -1,4 +1,5 @@
 import { COLS_CINEMA_LISTA } from '@/lib/colunas';
+import { CombinaComVoce } from '@/components/CombinaComVoce';
 import { normalizarFaixas } from '@/lib/faixas';
 export const revalidate = 300;
 
@@ -98,6 +99,7 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
           {generos.length > 0 && (
             <p className="text-[clamp(0.95rem,1.3vw,1.6rem)] text-white/70">{generos.join(' · ')}</p>
           )}
+          <CombinaComVoce generos={generos} />
           {reforco?.diretor && (
             <p className="text-[clamp(0.95rem,1.3vw,1.6rem)] text-white/70">
               Direção: <span className="text-white/90">{reforco.diretor}</span>

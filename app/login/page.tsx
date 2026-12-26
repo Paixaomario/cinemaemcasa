@@ -55,6 +55,13 @@ export default function LoginPage() {
     return () => clearTimeout(t);
   }, [criando, id, porEmail, motivoUsuario]);
 
+  useEffect(() => {
+    try {
+      const r = (new URLSearchParams(window.location.search).get('ref') || '').toLowerCase();
+      if (/^[0-9a-f]{8}$/.test(r)) localStorage.setItem('cec-ref', r);
+    } catch { /* ok */ }
+  }, []);
+
   const concluir = () => {
     try {
       localStorage.setItem('manter_logado', manter ? '1' : '0');
@@ -112,7 +119,7 @@ export default function LoginPage() {
       ultimaAuto.current = chave;
       setErro(''); setAviso(''); setDica('');
       void autenticar(true);
-    }, 1100);
+    }, document.documentElement.hasAttribute('data-tv') ? 2500 : 1100); // TV: digitar com o controle é lento
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, senha, criando, ocupado, idValido]);
@@ -139,7 +146,7 @@ export default function LoginPage() {
       if (!porEmail && disponivel === false) { setErro('Este usuário já existe. Escolha outro.'); return; }
       setEstado('entrando');
       try {
-        const res = await fetch('/api/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: id, senha }) });
+        const res = await fetch('/api/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: id, senha, ref: (() => { try { return localStorage.getItem('cec-ref') || ''; } catch { return ''; } })() }) });
         const dados = await res.json().catch(() => ({}));
         if (res.status === 503) {
           if (!porEmail) { setEstado('parado'); setErro('Criar conta só com usuário está indisponível agora. Use seu e-mail.'); return; }

@@ -83,3 +83,8 @@ grant execute on function public.busca_aproximada(text) to anon, authenticated;
 
 -- 7) Login por usuário (aplicado em melhorias_19): índice único profiles_username_lower_uq + função usuario_disponivel(text).
 -- 8) Gatilhos que corrigem link /details/ -> /download/ do archive.org em cinema.url e episodios.arquivo (melhorias_20; ver o arquivo MELHORIAS-16-gatilho-link.sql).
+
+-- ===== melhorias_21 (já aplicada no banco): convites e painéis do admin =====
+-- tabela public.convites(id, convidante uuid, convidado uuid único, criado_em) com RLS ligada (só serviço grava)
+-- função painel_erros_cliente(p_limite int): erros de tela dos aparelhos, agrupados (só admin, via is_admin())
+-- função painel_convites(): total, últimos 30 dias e ranking de quem convidou (só admin)

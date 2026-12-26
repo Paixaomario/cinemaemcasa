@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   }
   tentativas.set(ip, t && t.ate > agora ? { n: t.n + 1, ate: t.ate } : { n: 1, ate: agora + 10 * 60_000 });
 
-  let corpo: { email?: string; usuario?: string; senha?: string };
+  let corpo: { email?: string; usuario?: string; senha?: string; ref?: string };
   try {
     corpo = await req.json();
   } catch {
@@ -75,6 +75,16 @@ export async function POST(req: Request) {
       await admin.auth.admin.deleteUser(criado.user.id).catch(() => undefined);
       return NextResponse.json({ erro: 'Este usuário já existe. Escolha outro.' }, { status: 409 });
     }
+  }
+  // convite rastreado: o código são os 8 primeiros caracteres do id de quem convidou
+  const ref = String(corpo.ref || '').toLowerCase();
+  if (/^[0-9a-f]{8}$/.test(ref) && criado?.user?.id) {
+    try {
+      const { data: lista } = await admin.from('profiles').select('id').gte('id', `${ref}-0000-0000-0000-000000000000`).lte('id', `${ref}-ffff-ffff-ffff-ffffffffffff`).limit(2);
+      if (lista && lista.length === 1 && lista[0].id !== criado.user.id) {
+        await admin.from('convites').insert({ convidante: lista[0].id, convidado: criado.user.id });
+      }
+    } catch { /* convite é opcional: nunca atrapalha o cadastro */ }
   }
   return NextResponse.json({ ok: true });
 }

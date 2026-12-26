@@ -1,4 +1,5 @@
 import { ContinuarSerie } from '@/components/ContinuarSerie';
+import { CombinaComVoce } from '@/components/CombinaComVoce';
 export const revalidate = 300;
 
 import { supabasePublic } from '@/lib/supabase/server';
@@ -121,6 +122,7 @@ export default async function SerieDetalhesPage({
           {generos.length > 0 && (
             <p className="text-[clamp(0.95rem,1.3vw,1.6rem)] text-white/70">{generos.join(' · ')}</p>
           )}
+          <CombinaComVoce generos={generos} />
           {reforco?.diretor && (
             <p className="text-[clamp(0.95rem,1.3vw,1.6rem)] text-white/70">
               Criação: <span className="text-white/90">{reforco.diretor}</span>

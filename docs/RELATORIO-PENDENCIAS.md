@@ -21,3 +21,10 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 2. **Teste mensal de restauração do backup:** me avise e eu monto o procedimento e o workflow.
 3. **Domínio próprio + e-mails de cadastro/recuperação (Resend) + alertas de limite do plano gratuito:** você escolhe o domínio e cria a conta no Resend; eu configuro o resto.
 4. **Ajuste fino do Sentry:** depois de uns dias de uso, olhamos o que ele registrou.
+
+## Novidades do lote 1–6 (nada a fazer, só testar)
+- Admin > "Erros nos aparelhos" e "Convites".
+- Perfil: "Adicionar e-mail" (contas só com usuário) e boas-vindas no primeiro acesso (some depois de usar).
+- Detalhe de filme/série: selo "Combina com você" (aparece após assistir 3+ filmes).
+- Convidar alguém agora gera link rastreado (`/login?ref=...`).
+- TV: login automático espera 2,5 s (digitação com controle é lenta).
