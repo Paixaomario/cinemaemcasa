@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { ehEmail, emailInterno, erroDeUsuario, normalizarUsuario } from '@/lib/usuario';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,16 +19,24 @@ export async function POST(req: Request) {
   }
   tentativas.set(ip, t && t.ate > agora ? { n: t.n + 1, ate: t.ate } : { n: 1, ate: agora + 10 * 60_000 });
 
-  let corpo: { email?: string; senha?: string };
+  let corpo: { email?: string; usuario?: string; senha?: string };
   try {
     corpo = await req.json();
   } catch {
     return NextResponse.json({ erro: 'Dados inválidos.' }, { status: 400 });
   }
-  const email = String(corpo.email || '').trim().toLowerCase();
+  const bruto = String(corpo.email || corpo.usuario || '').trim();
   const senha = String(corpo.senha || '');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  // Um campo só: com "@" é e-mail; sem "@" é nome de usuário (a conta recebe um e-mail interno, sem recuperação por e-mail).
+  const porEmail = bruto.includes('@');
+  const usuario = porEmail ? '' : normalizarUsuario(bruto);
+  const email = porEmail ? bruto.toLowerCase() : usuario ? emailInterno(usuario) : '';
+  if (porEmail && !ehEmail(email)) {
     return NextResponse.json({ erro: 'Digite um e-mail válido.' }, { status: 400 });
+  }
+  if (!porEmail) {
+    const motivo = erroDeUsuario(usuario);
+    if (motivo) return NextResponse.json({ erro: motivo }, { status: 400 });
   }
   if (senha.length < 6) {
     return NextResponse.json({ erro: 'A senha precisa ter pelo menos 6 caracteres.' }, { status: 400 });
@@ -43,7 +52,11 @@ export async function POST(req: Request) {
   }
 
   const admin = createClient(url, chave, { auth: { persistSession: false } });
-  const { error } = await admin.auth.admin.createUser({
+  if (usuario) {
+    const { data: existe } = await admin.from('profiles').select('id').ilike('username', usuario).maybeSingle();
+    if (existe) return NextResponse.json({ erro: 'Este usuário já existe. Escolha outro.' }, { status: 409 });
+  }
+  const { data: criado, error } = await admin.auth.admin.createUser({
     email,
     password: senha,
     email_confirm: true
@@ -51,9 +64,17 @@ export async function POST(req: Request) {
   if (error) {
     const jaExiste = /already|registered|exists/i.test(error.message);
     return NextResponse.json(
-      { erro: jaExiste ? 'Este e-mail já tem conta. Use "Entrar".' : 'Não foi possível criar a conta.' },
+      { erro: jaExiste ? (usuario ? 'Este usuário já existe. Escolha outro.' : 'Este e-mail já tem conta. Use "Entrar".') : 'Não foi possível criar a conta.' },
       { status: jaExiste ? 409 : 500 }
     );
+  }
+  if (usuario && criado?.user?.id) {
+    // o perfil é criado pelo gatilho do banco; garante e grava o nome de usuário (índice único impede duplicar)
+    const { error: eU } = await admin.from('profiles').upsert({ id: criado.user.id, username: usuario, full_name: usuario });
+    if (eU) {
+      await admin.auth.admin.deleteUser(criado.user.id).catch(() => undefined);
+      return NextResponse.json({ erro: 'Este usuário já existe. Escolha outro.' }, { status: 409 });
+    }
   }
   return NextResponse.json({ ok: true });
 }

@@ -108,12 +108,12 @@ export async function GET(req: Request) {
   try {
     const pub = process.env.NEXT_PUBLIC_AVISOS_PUBLICA, priv = process.env.AVISOS_PRIVADA;
     const caiu = resultados.filter((r) => !r.ok && !jaQuebrado.has(r.chave)).length;
-    if (pub && priv && caiu >= 8) {
+    if (pub && priv && caiu >= 1) {
       webpush.setVapidDetails('mailto:avisos@cinema-em-casa.local', pub, priv);
       const { data: admins } = await db.from('profiles').select('id').eq('is_admin', true);
       const { data: subs } = await db.from('push_subscriptions').select('subscription_data').in('user_id', (admins || []).map((a: any) => a.id)).or('active.is.null,active.eq.true').limit(20);
       for (const s of subs || []) {
-        try { await webpush.sendNotification(s.subscription_data as any, JSON.stringify({ titulo: 'Atenção: vários links caíram', corpo: `${caiu} vídeos falharam na última verificação. Veja o Painel de saúde.`, url: '/admin/saude', tag: 'saude-links-alerta' })); } catch { /* inválido */ }
+        try { await webpush.sendNotification(s.subscription_data as any, JSON.stringify({ titulo: caiu >= 8 ? 'Atenção: vários links caíram' : 'Um vídeo saiu do ar', corpo: caiu >= 8 ? `${caiu} vídeos falharam na última verificação. Veja o Painel de saúde.` : `${caiu} vídeo(s) falharam na última verificação (os que não deu para reparar sozinho). Veja o Painel de saúde.`, url: '/admin/saude', tag: 'saude-links-alerta' })); } catch { /* inválido */ }
       }
     }
   } catch { /* alerta extra */ }

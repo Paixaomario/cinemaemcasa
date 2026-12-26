@@ -80,3 +80,6 @@ grant execute on function public.busca_aproximada(text) to anon, authenticated;
 -- 6) Registro de erros dos aparelhos (aplicado em melhorias_17) e search_path fixo nas funções próprias (melhorias_18):
 --    create table public.erros_cliente(...); function public.registrar_erro_cliente(...) [limite 300/dia]; cron limpeza-erros-cliente (domingo 05:10).
 --    alter function ... set search_path = public, pg_temp;   (28 funções)
+
+-- 7) Login por usuário (aplicado em melhorias_19): índice único profiles_username_lower_uq + função usuario_disponivel(text).
+-- 8) Gatilhos que corrigem link /details/ -> /download/ do archive.org em cinema.url e episodios.arquivo (melhorias_20; ver o arquivo MELHORIAS-16-gatilho-link.sql).

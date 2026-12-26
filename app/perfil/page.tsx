@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { segundosDeEspera, registrarFalha, zerarTentativas, textoEspera } from '@/lib/tentativas';
 import { EscalaTextoControle } from '@/components/EscalaTexto';
+import { NomeDeUsuario } from '@/components/NomeDeUsuario';
 import { AvatarHumano, CHAVES_AVATAR } from '@/components/AvatarHumano';
 import {
   definirPerfilAtivo,
@@ -548,6 +549,7 @@ export default function PerfilPage() {
         <a href="/juntos" className="focusable text-white/60 hover:text-gold">Assistir juntos: combinar listas de dois perfis</a>
         <button onClick={() => window.dispatchEvent(new Event('cec-instalar'))} className="focusable text-white/60 hover:text-gold">Instalar como aplicativo</button>
       </div>
+      <NomeDeUsuario />
       <div className="mt-6"><EscalaTextoControle /></div>
     </div>
   );

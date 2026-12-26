@@ -60,7 +60,8 @@ export function LoginTV() {
 
   if (!aberto) {
     return (
-      <button type="button" onClick={() => setAberto(true)} className="focusable mt-3 text-[0.8125rem] text-white/80 underline">
+      <button type="button" onClick={() => setAberto(true)} className="focusable w-full inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[.06] hover:bg-white/10 py-3 text-[0.9375rem] text-white/90 transition">
+        <i className="ti ti-qrcode text-[1.25rem] text-[#E8C97A]" aria-hidden="true" />
         Entrar com o celular (QR code)
       </button>
     );
