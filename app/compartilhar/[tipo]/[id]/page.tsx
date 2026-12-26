@@ -23,17 +23,17 @@ async function carregar(tipo: string, id: string) {
 
 export async function generateMetadata({ params }: { params: { tipo: string; id: string } }): Promise<Metadata> {
   const d = await carregar(params.tipo, params.id);
-  const imagem = `${SITE_URL}/api/og/titulo?tipo=${encodeURIComponent(params.tipo)}&id=${encodeURIComponent(params.id)}`;
+  const imagem = `${SITE_URL}/api/og/titulo?v=2&tipo=${encodeURIComponent(params.tipo)}&id=${encodeURIComponent(params.id)}`;
   const url = `${SITE_URL}/${params.tipo}/${params.id}`;
   if (!d || d.adulto) {
-    return { title: 'Cinema em Casa', description: DESCRICAO_SITE, openGraph: { title: 'Cinema em Casa', description: DESCRICAO_SITE, url: SITE_URL, siteName: 'Cinema em Casa', locale: 'pt_BR', type: 'website', images: [{ url: imagem, width: 1200, height: 630 }] }, twitter: { card: 'summary_large_image', images: [imagem] } };
+    return { title: 'Cinema em Casa', description: DESCRICAO_SITE, openGraph: { title: 'Cinema em Casa', description: DESCRICAO_SITE, url: SITE_URL, siteName: 'Cinema em Casa', locale: 'pt_BR', type: 'website', images: [{ url: imagem, width: 720, height: 378 }] }, twitter: { card: 'summary_large_image', images: [imagem] } };
   }
   const titulo = `${d.titulo}${d.ano ? ` (${d.ano})` : ''} · Cinema em Casa`;
   const desc = (d.texto ? d.texto.slice(0, 180).replace(/\s+\S*$/, '') + (d.texto.length > 180 ? '…' : '') : 'Assista no Cinema em Casa.');
   return {
     title: titulo,
     description: desc,
-    openGraph: { title: titulo, description: desc, url, siteName: 'Cinema em Casa', locale: 'pt_BR', type: params.tipo === 'series' ? 'video.tv_show' : 'video.movie', images: [{ url: imagem, width: 1200, height: 630, alt: d.titulo }] },
+    openGraph: { title: titulo, description: desc, url, siteName: 'Cinema em Casa', locale: 'pt_BR', type: params.tipo === 'series' ? 'video.tv_show' : 'video.movie', images: [{ url: imagem, width: 720, height: 378, alt: d.titulo }] },
     twitter: { card: 'summary_large_image', title: titulo, description: desc, images: [imagem] }
   };
 }

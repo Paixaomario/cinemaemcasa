@@ -48,9 +48,9 @@ export const metadata: Metadata = {
     url: SITE_URL,
     title: 'Cinema em Casa · ' + FRASE_SITE,
     description: DESCRICAO_SITE,
-    images: [{ url: '/api/og/site', width: 1200, height: 630, alt: 'Cinema em Casa — ' + FRASE_SITE }]
+    images: [{ url: '/api/og/site?v=2', width: 720, height: 378, alt: 'Cinema em Casa — ' + FRASE_SITE }]
   },
-  twitter: { card: 'summary_large_image', title: 'Cinema em Casa · ' + FRASE_SITE, description: DESCRICAO_SITE, images: ['/api/og/site'] },
+  twitter: { card: 'summary_large_image', title: 'Cinema em Casa · ' + FRASE_SITE, description: DESCRICAO_SITE, images: ['/api/og/site?v=2'] },
   appleWebApp: { capable: true, title: 'Cinema em Casa', statusBarStyle: 'black-translucent' }
 };
 

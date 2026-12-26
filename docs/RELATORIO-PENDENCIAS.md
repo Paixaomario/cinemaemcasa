@@ -28,3 +28,4 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 - Detalhe de filme/série: selo "Combina com você" (aparece após assistir 3+ filmes).
 - Convidar alguém agora gera link rastreado (`/login?ref=...`).
 - TV: login automático espera 2,5 s (digitação com controle é lenta).
+- Cartão de link: imagem reduzida (720×378, menos capas) porque o WhatsApp ignora imagens grandes; endereço da imagem mudou (`?v=2`) para furar o cache antigo. Para testar de novo: envie o link e, se ainda mostrar o cartão velho, use o depurador do Facebook ("Scrape Again").
