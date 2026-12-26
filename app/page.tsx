@@ -1,4 +1,6 @@
 import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from '@/lib/colunas';
+import { RetomarOutroAparelho } from '@/components/RetomarOutroAparelho';
+import { Saudacao } from '@/components/Saudacao';
 import { unstable_cache } from 'next/cache';
 import { supabaseServer, supabasePublic } from '@/lib/supabase/server';
 import { getHomeRecommendations } from '@/lib/recommendations';
@@ -13,7 +15,7 @@ import { HorizontalRow } from '@/components/HorizontalRow';
 import { Top10Row } from '@/components/Top10Row';
 import { getTop10, getTop10Series, getTop10Filmes, chaveFranquia, type ItemTop10 } from '@/lib/top10';
 import { unicosPorFranquia } from '@/lib/franquia';
-import { getTop10Mensal, getRecemChegados, getPorqueAssistiu, getEstreiasNoCatalogo, getSelecaoDoDia, getTerminarSaga, getGenerosFavoritos, getProgramacoes, type Programacao } from '@/lib/homeExtras';
+import { getTop10Mensal, getRecemChegados, getPorqueAssistiu, getEstreiasNoCatalogo, getSelecaoDoDia, getTerminarSaga, getGenerosFavoritos, getPorClima, getProgramacoes, type Programacao } from '@/lib/homeExtras';
 import { formatarTituloSecao } from '@/lib/titulos';
 import { normalizar } from '@/lib/categorias';
 import { getColecoes, type ItemColecao } from '@/lib/colecoes';
@@ -380,7 +382,7 @@ export default async function HomePage() {
     getProgramacoes().catch(() => [] as Programacao[])
   ]);
   // Estes blocos eram aguardados um a um (cada um esperava o anterior): agora saem todos juntos.
-  const [recomendados, saga, curtos, familia, porqueAssistiu, estreias, generosFav, topCasaBruto] = await Promise.all([
+  const [recomendados, saga, curtos, familia, porqueAssistiu, estreias, generosFav, topCasaBruto, climaChorar, climaRir, climaSuspense] = await Promise.all([
     getHomeRecommendations(null, 8),
     infantil ? Promise.resolve(null) : getTerminarSaga(perfilIdServidor()).catch(() => null),
     infantil ? Promise.resolve([]) : getSelecaoDoDia('curtos').catch(() => []),
@@ -388,7 +390,10 @@ export default async function HomePage() {
     getPorqueAssistiu(perfilIdServidor()).catch(() => null),
     infantil ? Promise.resolve([]) : getEstreiasNoCatalogo().catch(() => []),
     getGenerosFavoritos(perfilIdServidor()).catch(() => null),
-    infantil ? Promise.resolve([] as ItemTop10[]) : getTopCasa().catch(() => [] as ItemTop10[])
+    infantil ? Promise.resolve([] as ItemTop10[]) : getTopCasa().catch(() => [] as ItemTop10[]),
+    infantil ? Promise.resolve(null) : getPorClima('chorar').catch(() => null),
+    infantil ? Promise.resolve(null) : getPorClima('rir').catch(() => null),
+    infantil ? Promise.resolve(null) : getPorClima('suspense').catch(() => null)
   ]);
   const colecoes = colecoesBrutas;
   const colecaoBuscas = colecoes.find((c) => c.id === 'principais-buscas');
@@ -512,6 +517,9 @@ export default async function HomePage() {
   if (curtos.length >= 4) secaoExtra('curtos-hoje', 'Curtos para hoje (até 1h35)', curtos, 5);
   if (familia.length >= 4) secaoExtra('para-familia', 'Para ver em família', familia, 7);
   if (generosFav) secaoExtra('generos-favoritos', generosFav.titulo, generosFav.itens, 3);
+  if (climaRir) secaoExtra('clima-rir', climaRir.titulo, climaRir.itens, 8);
+  if (climaChorar) secaoExtra('clima-chorar', climaChorar.titulo, climaChorar.itens, 11);
+  if (climaSuspense) secaoExtra('clima-suspense', climaSuspense.titulo, climaSuspense.itens, 14);
 
   if (porqueAssistiu) {
     blocos.splice(Math.min(1, blocos.length), 0, {
@@ -594,6 +602,9 @@ export default async function HomePage() {
           <HeroBanner heroes={heroes} />
         </div>
       )}
+
+      <Saudacao />
+      <RetomarOutroAparelho />
 
       {continuarAssistindo.length > 0 && (
         <section className="secao-tela-cheia py-6 md:py-4">

@@ -29,3 +29,9 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 - Convidar alguém agora gera link rastreado (`/login?ref=...`).
 - TV: login automático espera 2,5 s (digitação com controle é lenta).
 - Cartão de link: imagem reduzida (720×378, menos capas) porque o WhatsApp ignora imagens grandes; endereço da imagem mudou (`?v=2`) para furar o cache antigo. Para testar de novo: envie o link e, se ainda mostrar o cartão velho, use o depurador do Facebook ("Scrape Again").
+
+## Lote premium (itens 1–16)
+- Novo: saudação + "Me surpreenda" na home; "Seu resumo do ano" (/resumo, aparece em dez/jan); coleções por clima ("Para chorar", "Para rir sem pensar", "Noite de arrepios"); cor da capa tingindo a página do título; selo TOP (nota 8,5+); capas que sobem ao passar o mouse; zoom lento no destaque; títulos em fonte Fraunces; botão "Sessão cinema" (3-2-1 + tela cheia); aviso de offline com "Tentar de novo".
+- Já existiam: abertura (splash), esqueletos de carregamento, selo NOVO, entrada suave de páginas, busca por voz, aviso de episódio novo por push.
+- Não feitos: transição "capa voando" (exige API ainda instável no Next 14), som na abertura (navegadores bloqueiam áudio automático), "continuar de outro aparelho" (a tabela de progresso não guarda o aparelho).
+- Para TESTAR NA TV: abra `/diagnostico` na TV LG; o resultado vai para a tabela erros_cliente (peça para eu ler).

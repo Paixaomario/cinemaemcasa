@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Poppins } from 'next/font/google';
+import { RastroAparelho } from '@/components/RastroAparelho';
+import { Inter, Poppins, Fraunces } from 'next/font/google';
 import './globals.css';
 import { Sidebar } from '@/components/Sidebar';
 import { BottomNav } from '@/components/BottomNav';
@@ -35,6 +36,8 @@ const poppins = Poppins({
   variable: '--font-heading',
   display: 'swap'
 });
+
+const fraunces = Fraunces({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-titulo', display: 'swap' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -74,7 +77,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${poppins.variable}`}>
+    <html lang="pt-BR" className={`${inter.variable} ${poppins.variable} ${fraunces.variable}`}>
       <head>
         <link rel="preconnect" href="https://www.youtube.com" />
         <link rel="preconnect" href="https://i.ytimg.com" />
@@ -123,6 +126,7 @@ export default function RootLayout({
             <C nome="EscalaTextoAplicar"><EscalaTextoAplicar /></C>
             <C nome="AutoManutencao"><AutoManutencao /></C>
         <C nome="MetricaAbertura"><MetricaAbertura /></C>
+        <C nome="RastroAparelho"><RastroAparelho /></C>
         <C nome="FocoMemoria"><FocoMemoria /></C>
         <C nome="ModoCinema"><ModoCinema /></C>
           </PlatformProvider>

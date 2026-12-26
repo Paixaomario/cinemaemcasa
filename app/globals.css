@@ -444,3 +444,15 @@ html[data-leg='enorme'] video::cue { font-size: 180%; }
   .login-coluna, .login-brilho, .login-entra, .login-entra-2, .login-botao-brilho::after { animation: none !important; }
 }
 html[data-tv] .login-coluna, html[data-tv] .login-brilho, html[data-tv] .login-botao-brilho::after { animation: none !important; }
+
+
+/* ===== Acabamento premium (desligado na TV e com "reduzir movimento") ===== */
+@keyframes cecKenBurns { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.07) translate(-1.2%, 0.8%); } }
+.kb { animation: cecKenBurns 22s ease-in-out infinite alternate; will-change: transform; }
+@media (hover: hover) {
+  .capa-viva { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+  .capa-viva:hover { transform: translateY(-5px) scale(1.035); box-shadow: 0 16px 34px rgba(0,0,0,.75), 0 0 0 1px rgba(232,201,122,.55); z-index: 5; }
+}
+.font-titulo { font-family: var(--font-titulo), var(--font-heading), Georgia, serif; letter-spacing: -0.01em; }
+html[data-tv] .kb, html[data-tv] .capa-viva:hover { animation: none !important; transform: none !important; }
+@media (prefers-reduced-motion: reduce) { .kb { animation: none; } .capa-viva:hover { transform: none; } }

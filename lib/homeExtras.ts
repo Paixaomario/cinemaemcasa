@@ -437,3 +437,32 @@ export async function getTerminarSaga(perfilId: string): Promise<{ titulo: strin
   }
   return null;
 }
+
+
+const CLIMAS: Record<string, { titulo: string; generos: string[] }> = {
+  chorar: { titulo: 'Para chorar', generos: ['Drama', 'Romance'] },
+  rir: { titulo: 'Para rir sem pensar', generos: ['Comédia'] },
+  suspense: { titulo: 'Noite de arrepios', generos: ['Terror', 'Crime'] }
+};
+
+/** Coleção por clima (chorar, rir, suspense): sorteia entre os mais bem avaliados de cada gênero, sem conteúdo adulto. */
+export async function getPorClima(chave: string): Promise<{ titulo: string; itens: any[] } | null> {
+  const c = CLIMAS[chave];
+  if (!c) return null;
+  const filtro = c.generos.map((g) => `category.ilike.%${g}%`).join(',');
+  const { data } = await supabasePublic
+    .from('cinema')
+    .select(COLS_CINEMA_LISTA)
+    .eq('type', 'movie')
+    .or(filtro)
+    .order('rating', { ascending: false, nullsFirst: false })
+    .limit(40);
+  const dia = Math.floor(Date.now() / 86_400_000);
+  const itens = (data || [])
+    .filter((f: Linha) => !explicitamenteAdulto(f.category) && !explicitamenteAdulto(f.genre) && !contemTermoAdulto(f.category))
+    .map((f: Linha, i: number) => ({ f, k: (i * 7919 + dia * 31 + chave.length) % 997 }))
+    .sort((a, b) => a.k - b.k)
+    .slice(0, 12)
+    .map((x) => filmeParaItem(x.f));
+  return itens.length >= 5 ? { titulo: c.titulo, itens } : null;
+}

@@ -198,7 +198,7 @@ export function TitleCard({
       ref={raizRef}
       href={href}
       prefetch={false}
-      className={`focusable relative block overflow-hidden bg-card rounded-[4px] w-full shadow-card ring-1 ring-white/10 ${
+      className={`focusable capa-viva relative block overflow-hidden bg-card rounded-[4px] w-full shadow-card ring-1 ring-white/10 ${
         tall ? 'aspect-[2/3]' : 'aspect-video'
       }`}
       onMouseEnter={aoFocar}
@@ -232,6 +232,9 @@ export function TitleCard({
         <span className="absolute top-1.5 left-0 bg-gold text-black text-[0.625rem] md:text-[0.6875rem] font-extrabold tracking-wide px-2 py-0.5 rounded-r-sm shadow">
           {epNovo ? 'NOVO EPISÓDIO' : 'NOVO'}
         </span>
+      )}
+      {!visto && !novo && !epNovo && typeof rating === 'number' && rating >= 8.5 && (
+        <span className="absolute top-1.5 right-1.5 bg-black/70 border border-gold/70 text-gold text-[0.5625rem] md:text-[0.625rem] font-extrabold tracking-wider px-1.5 py-0.5 rounded">TOP</span>
       )}
       {visto && (
         <span className="absolute top-1.5 right-1.5 bg-black/70 text-gold text-[0.625rem] md:text-[0.6875rem] font-bold px-1.5 py-0.5 rounded" aria-label="Já assistido">✓ Visto</span>

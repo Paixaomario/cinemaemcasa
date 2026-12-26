@@ -402,7 +402,7 @@ export function HeroBanner({ heroes }: Props) {
               onError={() => marcarFalha(imgRetrato)}
               src={imgRetrato}
               alt={titulo || ''}
-              className="absolute inset-0 w-full h-full object-cover md:hidden"
+              className="kb absolute inset-0 w-full h-full object-cover md:hidden"
             />
           )}
           {imgFundo && (
@@ -412,7 +412,7 @@ export function HeroBanner({ heroes }: Props) {
               onError={() => marcarFalha(imgFundo)}
               src={imgFundo}
               alt={titulo || ''}
-              className="absolute inset-0 w-full h-full object-cover hidden md:block"
+              className="kb absolute inset-0 w-full h-full object-cover hidden md:block"
             />
           )}
         </>
@@ -441,7 +441,7 @@ export function HeroBanner({ heroes }: Props) {
         </div>
       ) : (
         <div className="absolute left-5 md:left-[124px] bottom-6 md:bottom-10 right-5 md:right-1/3 pointer-events-none">
-          <h1 className="font-heading font-bold text-[1.75rem] md:text-[2.625rem] lg:text-[3rem] leading-tight mb-2 drop-shadow-lg">
+          <h1 className="font-titulo font-bold text-[1.75rem] md:text-[2.625rem] lg:text-[3rem] leading-tight mb-2 drop-shadow-lg">
             {titulo}
           </h1>
           <div className="flex items-center gap-2 text-[0.875rem] md:text-[1.0625rem] text-white/90 mb-2">

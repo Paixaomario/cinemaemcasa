@@ -1,4 +1,5 @@
 import { ContinuarSerie } from '@/components/ContinuarSerie';
+import { CorDaCapa } from '@/components/CorDaCapa';
 import { CombinaComVoce } from '@/components/CombinaComVoce';
 export const revalidate = 300;
 
@@ -99,6 +100,7 @@ export default async function SerieDetalhesPage({
           <img src={fundo} alt="" className="w-full h-full object-cover opacity-45" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/20" />
+        <CorDaCapa capa={capa} />
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/20 to-transparent" />
       </div>
       <BackButton />
@@ -113,7 +115,7 @@ export default async function SerieDetalhesPage({
         )}
 
         <div className="flex-1 flex flex-col justify-center gap-3 max-w-3xl min-[1600px]:max-w-[64rem]">
-          <h1 className="font-heading font-bold text-[clamp(2rem,4vw,5rem)] leading-[1.05]">
+          <h1 className="font-titulo font-bold text-[clamp(2rem,4vw,5rem)] leading-[1.05]">
             {titulo}
           </h1>
 

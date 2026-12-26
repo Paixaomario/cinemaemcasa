@@ -88,3 +88,6 @@ grant execute on function public.busca_aproximada(text) to anon, authenticated;
 -- tabela public.convites(id, convidante uuid, convidado uuid único, criado_em) com RLS ligada (só serviço grava)
 -- função painel_erros_cliente(p_limite int): erros de tela dos aparelhos, agrupados (só admin, via is_admin())
 -- função painel_convites(): total, últimos 30 dias e ranking de quem convidou (só admin)
+
+-- ===== melhorias_22 (já aplicada no banco): "continuar de outro aparelho" =====
+-- tabela public.progresso_aparelho(user_id, perfil_id, aparelho, rotulo, href, titulo, segundos, atualizado_em), PK (user_id, perfil_id), RLS: cada conta só vê/grava a própria linha

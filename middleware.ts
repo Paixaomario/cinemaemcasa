@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 // /redefinir-senha. Só olha o cookie (sem chamar o Supabase), então é leve
 // e fica dentro do plano gratuito. A checagem completa é feita no navegador
 // (GuardaPerfil), que também exige o perfil escolhido.
-const LIVRES = ['/login', '/redefinir-senha'];
+const LIVRES = ['/login', '/redefinir-senha', '/diagnostico'];
 // Robôs de PRÉVIA de link (WhatsApp, Telegram, Facebook, X, Discord...): em /filmes/ID e /series/ID recebem uma página mínima só
 // com nome, sinopse e imagem do título (o cartão do link) — nunca o catálogo nem a tela de detalhes.
 const ROBO_PREVIA = /whatsapp|telegrambot|facebookexternalhit|facebot|twitterbot|discordbot|slackbot|linkedinbot|skypeuripreview|pinterest|embedly|vkshare|line-poker|signal|viber|iMessage|redditbot/i;
