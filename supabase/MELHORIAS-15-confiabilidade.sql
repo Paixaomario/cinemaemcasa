@@ -67,3 +67,16 @@ language sql stable set search_path = public, extensions as $$
      where length(p_termo) >= 3 and p_termo <% s.titulo order by 3 desc limit 15);
 $$;
 grant execute on function public.busca_aproximada(text) to anon, authenticated;
+
+-- 5) Limpeza semanal automática (já agendada no banco): mantém o plano gratuito longe do limite de espaço.
+-- select cron.schedule('limpeza-semanal', '0 5 * * 0', $job$
+--   delete from public.metricas_abertura where criado_em < now() - interval '30 days';
+--   delete from public.erros_player where criado_em < now() - interval '30 days';
+--   delete from public.tentativas_login where criado_em < now() - interval '7 days';
+--   delete from public.vinculos_tv where criado_em < now() - interval '1 day';
+--   delete from public.avisos_enviados where enviado_em < now() - interval '120 days';
+-- $job$);
+
+-- 6) Registro de erros dos aparelhos (aplicado em melhorias_17) e search_path fixo nas funções próprias (melhorias_18):
+--    create table public.erros_cliente(...); function public.registrar_erro_cliente(...) [limite 300/dia]; cron limpeza-erros-cliente (domingo 05:10).
+--    alter function ... set search_path = public, pg_temp;   (28 funções)

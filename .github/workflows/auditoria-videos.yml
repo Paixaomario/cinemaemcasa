@@ -1,0 +1,39 @@
+# Auditoria de vídeo de TODO o catálogo (filmes + episódios), rodando nos servidores do GitHub
+# (que alcançam o Archive.org). Só LÊ os links; grava os problemas na tabela video_revisao
+# (a Home deixa de sugerir os mortos) e guarda o relatório CSV como "artifact" privado (30 dias).
+# Usa os MESMOS 2 secrets do backup semanal: NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.
+# Para rodar agora: aba Actions > "Auditoria de vídeos" > Run workflow.
+name: Auditoria de vídeos
+on:
+  workflow_dispatch:
+    inputs:
+      novos:
+        description: 'Só os N títulos mais recentes (0 = catálogo inteiro)'
+        default: '0'
+  schedule:
+    - cron: '0 7 1 * *' # todo dia 1º do mês
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Auditar
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NOVOS: ${{ github.event.inputs.novos || '0' }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then echo "Secrets não criados: veja GUIA-TAREFAS-MANUAIS.md"; exit 0; fi
+          node scripts/auditar-codec.mjs --gravar --pausa=300 --novos="$NOVOS"
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('auditoria-video.csv') != '' }}
+        with:
+          name: auditoria-video
+          path: |
+            auditoria-video.csv
+            auditoria-video.json
+          retention-days: 30

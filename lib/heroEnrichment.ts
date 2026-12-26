@@ -1,5 +1,6 @@
 import { getBackdropDoTMDB, getOrigemDoTMDB, getTrailerYoutubeDoTMDB } from './tmdb';
-import { limparTituloExibicao, qualidadeMaximaTMDB } from './exibicao';
+import { limparTituloExibicao } from './exibicao';
+import { imagemGrande as qualidadeMaximaTMDB } from './aparelhoServidor';
 import type { Cinema } from './types';
 
 export interface HeroData extends Cinema {

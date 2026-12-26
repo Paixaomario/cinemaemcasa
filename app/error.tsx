@@ -1,6 +1,7 @@
 'use client';
 
 import * as Sentry from '@sentry/nextjs';
+import { registrarErroCliente } from '@/lib/erroCliente';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
@@ -16,6 +17,7 @@ export default function ErroPagina({ error, reset }: { error: Error & { digest?:
 
   useEffect(() => {
     Sentry.captureException(error);
+    registrarErroCliente('pagina', error);
     // Versão antiga do site no aparelho (arquivo que não existe mais): limpa e recarrega 1 vez, sozinho.
     const msg = String(error?.message || '');
     if (/ChunkLoadError|Loading chunk|Failed to fetch dynamically|Importing a module script failed|error loading dynamically/i.test(msg)) {

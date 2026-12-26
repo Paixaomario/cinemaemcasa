@@ -21,6 +21,7 @@ import { TeclaVoltar } from '@/components/TeclaVoltar';
 import { ModoDescanso } from '@/components/ModoDescanso';
 import { GuardaPerfil } from '@/components/GuardaPerfil';
 import { NovidadesSino } from '@/components/NovidadesSino';
+import { CaixaSegura as C } from '@/components/CaixaSegura';
 
 // Agente de layout: fontes oficiais do sistema. Inter para textos
 // corridos (legível em qualquer tamanho de tela) e Poppins (mais
@@ -89,27 +90,27 @@ export default function RootLayout({
         <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[300] focus:bg-gold focus:text-black focus:px-4 focus:py-2 focus:rounded">
           Pular para o conteúdo
         </a>
-        <SplashScreen />
+        <C nome="SplashScreen"><SplashScreen /></C>
         <HeroPreviewProvider>
           <PlatformProvider>
-            <Sidebar />
+            <C nome="Sidebar"><Sidebar /></C>
             <main id="conteudo" className="desk:pl-[var(--sb-w)] pb-24 desk:pb-0">{children}</main>
-            <BottomNav />
-            <AvisoOffline />
-            <InstalarApp />
-            <GuardaPerfil />
-            <ModoDescanso />
-            <TeclaVoltar />
-            <LimiteTelas />
-            <NovidadesSino />
-            <MiniPlayer />
-            <AlertaConta />
-            <ReceptorControle />
-            <EscalaTextoAplicar />
-            <AutoManutencao />
-        <MetricaAbertura />
-        <FocoMemoria />
-        <ModoCinema />
+            <C nome="BottomNav"><BottomNav /></C>
+            <C nome="AvisoOffline"><AvisoOffline /></C>
+            <C nome="InstalarApp"><InstalarApp /></C>
+            <C nome="GuardaPerfil"><GuardaPerfil /></C>
+            <C nome="ModoDescanso"><ModoDescanso /></C>
+            <C nome="TeclaVoltar"><TeclaVoltar /></C>
+            <C nome="LimiteTelas"><LimiteTelas /></C>
+            <C nome="NovidadesSino"><NovidadesSino /></C>
+            <C nome="MiniPlayer"><MiniPlayer /></C>
+            <C nome="AlertaConta"><AlertaConta /></C>
+            <C nome="ReceptorControle"><ReceptorControle /></C>
+            <C nome="EscalaTextoAplicar"><EscalaTextoAplicar /></C>
+            <C nome="AutoManutencao"><AutoManutencao /></C>
+        <C nome="MetricaAbertura"><MetricaAbertura /></C>
+        <C nome="FocoMemoria"><FocoMemoria /></C>
+        <C nome="ModoCinema"><ModoCinema /></C>
           </PlatformProvider>
         </HeroPreviewProvider>
       </body>

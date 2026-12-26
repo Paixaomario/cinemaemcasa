@@ -4,7 +4,8 @@ export const revalidate = 300;
 
 import { supabasePublic } from '@/lib/supabase/server';
 import { getMetadadosDoTMDB } from '@/lib/tmdb';
-import { limparTituloExibicao, qualidadeMaximaTMDB } from '@/lib/exibicao';
+import { limparTituloExibicao } from '@/lib/exibicao';
+import { imagemGrande as qualidadeMaximaTMDB } from '@/lib/aparelhoServidor';
 import { HorizontalRow } from '@/components/HorizontalRow';
 import { BackButton } from '@/components/BackButton';
 import { GuardaModoInfantil } from '@/components/GuardaModoInfantil';

@@ -12,6 +12,9 @@ function embaralhar<T>(lista: T[]): T[] {
   return copia;
 }
 
+// Quantidade de linhas por filtro: guardada 10 min na memória da função (muda raramente; poupa 1 consulta por seção).
+const contagens = new Map<string, { n: number; ate: number }>();
+
 interface Opcoes {
   quantidade: number;
   tipo?: 'movie' | 'series';
@@ -47,8 +50,15 @@ export async function amostrarCinema(// eslint-disable-next-line @typescript-esl
     return q;
   };
 
-  const { count } = await montar(true);
-  const total = count ?? 0;
+  const chaveContagem = JSON.stringify([tipo, categorias, semAdulto]);
+  let total = 0;
+  const guardada = contagens.get(chaveContagem);
+  if (guardada && guardada.ate > Date.now()) total = guardada.n;
+  else {
+    const { count } = await montar(true);
+    total = count ?? 0;
+    if (total > 0) contagens.set(chaveContagem, { n: total, ate: Date.now() + 10 * 60_000 });
+  }
   if (total === 0) return [];
 
   const maxInicio = Math.max(0, total - janela);

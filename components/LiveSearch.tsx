@@ -323,6 +323,22 @@ export function LiveSearch() {
         )}
       </div>
 
+      {!termo.trim() && !temFiltro && (
+        <div className="mb-4">
+          <p className="text-[clamp(0.875rem,1.1vw,1.5rem)] text-textmuted mb-2">Explore por gênero</p>
+          <div className="flex flex-wrap gap-2">
+            {['Ação', 'Comédia', 'Drama', 'Animação', 'Aventura', 'Ficção científica', 'Romance', 'Documentário', 'Infantil', 'Terror']
+              .filter((g) => !(filtroAdultoCliente() && contemTermoAdulto(g)))
+              .map((g) => (
+                <button key={g} type="button" onClick={() => setGenero(g)}
+                  className="focusable rounded-full border border-white/25 px-3 py-1.5 text-white/90 text-[clamp(0.875rem,1.1vw,1.5rem)]">
+                  {g}
+                </button>
+              ))}
+          </div>
+        </div>
+      )}
+
       {anoIncompleto && <p className="text-[clamp(1rem,1.4vw,2rem)] text-textmuted">Digite o ano com 2 (AA) ou 4 dígitos (AAAA).</p>}
       {(termo.trim() || temFiltro) && !anoIncompleto && !buscando && resultados.length === 0 && (
         <p className="text-[clamp(1rem,1.4vw,2rem)] text-textmuted">

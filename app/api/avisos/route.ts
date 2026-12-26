@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import * as webpush from 'web-push';
 import { souAdmin } from '@/lib/adminServidor';
+import { verificarLentidao } from '@/lib/alertaAdmin';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -26,6 +27,7 @@ export async function GET(req: Request) {
 
   const admin = createClient(url, servico, { auth: { persistSession: false } });
   webpush.setVapidDetails('mailto:avisos@cinema-em-casa.local', pub, priv);
+  if (!teste) await verificarLentidao(admin); // alerta ao admin se a abertura estiver lenta (1x por dia)
   // Pedidos atendidos: avisa SÓ quem pediu (coluna avisado criada no MELHORIAS-7.sql; sem ela, ignora).
   let pedidosAvisados = 0;
   if (!teste) {

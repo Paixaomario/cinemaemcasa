@@ -1,6 +1,7 @@
 'use client';
 
 import * as Sentry from '@sentry/nextjs';
+import { registrarErroCliente } from '@/lib/erroCliente';
 import { useEffect } from 'react';
 import { limparCachesEAtualizar } from '@/lib/manutencao';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -8,7 +9,7 @@ import { supabaseBrowser } from '@/lib/supabase/client';
 // Erro na tela de perfis: mostra o motivo (para corrigir de verdade), e os botões FUNCIONAM:
 // recarregar limpa o cache do aparelho; "Sair e entrar de novo" refaz a sessão.
 export default function ErroPerfil({ error }: { error: Error & { digest?: string } }) {
-  useEffect(() => { Sentry.captureException(error); }, [error]);
+  useEffect(() => { Sentry.captureException(error); registrarErroCliente('perfil', error); }, [error]);
   const recarregar = () => { limparCachesEAtualizar().finally(() => window.location.reload()); };
   const sair = async () => {
     try { await supabaseBrowser.auth.signOut(); } catch { /* ok */ }

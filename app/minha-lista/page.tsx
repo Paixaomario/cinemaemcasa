@@ -59,7 +59,11 @@ export default async function MinhaListaPage() {
       : Promise.resolve([] as Serie[])
   ]);
 
+  // posição na lista (0 = adicionado mais recentemente): a consulta por ids não preserva a ordem
+  const posicao = new Map<string, number>((favoritos || []).map((f: any, i: number) => [`${f.content_type === 'series' ? 'series' : 'movie'}:${f.content_id}`, i]));
+
   const itensFilme = filmes.map((f) => ({
+    ordem: posicao.get(`movie:${f.id}`) ?? 9999,
     id: f.id,
     href: `/filmes/${f.id}`,
     titulo: f.titulo,
@@ -71,6 +75,7 @@ export default async function MinhaListaPage() {
   }));
 
   const itensSerie = series.map((s) => ({
+    ordem: posicao.get(`series:${s.id_n}`) ?? 9999,
     id: s.id_n,
     href: `/series/${s.id_n}`,
     titulo: s.titulo || '',
