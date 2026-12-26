@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Logo } from './Logo';
@@ -29,6 +29,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const [forcarFechado, setForcarFechado] = useState(false);
   const { pedidos } = useAdmin();
+  const asideRef = useRef<HTMLElement>(null);
   const [perfil, setPerfil] = useState<{ avatar: string; foto?: string | null } | null>(null);
   useEffect(() => {
     const p = lerPerfilAtivo();
@@ -37,6 +38,21 @@ export function Sidebar() {
 
   useEffect(() => {
     setForcarFechado(false);
+  }, [pathname]);
+
+  // Largura aberta = ícone + maior nome do menu + 3px: mede o texto de verdade (qualquer fonte/tamanho/idioma).
+  useEffect(() => {
+    const medir = () => {
+      const el = asideRef.current;
+      if (!el) return;
+      let max = 0;
+      el.querySelectorAll<HTMLElement>('[data-sb-label]').forEach((n) => { max = Math.max(max, n.scrollWidth); });
+      if (max > 0) el.style.setProperty('--sb-lab', `${Math.ceil(max) + 1}px`);
+    };
+    medir();
+    const t = setTimeout(medir, 600);
+    (document as any).fonts?.ready?.then(medir).catch(() => undefined);
+    return () => clearTimeout(t);
   }, [pathname]);
 
   if (pathname.includes('/assistir') || ['/login', '/perfil', '/redefinir-senha'].some((p) => pathname.startsWith(p))) return null;
@@ -48,12 +64,13 @@ export function Sidebar() {
 
   return (
     <aside
+      ref={asideRef}
       onMouseLeave={() => setForcarFechado(false)}
       style={forcarFechado ? { width: 'var(--sb-w)' } : undefined}
       className="
         group hidden desk:flex desk:flex-col desk:justify-between
         fixed top-0 bottom-0 left-0 z-[130]
-        w-[var(--sb-w)] hover:w-[12rem] focus-within:w-[12rem]
+        w-[var(--sb-w)] hover:w-[calc(var(--sb-w)+12px+var(--sb-lab,7.5rem))] focus-within:w-[calc(var(--sb-w)+12px+var(--sb-lab,7.5rem))]
         transition-[width] duration-300 ease-out
         bg-black/70 backdrop-blur-md
         py-[clamp(0.25rem,1.2vh,1rem)] overflow-hidden overscroll-contain
@@ -91,12 +108,12 @@ export function Sidebar() {
                   active ? 'bg-accent/70 text-white border-l-2 border-gold' : 'text-white/90 hover:text-white'
                 }`}
               >
-                <i className={`ti ti-${item.icon} text-[clamp(1.2rem,3.4vh,1.875rem)] shrink-0 text-white w-[clamp(1.6rem,3.6vh,2rem)] text-center`} aria-hidden="true" />
+                <i className={`ti ti-${item.icon} text-[calc(clamp(1.2rem,3.4vh,1.875rem)+7px)] shrink-0 text-white w-[var(--sb-ic)] text-center`} aria-hidden="true" />
                 <span
                   className="
-                    max-w-0 opacity-0 overflow-hidden
-                    group-hover:max-w-[7.5rem] group-hover:opacity-100
-                    group-focus-within:max-w-[7.5rem] group-focus-within:opacity-100
+                    data-sb-label max-w-0 opacity-0 overflow-hidden
+                    group-hover:max-w-[12rem] group-hover:opacity-100
+                    group-focus-within:max-w-[12rem] group-focus-within:opacity-100
                     transition-all duration-300
                   "
                 >
@@ -114,15 +131,15 @@ export function Sidebar() {
           onClick={aoClicarItem}
           className="focusable flex items-center gap-3 pl-[3px] pr-[3px] py-[clamp(0.15rem,0.9vh,0.75rem)] text-sm text-white/90 hover:text-white whitespace-nowrap"
         >
-          <span className="relative shrink-0 w-[clamp(1.6rem,3.6vh,2rem)] text-center">
-            <i className="ti ti-settings text-[clamp(1.2rem,3.4vh,1.875rem)] text-white" aria-hidden="true" />
+          <span className="relative shrink-0 w-[var(--sb-ic)] text-center">
+            <i className="ti ti-settings text-[calc(clamp(1.2rem,3.4vh,1.875rem)+7px)] text-white" aria-hidden="true" />
             <Bolinha n={pedidos} />
           </span>
           <span
             className="
-              max-w-0 opacity-0 overflow-hidden
-              group-hover:max-w-[7.5rem] group-hover:opacity-100
-              group-focus-within:max-w-[7.5rem] group-focus-within:opacity-100
+              data-sb-label max-w-0 opacity-0 overflow-hidden
+              group-hover:max-w-[12rem] group-hover:opacity-100
+              group-focus-within:max-w-[12rem] group-focus-within:opacity-100
               transition-all duration-300
             "
           >
@@ -135,7 +152,7 @@ export function Sidebar() {
           className="focusable flex items-center gap-3 pl-[3px] pr-[3px] py-[clamp(0.15rem,0.9vh,0.75rem)] text-sm text-white/90 hover:text-white whitespace-nowrap"
         >
           {/* ícone do perfil = avatar ou foto escolhida pelo usuário */}
-          <span className="w-[clamp(1.6rem,3.6vh,2rem)] h-[clamp(1.6rem,3.6vh,2rem)] rounded-full bg-accent flex items-center justify-center shrink-0 overflow-hidden">
+          <span className="w-[var(--sb-ic)] h-[var(--sb-ic)] rounded-full bg-accent flex items-center justify-center shrink-0 overflow-hidden">
             {perfil?.foto ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={perfil.foto} alt="" className="w-full h-full object-cover" />
@@ -147,9 +164,9 @@ export function Sidebar() {
           </span>
           <span
             className="
-              max-w-0 opacity-0 overflow-hidden
-              group-hover:max-w-[7.5rem] group-hover:opacity-100
-              group-focus-within:max-w-[7.5rem] group-focus-within:opacity-100
+              data-sb-label max-w-0 opacity-0 overflow-hidden
+              group-hover:max-w-[12rem] group-hover:opacity-100
+              group-focus-within:max-w-[12rem] group-focus-within:opacity-100
               transition-all duration-300
             "
           >

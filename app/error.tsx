@@ -20,7 +20,7 @@ export default function ErroPagina({ error, reset }: { error: Error & { digest?:
     registrarErroCliente('pagina', error);
     // Versão antiga do site no aparelho (arquivo que não existe mais): limpa e recarrega 1 vez, sozinho.
     const msg = String(error?.message || '');
-    if (/ChunkLoadError|Loading chunk|Failed to fetch dynamically|Importing a module script failed|error loading dynamically/i.test(msg)) {
+    if (/ChunkLoadError|Loading chunk|Failed to fetch dynamically|Importing a module script failed|error loading dynamically|Connection closed|Error in input stream|Failed to fetch RSC/i.test(msg)) {
       try {
         if (!sessionStorage.getItem('cec-recarga-chunk')) {
           sessionStorage.setItem('cec-recarga-chunk', '1');

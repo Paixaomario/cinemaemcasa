@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Largura da barra lateral recolhida: o maior ícone (avatar) + 3px de cada lado. */
-:root { --sb-w: calc(clamp(1.6rem, 3.6vh, 2rem) + 6px); }
+:root { --sb-ic: calc(clamp(1.6rem, 3.6vh, 2rem) + 7px); --sb-w: calc(var(--sb-ic) + 6px); }
 
 html,
 body {

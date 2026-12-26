@@ -1,5 +1,6 @@
 import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { unstable_cache } from 'next/cache';
+import { createClient } from '@supabase/supabase-js';
 import { tmdbFetch as tmdbFetchBase } from './tmdb';
 
 // Coleções (livros, prisão, prêmios…) fazem MUITAS chamadas ao TMDB: precisam de mais tempo que uma página comum.
@@ -29,11 +30,14 @@ export interface ItemColecao {
 type Alvo = { id: number; tipo: 'movie' | 'series' };
 
 /** Resolve nomes de palavras-chave do TMDB (ex.: "prison") para ids, exigindo nome idêntico. */
-async function idsDePalavrasChave(nomes: string[]): Promise<number[]> {
+async function idsDePalavrasChave(nomes: (string | number)[]): Promise<number[]> {
   const achados = await Promise.all(
     nomes.map(async (nome) => {
+      if (typeof nome === 'number') return nome; // id fixo do TMDB: não depende do nome (o TMDB renomeia palavras-chave)
       const d = await tmdbFetch(`/search/keyword?query=${encodeURIComponent(nome)}`);
-      const exato = (d?.results || []).find((k: { name: string }) => k.name.toLowerCase() === nome.toLowerCase());
+      const lista = (d?.results || []) as { id: number; name: string }[];
+      const alvo = nome.toLowerCase();
+      const exato = lista.find((k) => k.name.toLowerCase() === alvo) || lista.find((k) => k.name.toLowerCase().startsWith(alvo));
       return exato?.id as number | undefined;
     })
   );
@@ -124,17 +128,17 @@ function intercalar(a: Alvo[], b: Alvo[]): Alvo[] {
   return r;
 }
 
-async function porPalavrasChave(nomes: string[], extra = 'vote_count.gte=150&sort_by=popularity.desc'): Promise<ItemColecao[]> {
+async function porPalavrasChave(nomes: (string | number)[], extra = 'vote_count.gte=150&sort_by=popularity.desc'): Promise<Alvo[]> {
   const ids = await idsDePalavrasChave(nomes);
   if (ids.length === 0) return [];
   const kw = `with_keywords=${ids.join('|')}`;
   const [f, s] = await Promise.all([descobrir('movie', `${kw}&${extra}`), descobrir('tv', `${kw}&${extra}`)]);
-  return cruzarComBanco(intercalar(alvosDe(f, 'movie'), alvosDe(s, 'series')));
+  return intercalar(alvosDe(f, 'movie'), alvosDe(s, 'series'));
 }
 
 // ---------------------------------------------------------------- coleções
 
-async function principaisBuscas() {
+async function principaisBuscas(): Promise<Alvo[]> {
   // O TMDB não informa "o que mais se pesquisa"; usamos o que está em
   // alta na semana (a melhor aproximação pública disponível).
   const [f, s] = await Promise.all([
@@ -147,10 +151,11 @@ async function principaisBuscas() {
   ]);
   const fl = [...(f?.results || []), ...(p2[0]?.results || [])];
   const sl = [...(s?.results || []), ...(p2[1]?.results || [])];
-  return cruzarComBanco(intercalar(alvosDe(fl, 'movie'), alvosDe(sl, 'series')));
+  return intercalar(alvosDe(fl, 'movie'), alvosDe(sl, 'series'));
 }
 
-const baseadosEmLivros = () => porPalavrasChave(['based on novel or book']);
+// 818 = "based on novel or book" no TMDB (id fixo) + o nome como reforço.
+const baseadosEmLivros = () => porPalavrasChave([818, 'based on novel']);
 const contraOSistema = () =>
   porPalavrasChave(['corruption', 'conspiracy', 'whistleblower', 'rebellion', 'political corruption']);
 const topPrisao = () =>
@@ -159,7 +164,7 @@ const topPrisao = () =>
 const mexemComAGente = () =>
   porPalavrasChave(['tearjerker', 'heartbreaking', 'grief', 'loss of loved one', 'emotional'], 'vote_count.gte=300&vote_average.gte=7&sort_by=vote_average.desc');
 
-async function emmyEOscar(): Promise<ItemColecao[]> {
+async function emmyEOscar(): Promise<Alvo[]> {
   const todos = [
     ...(premiados.oscar_melhor_filme_indicados as { t: string; a: number; tipo: string }[]),
     ...(premiados.emmy_melhor_serie_vencedoras as { t: string; a: number; tipo: string }[])
@@ -175,37 +180,59 @@ async function emmyEOscar(): Promise<ItemColecao[]> {
       })
     )
   ).filter((x): x is Alvo => !!x);
-  return cruzarComBanco(alvos, 30);
+  return alvos;
 }
 
-export const COLECOES = [
+export const COLECOES: { id: string; titulo: string; fn: () => Promise<Alvo[]>; limite?: number }[] = [
   { id: 'principais-buscas', titulo: 'Principais buscas', fn: principaisBuscas },
   { id: 'baseados-livros', titulo: 'Baseados em livros', fn: baseadosEmLivros },
   { id: 'contra-o-sistema', titulo: 'Contra o sistema', fn: contraOSistema },
   { id: 'mexem-com-a-gente', titulo: 'Mexem com a gente', fn: mexemComAGente },
   { id: 'top-prisao', titulo: 'Top sobre prisão', fn: topPrisao },
-  { id: 'emmy-oscar', titulo: 'Emmy e Oscar', fn: emmyEOscar }
-] as const;
+  { id: 'emmy-oscar', titulo: 'Emmy e Oscar', fn: emmyEOscar, limite: 30 }
+];
 
 /**
  * Todas as coleções, em cache de 12h (Oscar/Emmy: 7 dias no TMDB via
  * revalidate do fetch). Cada coleção custa ~6 chamadas ao TMDB e 2 ao
  * Supabase UMA vez a cada 12h — dentro do plano gratuito.
  */
+// Reserva: a última lista boa (ids do TMDB) fica salva no Supabase (tabela colecoes_salvas). Se o TMDB falhar
+// ou vier vazio, a seção continua aparecendo — cruzada com o banco ATUAL — e o motivo da falha fica em `diag`.
+function adminSb() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, chave = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return url && chave ? createClient(url, chave, { auth: { persistSession: false } }) : null;
+}
+
+async function resolverColecao(c: (typeof COLECOES)[number]): Promise<ItemColecao[]> {
+  const admin = adminSb();
+  let alvos: Alvo[] = [];
+  let diag = '';
+  try { alvos = await c.fn(); diag = `tmdb:${alvos.length}`; } catch (e) { diag = 'erro:' + String((e as Error)?.message || e).slice(0, 120); }
+  let itens = alvos.length ? await cruzarComBanco(alvos, c.limite ?? 20) : [];
+  diag += ` banco:${itens.length}`;
+  if (alvos.length && itens.length >= 3 && admin) {
+    try { await admin.from('colecoes_salvas').upsert({ id: c.id, alvos, diag, atualizado_em: new Date().toISOString() }); } catch { /* ok */ }
+  }
+  if (itens.length < 3 && admin) {
+    try {
+      const { data } = await admin.from('colecoes_salvas').select('alvos').eq('id', c.id).maybeSingle();
+      const salvos = (data?.alvos || []) as Alvo[];
+      if (salvos.length) itens = await cruzarComBanco(salvos, c.limite ?? 20);
+      diag += ` reserva:${itens.length}`;
+    } catch { /* ok */ }
+    try { await admin.from('colecoes_salvas').upsert({ id: c.id + ':diag', alvos: [], diag, atualizado_em: new Date().toISOString() }); } catch { /* ok */ }
+  }
+  if (itens.length < 3) throw new Error('coleção vazia: não guardar no cache');
+  return itens;
+}
+
 // Cada coleção tem o PRÓPRIO cache: se uma vier vazia/com falha, o erro impede de gravar no cache
 // (o unstable_cache não guarda quando a função falha) e ela é tentada de novo na próxima abertura.
 const colecoesEmCache = COLECOES.map((c) => ({
   id: c.id,
   titulo: c.titulo,
-  ler: unstable_cache(
-    async () => {
-      const itens = await c.fn();
-      if (itens.length < 3) throw new Error('coleção vazia: não guardar no cache');
-      return itens;
-    },
-    ['colecao-v2', c.id],
-    { revalidate: 43200 }
-  )
+  ler: unstable_cache(() => resolverColecao(c), ['colecao-v3', c.id], { revalidate: 43200 })
 }));
 
 export async function getColecoes() {
