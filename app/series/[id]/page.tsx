@@ -1,4 +1,5 @@
 import { ContinuarSerie } from '@/components/ContinuarSerie';
+import { getLogoTitulo } from '@/lib/tmdbLogo';
 import { CorDaCapa } from '@/components/CorDaCapa';
 import { CombinaComVoce } from '@/components/CombinaComVoce';
 export const revalidate = 300;
@@ -80,6 +81,7 @@ export default async function SerieDetalhesPage({
   }
 
   const reforco = serie.tmdb_id ? await getMetadadosDoTMDB(serie.tmdb_id, 'series') : null;
+  const logoTitulo = await getLogoTitulo(serie.tmdb_id, 'series').catch(() => null);
 
   const titulo = limparTituloExibicao(serie.titulo || '');
   const fundo = qualidadeMaximaTMDB(serie.banner) || reforco?.backdrop;
@@ -115,9 +117,17 @@ export default async function SerieDetalhesPage({
         )}
 
         <div className="flex-1 flex flex-col justify-center gap-3 max-w-3xl min-[1600px]:max-w-[64rem]">
-          <h1 className="font-titulo font-bold text-[clamp(2rem,4vw,5rem)] leading-[1.05]">
-            {titulo}
-          </h1>
+          {logoTitulo ? (
+            <>
+              <h1 className="sr-only">{titulo}</h1>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={logoTitulo} alt={titulo} className="max-h-[clamp(5rem,14vw,11rem)] w-auto max-w-[min(100%,34rem)] object-contain object-left drop-shadow-[0_4px_18px_rgba(0,0,0,0.8)]" />
+            </>
+          ) : (
+            <h1 className="font-titulo font-bold text-[clamp(2rem,4vw,5rem)] leading-[1.05]">
+              {titulo}
+            </h1>
+          )}
 
           <p className="text-[clamp(1.05rem,1.5vw,1.9rem)] text-white/80">{serie.ano}</p>
 

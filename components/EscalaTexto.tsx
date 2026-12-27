@@ -39,10 +39,12 @@ function Interruptor({ chave, rotulo }: { chave: string; rotulo: string }) {
 export function EscalaTextoControle() {
   const [atual, setAtual] = useState('');
   const [economia, setEconomia] = useState(false);
+  const [claro, setClaro] = useState(false);
   const [leg, setLeg] = useState('');
   useEffect(() => { try { setLeg(localStorage.getItem('cec-leg') || ''); } catch { /* ok */ } }, []);
   const escolherLeg = (v: string) => { setLeg(v); aplicarLegenda(v); try { localStorage.setItem('cec-leg', v); } catch { /* ok */ } };
-  useEffect(() => { try { setEconomia(localStorage.getItem('cec-economia') === '1'); } catch { /* ok */ } }, []);
+  useEffect(() => { try { setEconomia(localStorage.getItem('cec-economia') === '1'); setClaro(localStorage.getItem('cec-tema') === 'claro'); } catch { /* ok */ } }, []);
+  const alternarTema = () => { const v = !claro; setClaro(v); try { localStorage.setItem('cec-tema', v ? 'claro' : 'escuro'); } catch { /* ok */ } if (v) document.documentElement.setAttribute('data-tema', 'claro'); else document.documentElement.removeAttribute('data-tema'); };
   const alternarEconomia = () => { const v = !economia; setEconomia(v); try { localStorage.setItem('cec-economia', v ? '1' : '0'); } catch { /* ok */ } };
   useEffect(() => { try { setAtual(localStorage.getItem(CHAVE) || ''); } catch { /* ok */ } }, []);
   const escolher = (v: string) => { setAtual(v); aplicar(v); try { localStorage.setItem(CHAVE, v); } catch { /* ok */ } };
@@ -65,6 +67,9 @@ export function EscalaTextoControle() {
           <button key={v} onClick={() => escolherLeg(v)} aria-pressed={leg === v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${leg === v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{r}</button>
         ))}
       </div>
+      <button onClick={alternarTema} aria-pressed={claro} className={`focusable mt-2 px-4 py-2 rounded-card text-[1rem] ${claro ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>
+        Tema claro (experimental): {claro ? 'ligado' : 'desligado'}
+      </button>
       <button onClick={alternarEconomia} aria-pressed={economia} className={`focusable mt-2 px-4 py-2 rounded-card text-[1rem] ${economia ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>
         Economia de dados: {economia ? 'ligada (sem trailers em vídeo; vale após recarregar)' : 'desligada'}
       </button>

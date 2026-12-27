@@ -6,22 +6,35 @@
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/original';
 
+/** Último motivo de falha do TMDB (para diagnóstico: aparece no `diag` das coleções). */
+export let ultimoErroTmdb = '';
+
+/**
+ * Tenta todas as credenciais que existirem no ambiente (token de leitura v4 em qualquer um dos nomes e, por último,
+ * a chave v3 por parâmetro). Se uma estiver errada/expirada, usa a próxima — assim uma variável mal preenchida não derruba as coleções.
+ */
 export async function tmdbFetch(path: string, tempoMs = 4000) {
-  const token = process.env.TMDB_API_READ_TOKEN || process.env.NEXT_PUBLIC_TMDB_TOKEN;
-  if (!token) return null;
+  const tokens = Array.from(new Set([process.env.TMDB_API_READ_TOKEN, process.env.TMDB_ACCESS_TOKEN, process.env.NEXT_PUBLIC_TMDB_TOKEN].map((t) => (t || '').trim()).filter(Boolean)));
+  const chaveV3 = (process.env.NEXT_PUBLIC_TMDB_API_KEY || '').trim();
+  if (!tokens.length && !chaveV3) { ultimoErroTmdb = 'sem credencial'; return null; }
 
   // Nunca derruba a página: falha de rede, tempo esgotado (4 s por padrão) ou resposta inválida do TMDB = "sem dados extras".
-  try {
-    const res = await fetch(`${TMDB_BASE}${path}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(tempoMs)
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
+  const tentativas: { url: string; headers: Record<string, string> }[] = [
+    ...tokens.map((t) => ({ url: `${TMDB_BASE}${path}`, headers: { Authorization: `Bearer ${t}` } })),
+    ...(chaveV3 ? [{ url: `${TMDB_BASE}${path}${path.includes('?') ? '&' : '?'}api_key=${encodeURIComponent(chaveV3)}`, headers: {} as Record<string, string> }] : [])
+  ];
+  for (const t of tentativas) {
+    try {
+      const res = await fetch(t.url, { headers: t.headers, next: { revalidate: 3600 }, signal: AbortSignal.timeout(tempoMs) });
+      if (res.ok) { ultimoErroTmdb = ''; return await res.json(); }
+      ultimoErroTmdb = `http ${res.status}`;
+      if (res.status !== 401 && res.status !== 403) return null; // erro que não é de credencial: outra chave não ajuda
+    } catch (e) {
+      ultimoErroTmdb = 'rede: ' + String((e as Error)?.name || e).slice(0, 40);
+      return null;
+    }
   }
+  return null;
 }
 
 /**

@@ -198,7 +198,7 @@ export function TitleCard({
       ref={raizRef}
       href={href}
       prefetch={false}
-      className={`focusable capa-viva relative block overflow-hidden bg-card rounded-[4px] w-full shadow-card ring-1 ring-white/10 ${
+      className={`focusable capa-viva relative block overflow-hidden bg-card rounded-[4px] w-full capa-sombra ${
         tall ? 'aspect-[2/3]' : 'aspect-video'
       }`}
       onMouseEnter={aoFocar}

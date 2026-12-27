@@ -138,6 +138,20 @@ export function useSpatialNavigation() {
       const direction = map[e.key];
       if (!direction) return;
 
+      // Pop-up aberto (aria-modal): o foco fica PRESO nele; as setas só andam entre os botões do pop-up e o fundo não rola.
+      const modal = document.querySelector<HTMLElement>('[aria-modal="true"]');
+      if (modal) {
+        const itens = Array.from(modal.querySelectorAll<HTMLElement>(SELETOR_FOCAVEL)).filter(visivel);
+        if (itens.length) {
+          e.preventDefault();
+          const atualM = document.activeElement as HTMLElement | null;
+          const i = atualM ? itens.indexOf(atualM) : -1;
+          const prox = i < 0 ? 0 : direction === 'down' || direction === 'right' ? Math.min(i + 1, itens.length - 1) : Math.max(i - 1, 0);
+          itens[prox].focus({ preventScroll: true });
+        }
+        return;
+      }
+
       const agora = performance.now();
       if (agora - ultimoProcessadoRef.current < INTERVALO_MINIMO_MS) {
         e.preventDefault();

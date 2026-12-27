@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAdmin, Bolinha } from '@/lib/useAdmin';
 
 const ITEMS = [
@@ -21,6 +21,16 @@ export function BottomNav() {
   const pathname = usePathname();
   const { admin, pedidos } = useAdmin();
   const [extra, setExtra] = useState(false);
+
+  // Menu "Mais" aberto no celular: fecha sozinho após 3 s sem nenhum toque.
+  useEffect(() => {
+    if (!extra) return;
+    let t = setTimeout(() => setExtra(false), 3000);
+    const reiniciar = () => { clearTimeout(t); t = setTimeout(() => setExtra(false), 3000); };
+    window.addEventListener('touchstart', reiniciar, { passive: true });
+    window.addEventListener('pointerdown', reiniciar, { passive: true });
+    return () => { clearTimeout(t); window.removeEventListener('touchstart', reiniciar); window.removeEventListener('pointerdown', reiniciar); };
+  }, [extra]);
 
   // Some invisível na página de exibição (player) — precisa ser tela
   // cheia, sem elementos de navegação por cima do vídeo.

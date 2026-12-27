@@ -35,3 +35,16 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 - Já existiam: abertura (splash), esqueletos de carregamento, selo NOVO, entrada suave de páginas, busca por voz, aviso de episódio novo por push.
 - Não feitos: transição "capa voando" (exige API ainda instável no Next 14), som na abertura (navegadores bloqueiam áudio automático), "continuar de outro aparelho" (a tabela de progresso não guarda o aparelho).
 - Para TESTAR NA TV: abra `/diagnostico` na TV LG; o resultado vai para a tabela erros_cliente (peça para eu ler).
+
+## Correções de 27/12
+- Coleções (livros, prisão, Emmy/Oscar…) vinham vazias do TMDB no servidor (tabela `colecoes_salvas`, linhas `:diag`, mostravam `tmdb:0`). Agora: o sistema tenta todas as chaves do TMDB cadastradas e a seção "Baseados em livros" tem reserva própria (lista de adaptações do SEU catálogo). Depois do deploy, abra a home e veja a linha `baseados-livros:diag` em `colecoes_salvas` para saber o motivo exato da falha do TMDB (campo `diag`).
+- IMPORTANTE (só você pode checar): na Vercel, confira que `TMDB_API_READ_TOKEN` é o "Token de Acesso de Leitura da API" (começa com `eyJ`), não a chave curta de 32 caracteres.
+
+## Visuais (27/12)
+- Novos: logotipo oficial do título (TMDB) nas páginas de filme/série; página por gênero (`/genero/<nome>`, link "Ver tudo ›" em Filmes); fundo ambiente com a cor da capa em destaque; abertura de cinema (cortina preta que abre) ao entrar no player; tema claro experimental (Configurações → Escala de texto).
+- Já existiam: elenco com fotos clicável (/ator), barra de progresso nas capas, avatares ilustrados nos perfis, prévia de trailer ao focar/passar o mouse numa capa.
+
+## Visuais, 2ª rodada (27/12)
+- Novos: perfis em círculo com brilho dourado ao focar; leque de capas nas coleções; chips Legendado/Áudio nos filmes (só quando há dados); faísca dourada ao adicionar à lista; painel com sinopse/elenco ao pausar (só observa o vídeo; não altera o player); 404 temática ("sessão cancelada"); ícone maskable do app sem cortes.
+- Já existiam: números gigantes do Top 10, notificações com capa grande.
+- Não feito: confete ao terminar série (não há marca de "série concluída" nos dados); selo 4K (não há resolução no banco).

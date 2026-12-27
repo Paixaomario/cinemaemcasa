@@ -1,4 +1,8 @@
 import { COLS_CINEMA_LISTA } from '@/lib/colunas';
+import { listaParaPlayer } from '@/lib/faixas';
+import { LequeCapas } from '@/components/LequeCapas';
+import { tamanhoTMDB } from '@/lib/exibicao';
+import { getLogoTitulo } from '@/lib/tmdbLogo';
 import { SessaoCinema } from '@/components/SessaoCinema';
 import { CorDaCapa } from '@/components/CorDaCapa';
 import { CombinaComVoce } from '@/components/CombinaComVoce';
@@ -53,6 +57,7 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
   const capa = qualidadeMaximaTMDB(filme.poster) || reforco?.poster;
   const descricao = filme.description || reforco?.descricao;
   const elenco = filme.elenco?.length ? filme.elenco : reforco?.elenco || [];
+  const logoTitulo = await getLogoTitulo(filme.tmdb_id, 'movie').catch(() => null);
   const generos = filme.genre ? filme.genre.split(/[,/]/).map((g) => g.trim()) : reforco?.generos || [];
   const duracao = filme.duration || reforco?.duracao;
   const classificacao = reforco?.classificacao;
@@ -93,11 +98,29 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
 
         {/* Informações — lado direito */}
         <div className="flex-1 flex flex-col justify-center gap-3 max-w-3xl min-[1600px]:max-w-[64rem]">
-          <h1 className="font-titulo font-bold text-[clamp(2rem,4vw,5rem)] leading-[1.05]">
-            {titulo}
-          </h1>
+          {logoTitulo ? (
+            <>
+              <h1 className="sr-only">{titulo}</h1>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={logoTitulo} alt={titulo} className="max-h-[clamp(5rem,14vw,11rem)] w-auto max-w-[min(100%,34rem)] object-contain object-left drop-shadow-[0_4px_18px_rgba(0,0,0,0.8)]" />
+            </>
+          ) : (
+            <h1 className="font-titulo font-bold text-[clamp(2rem,4vw,5rem)] leading-[1.05]">
+              {titulo}
+            </h1>
+          )}
 
           <p className="text-[clamp(1.05rem,1.5vw,1.9rem)] text-white/80">{filme.year}</p>
+          {(() => {
+            const leg = listaParaPlayer(filme.subtitles).length, aud = listaParaPlayer(filme.audio_tracks).length;
+            if (!leg && !aud) return null;
+            return (
+              <div className="flex flex-wrap gap-2">
+                {leg > 0 && <span className="rounded border border-white/40 px-2 py-0.5 text-[clamp(0.7rem,0.9vw,1.05rem)] text-white/90"><i className="ti ti-badge-cc mr-1" aria-hidden="true" />Legendado{leg > 1 ? ` · ${leg} idiomas` : ''}</span>}
+                {aud > 0 && <span className="rounded border border-white/40 px-2 py-0.5 text-[clamp(0.7rem,0.9vw,1.05rem)] text-white/90"><i className="ti ti-volume mr-1" aria-hidden="true" />{aud > 1 ? `${aud} áudios` : 'Áudio alternativo'}</span>}
+              </div>
+            );
+          })()}
 
           {generos.length > 0 && (
             <p className="text-[clamp(0.95rem,1.3vw,1.6rem)] text-white/70">{generos.join(' · ')}</p>
@@ -162,9 +185,12 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
       {colecao && (
         <div className="relative z-10 bg-black pt-6 pb-4">
           <div className="px-6 md:px-10 flex items-center justify-between flex-wrap gap-3 mb-3">
-            <h2 className="text-[1.25rem] md:text-[2rem] lg:text-[2.5rem] font-heading font-bold">
-              {colecao.nome}
-            </h2>
+            <div className="flex items-center gap-5">
+              <LequeCapas capas={[filme, ...colecao.filmes].map((f) => String(f.poster || f.banner || '')).map((u) => tamanhoTMDB(u, 'w185') ?? u)} />
+              <h2 className="text-[1.25rem] md:text-[2rem] lg:text-[2.5rem] font-heading font-bold">
+                {colecao.nome}
+              </h2>
+            </div>
             {(() => {
               const fila = [filme, ...colecao.filmes].sort((a, b) => (a.year ?? 0) - (b.year ?? 0)).map((f) => f.id);
               const [primeiro, ...resto] = fila;

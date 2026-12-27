@@ -1,7 +1,8 @@
 import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { unstable_cache } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
-import { tmdbFetch as tmdbFetchBase } from './tmdb';
+import { tmdbFetch as tmdbFetchBase, ultimoErroTmdb } from './tmdb';
+import { LIVROS_FIXOS } from './livrosCatalogo';
 
 // Coleções (livros, prisão, prêmios…) fazem MUITAS chamadas ao TMDB: precisam de mais tempo que uma página comum.
 // (Com 4 s, chamadas lentas voltavam vazias e a seção inteira sumia da Home — e ficava assim por 12 h no cache.)
@@ -183,12 +184,26 @@ async function emmyEOscar(): Promise<Alvo[]> {
   return alvos;
 }
 
-export const COLECOES: { id: string; titulo: string; fn: () => Promise<Alvo[]>; limite?: number }[] = [
+/** Reserva SEM TMDB: acha títulos do SEU catálogo pelas palavras da sinopse (usa o tmdb_id deles para montar a seção). */
+async function alvosPorTexto(termos: string[]): Promise<Alvo[]> {
+  const orF = termos.map((t) => `description.ilike.%${t}%`).join(',');
+  const orS = termos.map((t) => `descricao.ilike.%${t}%`).join(',');
+  const [rf, rs] = await Promise.all([
+    supabasePublic.from('cinema').select('tmdb_id,rating').eq('type', 'movie').not('tmdb_id', 'is', null).or(orF).order('rating', { ascending: false, nullsFirst: false }).limit(40),
+    supabasePublic.from('series').select('tmdb_id,rating').not('tmdb_id', 'is', null).or(orS).order('rating', { ascending: false, nullsFirst: false }).limit(40)
+  ]);
+  return intercalar(
+    ((rf.data || []) as { tmdb_id: number }[]).map((x) => ({ id: x.tmdb_id, tipo: 'movie' as const })),
+    ((rs.data || []) as { tmdb_id: number }[]).map((x) => ({ id: x.tmdb_id, tipo: 'series' as const }))
+  );
+}
+
+export const COLECOES: { id: string; titulo: string; fn: () => Promise<Alvo[]>; limite?: number; texto?: string[]; fixos?: Alvo[] }[] = [
   { id: 'principais-buscas', titulo: 'Principais buscas', fn: principaisBuscas },
-  { id: 'baseados-livros', titulo: 'Baseados em livros', fn: baseadosEmLivros },
-  { id: 'contra-o-sistema', titulo: 'Contra o sistema', fn: contraOSistema },
+  { id: 'baseados-livros', titulo: 'Baseados em livros', fn: baseadosEmLivros, fixos: LIVROS_FIXOS, texto: ['baseado no livro', 'baseado em livro', 'baseada no livro', 'baseado no romance', 'baseado em romance', 'baseada no romance', 'baseado na obra', 'adaptação do livro', 'adaptação do romance', 'best-seller', 'bestseller', 'livro de'] },
+  { id: 'contra-o-sistema', titulo: 'Contra o sistema', fn: contraOSistema, texto: ['corrupção', 'corrupto', 'conspiração', 'denunciante', 'sistema corrupto', 'rebelião'] },
   { id: 'mexem-com-a-gente', titulo: 'Mexem com a gente', fn: mexemComAGente },
-  { id: 'top-prisao', titulo: 'Top sobre prisão', fn: topPrisao },
+  { id: 'top-prisao', titulo: 'Top sobre prisão', fn: topPrisao, texto: ['prisão', 'preso', 'presídio', 'penitenciária', 'cadeia', 'fuga da prisão', 'encarcerado'] },
   { id: 'emmy-oscar', titulo: 'Emmy e Oscar', fn: emmyEOscar, limite: 30 }
 ];
 
@@ -209,8 +224,16 @@ async function resolverColecao(c: (typeof COLECOES)[number]): Promise<ItemColeca
   let alvos: Alvo[] = [];
   let diag = '';
   try { alvos = await c.fn(); diag = `tmdb:${alvos.length}`; } catch (e) { diag = 'erro:' + String((e as Error)?.message || e).slice(0, 120); }
+  if (!alvos.length) diag += ` (${ultimoErroTmdb || 'vazio'})`;
   let itens = alvos.length ? await cruzarComBanco(alvos, c.limite ?? 20) : [];
   diag += ` banco:${itens.length}`;
+  if (itens.length < 3 && (c.texto || c.fixos)) {
+    try {
+      const extra = [...(c.fixos || []), ...(c.texto ? await alvosPorTexto(c.texto) : [])];
+      itens = await cruzarComBanco(extra, c.limite ?? 20);
+      diag += ` catalogo:${itens.length}`;
+    } catch { /* ok */ }
+  }
   if (alvos.length && itens.length >= 3 && admin) {
     try { await admin.from('colecoes_salvas').upsert({ id: c.id, alvos, diag, atualizado_em: new Date().toISOString() }); } catch { /* ok */ }
   }

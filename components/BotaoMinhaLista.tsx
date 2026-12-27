@@ -19,6 +19,7 @@ export function BotaoMinhaLista({ contentId, contentType }: Props) {
   const [salvo, setSalvo] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState(false);
+  const [festa, setFesta] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
@@ -70,7 +71,7 @@ export function BotaoMinhaLista({ contentId, contentType }: Props) {
         content_type: contentType
       });
       if (error) setErro(true);
-      else setSalvo(true);
+      else { setSalvo(true); setFesta((n) => n + 1); }
     }
     setCarregando(false);
   };
@@ -82,7 +83,12 @@ export function BotaoMinhaLista({ contentId, contentType }: Props) {
         disabled={carregando}
         className="focusable bg-white/10 border border-border text-white text-[clamp(1rem,1.3vw,1.6rem)] px-[clamp(1.2rem,1.8vw,2.4rem)] py-[clamp(0.6rem,0.9vw,1.2rem)] font-medium rounded-card disabled:opacity-60"
       >
-        <i className={`ti ${salvo ? 'ti-check' : 'ti-plus'} mr-2`} aria-hidden="true" />
+        <span className="relative inline-block mr-2" key={festa}>
+          <i className={`ti ${salvo ? 'ti-check' : 'ti-plus'} ${festa ? 'pulso' : ''} inline-block`} aria-hidden="true" />
+          {festa > 0 && [0, 1, 2, 3, 4, 5].map((k) => (
+            <span key={k} className="faisca" style={{ ['--fx' as any]: `${Math.round(Math.cos(k * 1.047) * 26)}px`, ['--fy' as any]: `${Math.round(Math.sin(k * 1.047) * 26)}px` }} />
+          ))}
+        </span>
         {salvo ? 'Na minha lista' : 'Minha lista'}
       </button>
       {erro && <p className="text-[0.6875rem] text-red-400">Não foi possível salvar. Tente novamente.</p>}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { perfilIdAtual, lerPerfilAtivo } from '@/lib/perfilAtivo';
@@ -14,6 +14,8 @@ export default function ResumoPage() {
   const ano = new Date().getFullYear();
   const [r, setR] = useState<R | null>(null);
   const [msg, setMsg] = useState('Carregando…');
+  const botao = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (r) botao.current?.focus({ preventScroll: true }); }, [r]);
   useEffect(() => {
     (async () => {
       try {
@@ -69,7 +71,7 @@ export default function ResumoPage() {
             {r.generos[0] && <li className="flex justify-between border-t border-white/15 pt-2"><span>Gênero favorito</span><b>{r.generos[0][0]}</b></li>}
             {r.top && <li className="flex justify-between border-t border-white/15 pt-2"><span>Mais assistido</span><b className="text-right">{r.top}</b></li>}
           </ul>
-          <button type="button" onClick={compartilhar} className="focusable mt-6 w-full rounded-full bg-gold text-black font-bold py-2.5">Compartilhar meu resumo</button>
+          <button ref={botao} type="button" onClick={compartilhar} className="focusable mt-6 w-full rounded-full bg-gold text-black font-bold py-2.5">Compartilhar meu resumo</button>
         </div>
       )}
       <div className="text-center mt-6"><Link href="/" className="focusable text-white/60 hover:text-gold text-sm">Voltar ao início</Link></div>

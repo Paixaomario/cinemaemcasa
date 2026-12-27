@@ -458,3 +458,50 @@ html[data-tv] .kb, html[data-tv] .capa-viva:hover { animation: none !important; 
 @media (prefers-reduced-motion: reduce) { .kb { animation: none; } .capa-viva:hover { transform: none; } }
 
 html[data-tv] .hero-bt { display: none !important; }
+
+/* Sombra leve + contorno claro nas capas: capas escuras não se perdem no fundo preto */
+.capa-sombra {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.17), 0 5px 16px rgba(0, 0, 0, 0.9), 0 0 22px rgba(255, 255, 255, 0.07);
+}
+
+/* Fundo ambiente: a cor da capa em destaque (variável --ambiente, calculada no HeroBanner) tinge o fundo da página */
+.pagina-com-hero::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 25% 85%, rgba(var(--ambiente, 0, 0, 0), 0.30) 0%, rgba(var(--ambiente, 0, 0, 0), 0) 60%),
+    radial-gradient(ellipse at 90% 100%, rgba(var(--ambiente, 0, 0, 0), 0.16) 0%, rgba(var(--ambiente, 0, 0, 0), 0) 55%);
+}
+html[data-tv] .pagina-com-hero::before { display: none; }
+
+/* Abertura de cinema ao entrar no player: cortina preta que se abre sozinha (só CSS; nunca fica por cima do vídeo) */
+@keyframes cecCortina { 0% { opacity: 1; visibility: visible; } 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.abertura-cinema {
+  position: fixed; inset: 0; z-index: 60; background: #000; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; visibility: hidden; /* sem suporte a animação: fica invisível (nunca tela preta) */
+  animation: cecCortina 1.4s ease-in both;
+}
+.abertura-cinema::after { content: ''; width: 0; height: 2px; background: #E8C97A; box-shadow: 0 0 18px #E8C97A; animation: cecLinha 0.9s ease-out forwards; }
+@keyframes cecLinha { to { width: min(40vw, 22rem); } }
+html[data-tv] .abertura-cinema, .abertura-cinema.sem { display: none; }
+@media (prefers-reduced-motion: reduce) { .abertura-cinema { display: none; } }
+
+/* Modo claro opcional (Configurações > Escala de texto): inverte o tema e desfaz a inversão nas imagens e vídeos. Nunca na TV nem no player. */
+html[data-tema='claro']:not([data-tv]) { filter: invert(1) hue-rotate(180deg); background: #fff; }
+html[data-tema='claro']:not([data-tv]) img,
+html[data-tema='claro']:not([data-tv]) video,
+html[data-tema='claro']:not([data-tv]) iframe,
+html[data-tema='claro']:not([data-tv]) canvas { filter: invert(1) hue-rotate(180deg); }
+html[data-tema='claro']:has(.abertura-cinema) { filter: none !important; background: #000; }
+html[data-tema='claro']:has(.abertura-cinema) :is(img, video, iframe, canvas) { filter: none !important; }
+
+@keyframes cecPausa { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+@keyframes cecFaisca { 0% { transform: translate(0,0) scale(0.4); opacity: 1; } 100% { transform: translate(var(--fx), var(--fy)) scale(1); opacity: 0; } }
+@keyframes cecPulso { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
+.faisca { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #E8C97A; pointer-events: none; animation: cecFaisca 0.7s ease-out forwards; }
+.pulso { animation: cecPulso 0.45s ease-out; }
+html[data-tv] .faisca { display: none; }
+@media (prefers-reduced-motion: reduce) { .faisca { display: none; } .pulso { animation: none; } }

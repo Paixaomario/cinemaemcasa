@@ -87,7 +87,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css';document.head.appendChild(l);if(/web0s|webos|smart-?tv|tizen|hbbtv|netcast|bravia/i.test(navigator.userAgent)&&localStorage.getItem('cec-economia')===null){localStorage.setItem('cec-economia','1')}}catch(e){}})();"
+              "(function(){try{var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css';document.head.appendChild(l);if(/web0s|webos|smart-?tv|tizen|hbbtv|netcast|bravia/i.test(navigator.userAgent)&&localStorage.getItem('cec-economia')===null){localStorage.setItem('cec-economia','1')}if(localStorage.getItem('cec-tema')==='claro'&&!/web0s|webos|smart-?tv|tizen/i.test(navigator.userAgent)){document.documentElement.setAttribute('data-tema','claro')}}catch(e){}})();"
           }}
         />
         <noscript>

@@ -1,3 +1,4 @@
+import { InfoNaPausa } from '@/components/InfoNaPausa';
 import { corrigirUrlArchive, listaParaPlayer } from '@/lib/faixas';
 import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
@@ -56,6 +57,9 @@ export default async function AssistirEpisodioPage({
   const startAt = searchParams.t !== undefined && Number.isFinite(Number(searchParams.t)) ? Number(searchParams.t) : await lerPosicaoSalva(usuario.user?.id, String(-episodio.id_n));
 
   return (
+    <>
+      <div className="abertura-cinema" aria-hidden="true" />
+      <InfoNaPausa titulo={episodio.titulo || 'Episódio'} subtitulo={`Episódio ${episodio.numero_episodio}`} sinopse={String((episodio as any).descricao || (episodio as any).sinopse || '')} />
     <Player
       titulo={episodio.titulo || undefined}
       subtitulo={`Episódio ${episodio.numero_episodio}`}
@@ -78,5 +82,6 @@ export default async function AssistirEpisodioPage({
       aberturaFim={marca?.fim ?? null}
       exitHref="/series"
     />
+    </>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { formatarTituloSecao } from '@/lib/titulos';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { TitleCard } from './TitleCard';
 import { ehNovo } from '@/lib/novidades';
@@ -145,6 +146,11 @@ export function CategoryCarousel({
     <section className="secao-tela-cheia py-6 md:py-4">
       <h2 className="text-[1.25rem] md:text-[1.5rem] lg:text-[1.75rem] font-heading font-bold text-white mb-4 px-3 relative z-[101] pointer-events-none [text-shadow:0_2px_8px_rgba(0,0,0,0.95)]">
         {formatarTituloSecao(titulo)}
+        {tipo === 'filme' && (
+          <Link href={`/genero/${encodeURIComponent(categoria)}`} className="focusable pointer-events-auto ml-3 text-[0.55em] font-sans font-semibold text-white/70 hover:text-gold align-middle whitespace-nowrap">
+            Ver tudo ›
+          </Link>
+        )}
         {typeof total === 'number' && total > 0 && (
           <span className="ml-3 text-[0.55em] font-sans font-semibold text-gold align-middle">
             {total.toLocaleString('pt-BR')}

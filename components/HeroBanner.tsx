@@ -7,6 +7,7 @@ import { extrairIdYoutube } from '@/lib/videoHelpers';
 import { filtroAdultoCliente } from '@/lib/kidsMode';
 import { useHeroPreview } from './HeroPreviewContext';
 import type { HeroData } from '@/lib/heroEnrichment';
+import { corDominante } from '@/lib/corDominante';
 
 interface Props {
   heroes: HeroData[];
@@ -326,6 +327,15 @@ export function HeroBanner({ heroes }: Props) {
   const imgFundo = primeiraBoa(fundo, retrato);
   const semImagem = !imgRetrato && !imgFundo;
   const marcarFalha = (u: string) => setFalhas((f) => ({ ...f, [u]: true }));
+
+  // Fundo ambiente da página: a cor da capa em destaque "vaza" suavemente para o fundo (não na TV).
+  useEffect(() => {
+    const raiz = document.documentElement;
+    if (raiz.hasAttribute('data-tv') || !imgFundo) return;
+    let vivo = true;
+    corDominante(imgFundo).then((cor) => { if (vivo && cor) raiz.style.setProperty('--ambiente', cor); });
+    return () => { vivo = false; };
+  }, [imgFundo]);
 
   // Aplica mudo/som no vídeo direto e no iframe do YouTube.
   const enviarComandoYoutube = (func: 'mute' | 'unMute') => {

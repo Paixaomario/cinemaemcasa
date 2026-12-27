@@ -1,3 +1,4 @@
+import { InfoNaPausa } from '@/components/InfoNaPausa';
 import { corrigirUrlArchive, listaParaPlayer } from '@/lib/faixas';
 import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
@@ -42,6 +43,9 @@ export default async function AssistirFilmePage({ params, searchParams }: { para
   }
 
   return (
+    <>
+      <div className="abertura-cinema" aria-hidden="true" />
+      <InfoNaPausa titulo={filme.titulo} sinopse={String(filme.description || '')} elenco={(Array.isArray((filme as any).elenco) ? (filme as any).elenco : []).map((a: any) => String(a?.nome || a || '')).filter(Boolean)} />
     <Player
       titulo={filme.titulo}
       src={corrigirUrlArchive(filme.url)}
@@ -56,5 +60,6 @@ export default async function AssistirFilmePage({ params, searchParams }: { para
       proximos={proximos}
       exitHref="/filmes"
     />
+    </>
   );
 }

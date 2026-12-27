@@ -506,7 +506,7 @@ export default function PerfilPage() {
             className="group focusable flex flex-col items-center gap-3 rounded-md outline-none"
             aria-label={gerenciando ? `Editar perfil ${p.nome}` : `Entrar como ${p.nome}`}
           >
-            <div className="relative rounded-md overflow-hidden ring-2 ring-transparent transition duration-200 group-hover:ring-white group-focus-visible:ring-white group-focus:ring-white group-hover:scale-[1.06] group-focus:scale-[1.06] group-active:scale-95">
+            <div className="relative rounded-full overflow-hidden ring-2 ring-transparent transition duration-200 group-hover:scale-110 group-focus:scale-110 group-hover:shadow-[0_0_34px_rgba(232,201,122,0.5)] group-focus:shadow-[0_0_34px_rgba(232,201,122,0.5)] group-hover:ring-white group-focus-visible:ring-white group-focus:ring-white group-hover:scale-[1.06] group-focus:scale-[1.06] group-active:scale-95">
               <Avatar perfil={p as any} tamanho={tamAvatar} />
               {p.pin_hash && !gerenciando && (
                 <span className="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 flex items-center justify-center text-[0.875rem]" aria-label="Protegido por PIN">🔒</span>

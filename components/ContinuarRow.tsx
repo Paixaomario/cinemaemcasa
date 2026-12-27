@@ -34,7 +34,7 @@ function Cartao({ item }: { item: Item }) {
   const pct = Math.min(100, Math.max(0, Math.round(item.progresso ?? 0)));
   return (
     <Link href={item.href} prefetch={false} className="focusable block rounded-[4px] outline-none group">
-      <div className="relative aspect-video overflow-hidden rounded-[4px] bg-card ring-1 ring-white/10">
+      <div className="relative aspect-video overflow-hidden rounded-[4px] bg-card capa-sombra">
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={tamanhoTMDB(img, 'w500') ?? undefined} alt={item.titulo} loading="lazy" decoding="async" className="w-full h-full object-cover" onError={() => setQuebrada(true)} />

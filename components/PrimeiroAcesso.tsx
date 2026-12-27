@@ -1,15 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AtivarAvisos } from '@/components/AtivarAvisos';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { useTravarFundo } from '@/hooks/useTravarFundo';
 
 const CHAVE = 'cec-primeiro-acesso';
 
 // Boas-vindas na primeira vez (uma só): 1) escolher perfil, 2) instalar o app, 3) ligar os avisos. Nunca aparece na TV.
 export function PrimeiroAcesso() {
   const [aberto, setAberto] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  useTravarFundo(aberto, caixa);
   useEffect(() => {
     (async () => {
       try {
@@ -27,7 +30,7 @@ export function PrimeiroAcesso() {
   if (!aberto) return null;
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Bem-vindo" className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4">
-      <div className="relative w-full max-w-[26rem] rounded-2xl border border-[#E8C97A]/40 bg-[#0b0b0b] p-6 text-center">
+      <div ref={caixa} className="relative w-full max-w-[26rem] rounded-2xl border border-[#E8C97A]/40 bg-[#0b0b0b] p-6 text-center">
         <button type="button" onClick={fechar} aria-label="Fechar" className="focusable absolute top-3 right-3 w-8 h-8 rounded-full text-white/70 hover:text-white hover:bg-white/10 text-xl leading-none">×</button>
         <h2 className="text-xl font-semibold text-[#E8C97A] mb-1">Bem-vindo ao Cinema em Casa</h2>
         <p className="text-sm text-white/70 mb-4">Três passos rápidos para aproveitar melhor:</p>
