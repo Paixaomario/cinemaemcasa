@@ -1,4 +1,5 @@
 import { InfoNaPausa } from '@/components/InfoNaPausa';
+import { AjudaPlayer } from '@/components/AjudaPlayer';
 import { corrigirUrlArchive, listaParaPlayer } from '@/lib/faixas';
 import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
@@ -59,6 +60,7 @@ export default async function AssistirEpisodioPage({
   return (
     <>
       <div className="abertura-cinema" aria-hidden="true" />
+      <AjudaPlayer titulo={episodio.titulo || 'Episódio'} subtitulo={`Episódio ${episodio.numero_episodio}`} />
       <InfoNaPausa titulo={episodio.titulo || 'Episódio'} subtitulo={`Episódio ${episodio.numero_episodio}`} sinopse={String((episodio as any).descricao || (episodio as any).sinopse || '')} />
     <Player
       titulo={episodio.titulo || undefined}

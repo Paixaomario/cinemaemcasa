@@ -61,3 +61,7 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 - Nova tela /votar ("O que assistir hoje?"): perfis votam em 3 filmes sugeridos; respeita perfil infantil/adolescente; sem tabelas novas.
 - Já existiam (não refeitos): PIN por perfil, limite diário e horário infantil, busca por voz, instalação guiada, painel de saúde.
 - Legendas em lote: pendente de decisão (ver conversa).
+
+## Player: ajudas externas (dez/2026)
+- `components/AjudaPlayer.tsx` (observa o <video>, não altera o Player): botão "Toque para continuar" se o play automático for bloqueado, tela sempre acesa, controles de mídia do sistema, aviso/reconexão em conexão instável e aviso de rede lenta.
+- Pendente: versão leve (precisa consultar o Archive.org por Action no GitHub), conexão direta com o GitHub, legendas em lote.
