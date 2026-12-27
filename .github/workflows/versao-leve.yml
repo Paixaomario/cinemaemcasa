@@ -1,0 +1,29 @@
+# Procura no Archive.org a cópia leve (512kb) de cada vídeo e grava na tabela video_variantes.
+# Só LÊ o Archive e SÓ ESCREVE na tabela nova video_variantes. Usa os mesmos 2 secrets da auditoria.
+# Para rodar agora: aba Actions > "Versão leve dos vídeos" > Run workflow.
+name: Versão leve dos vídeos
+on:
+  workflow_dispatch:
+    inputs:
+      novos:
+        description: 'Só os N títulos mais recentes (0 = catálogo inteiro)'
+        default: '0'
+  schedule:
+    - cron: '0 8 15 * *' # todo dia 15
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Buscar versões leves
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NOVOS: ${{ github.event.inputs.novos || '0' }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then echo "Secrets não criados: veja GUIA-TAREFAS-MANUAIS.md"; exit 0; fi
+          node scripts/buscar-versao-leve.mjs --gravar --pausa=400 --novos="$NOVOS"

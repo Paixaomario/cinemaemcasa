@@ -4,6 +4,7 @@ import { corrigirUrlArchive, listaParaPlayer } from '@/lib/faixas';
 import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
 import { lerPosicaoSalva } from '@/lib/progresso';
+import { escolherFonte } from '@/lib/versaoLeve';
 import type { Cinema } from '@/lib/types';
 import { notFound } from 'next/navigation';
 
@@ -43,6 +44,8 @@ export default async function AssistirFilmePage({ params, searchParams }: { para
     }));
   }
 
+  const fonte = await escolherFonte('filme', filme.id, corrigirUrlArchive(filme.url));
+
   return (
     <>
       <div className="abertura-cinema" aria-hidden="true" />
@@ -50,7 +53,7 @@ export default async function AssistirFilmePage({ params, searchParams }: { para
       <InfoNaPausa titulo={filme.titulo} sinopse={String(filme.description || '')} elenco={(Array.isArray((filme as any).elenco) ? (filme as any).elenco : []).map((a: any) => String(a?.nome || a || '')).filter(Boolean)} />
     <Player
       titulo={filme.titulo}
-      src={corrigirUrlArchive(filme.url)}
+      src={fonte.src}
       poster={filme.backdrop || filme.banner}
       subtitles={listaParaPlayer(filme.subtitles)}
       audioTracks={listaParaPlayer(filme.audio_tracks)}

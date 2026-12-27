@@ -4,6 +4,7 @@ import { corrigirUrlArchive, listaParaPlayer } from '@/lib/faixas';
 import { supabasePublic, supabaseServer } from '@/lib/supabase/server';
 import { Player } from '@/components/Player';
 import { lerPosicaoSalva } from '@/lib/progresso';
+import { escolherFonte } from '@/lib/versaoLeve';
 import type { Episodio } from '@/lib/types';
 import { notFound } from 'next/navigation';
 
@@ -57,6 +58,8 @@ export default async function AssistirEpisodioPage({
 
   const startAt = searchParams.t !== undefined && Number.isFinite(Number(searchParams.t)) ? Number(searchParams.t) : await lerPosicaoSalva(usuario.user?.id, String(-episodio.id_n));
 
+  const fonte = await escolherFonte('episodio', episodio.id_n, corrigirUrlArchive(episodio.arquivo));
+
   return (
     <>
       <div className="abertura-cinema" aria-hidden="true" />
@@ -65,7 +68,7 @@ export default async function AssistirEpisodioPage({
     <Player
       titulo={episodio.titulo || undefined}
       subtitulo={`Episódio ${episodio.numero_episodio}`}
-      src={corrigirUrlArchive(episodio.arquivo)}
+      src={fonte.src}
       poster={episodio.banner || episodio.imagem_500}
       subtitles={listaParaPlayer(episodio.subtitles)}
       audioTracks={listaParaPlayer(episodio.audio_tracks)}
