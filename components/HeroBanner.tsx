@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { extrairIdYoutube } from '@/lib/videoHelpers';
 import { filtroAdultoCliente } from '@/lib/kidsMode';
@@ -307,6 +308,9 @@ export function HeroBanner({ heroes }: Props) {
   const classificacao = emPrevia ? previa!.classificacao : heroRotativo?.classificacao;
   const duracao = emPrevia ? previa!.duracao : heroRotativo?.duration;
   const bandeira = emPrevia ? null : heroRotativo?.bandeira;
+  const ano = emPrevia ? previa!.ano : heroRotativo?.year;
+  const nota = emPrevia ? null : (heroRotativo?.rating as number | null | undefined);
+  const destino = emPrevia ? String(previa!.id) : heroRotativo ? `/filmes/${heroRotativo.id}` : '';
   const fundo = emPrevia
     ? previa!.fundo || previa!.imagem
     : heroRotativo?.backdrop || heroRotativo?.banner || heroRotativo?.poster;
@@ -419,6 +423,7 @@ export function HeroBanner({ heroes }: Props) {
       )}
 
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/5 pointer-events-none" />
+      {!trailerTocando && <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/30 to-transparent pointer-events-none hidden md:block" />}
 
       {trailerTocando && (
         <button
@@ -444,7 +449,9 @@ export function HeroBanner({ heroes }: Props) {
           <h1 className="font-titulo font-bold text-[1.75rem] md:text-[2.625rem] lg:text-[3rem] leading-tight mb-2 drop-shadow-lg">
             {titulo}
           </h1>
-          <div className="flex items-center gap-2 text-[0.875rem] md:text-[1.0625rem] text-white/90 mb-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.875rem] md:text-[1.0625rem] text-white/90 mb-2">
+            {typeof nota === 'number' && nota > 0 && <span className="text-gold font-bold">★ {nota.toFixed(1).replace('.', ',')}</span>}
+            {ano ? <span>{ano}</span> : null}
             {bandeira && <span>{bandeira}</span>}
             {classificacao && (
               <span className="border border-white/40 rounded px-1.5 py-0.5 text-[0.6875rem] md:text-[0.8125rem]">
@@ -458,6 +465,16 @@ export function HeroBanner({ heroes }: Props) {
             <p className="text-[0.875rem] md:text-[1.0625rem] text-white/85 leading-snug line-clamp-2 max-w-xl">
               {descricao}
             </p>
+          )}
+          {destino && (
+            <div className="hero-bt flex flex-wrap gap-2.5 mt-4 pointer-events-auto">
+              <Link prefetch={false} href={destino.startsWith('/filmes/') ? `${destino}/assistir` : destino} className="focusable rounded-full px-6 py-2.5 text-[0.9375rem] font-semibold text-black bg-gradient-to-b from-[#F6E3A8] to-[#C9A24B] shadow-[0_6px_24px_rgba(232,201,122,0.25)] hover:-translate-y-0.5 transition">
+                ▶ Assistir
+              </Link>
+              <Link prefetch={false} href={destino} className="focusable rounded-full px-6 py-2.5 text-[0.9375rem] font-semibold text-white bg-white/15 hover:bg-white/25 transition">
+                Mais informações
+              </Link>
+            </div>
           )}
         </div>
       )}

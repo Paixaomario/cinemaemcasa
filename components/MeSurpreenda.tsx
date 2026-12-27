@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { perfilIdAtual } from '@/lib/perfilAtivo';
@@ -44,8 +45,8 @@ export function MeSurpreenda() {
       <button type="button" onClick={() => { setAberto(true); setAchado(null); setVazio(false); }} className="focusable rounded-full bg-gold text-black px-4 py-1.5 text-[0.8125rem] font-bold">
         Me surpreenda
       </button>
-      {aberto && (
-        <div role="dialog" aria-modal="true" aria-label="Me surpreenda" className="fixed inset-0 z-[300] bg-black/80 flex items-center justify-center p-4" onClick={() => setAberto(false)}>
+      {aberto && typeof document !== 'undefined' && createPortal(
+        <div role="dialog" aria-modal="true" aria-label="Me surpreenda" className="fixed inset-0 z-[9999] bg-black/80 flex items-center justify-center p-4" onClick={() => setAberto(false)}>
           <div className="w-full max-w-[24rem] rounded-2xl border border-gold/40 bg-[#0b0b0b] p-6 text-center" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-heading font-bold text-xl text-gold mb-1">Hoje à noite</h2>
             <p className="text-sm text-white/70 mb-3">Quanto tempo você tem?</p>
@@ -65,7 +66,8 @@ export function MeSurpreenda() {
             {vazio && <p className="mt-4 text-sm text-white/70">Não achei nada novo nesse tempo. Tente &quot;sem pressa&quot;.</p>}
             <button type="button" onClick={() => setAberto(false)} className="focusable mt-4 text-[0.8125rem] text-white/50">Fechar</button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

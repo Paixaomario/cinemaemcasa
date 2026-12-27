@@ -598,13 +598,15 @@ export default async function HomePage() {
   return (
     <div className="pagina-com-hero">
       {heroes.length > 0 && (
-        <div className="md:sticky md:top-0 z-[110] md:h-[var(--hero-h)]" data-hero-fixo>
+        <div className="relative md:sticky md:top-0 z-[110] md:h-[var(--hero-h)]" data-hero-fixo>
           <HeroBanner heroes={heroes} />
+          <div className="absolute top-0 inset-x-0 z-20 pt-3 pb-8 bg-gradient-to-b from-black/70 to-transparent md:pl-[112px] pointer-events-none [&>*]:pointer-events-auto">
+            <Saudacao />
+            <RetomarOutroAparelho />
+          </div>
         </div>
       )}
 
-      <Saudacao />
-      <RetomarOutroAparelho />
 
       {continuarAssistindo.length > 0 && (
         <section className="secao-tela-cheia py-6 md:py-4">

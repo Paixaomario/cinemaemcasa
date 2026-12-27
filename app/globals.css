@@ -456,3 +456,5 @@ html[data-tv] .login-coluna, html[data-tv] .login-brilho, html[data-tv] .login-b
 .font-titulo { font-family: var(--font-titulo), var(--font-heading), Georgia, serif; letter-spacing: -0.01em; }
 html[data-tv] .kb, html[data-tv] .capa-viva:hover { animation: none !important; transform: none !important; }
 @media (prefers-reduced-motion: reduce) { .kb { animation: none; } .capa-viva:hover { transform: none; } }
+
+html[data-tv] .hero-bt { display: none !important; }

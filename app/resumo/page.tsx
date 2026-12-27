@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { perfilIdAtual, lerPerfilAtivo } from '@/lib/perfilAtivo';
+import { Logo } from '@/components/Logo';
+import { tamanhoTMDB } from '@/lib/exibicao';
 
-type R = { horas: number; titulos: number; dias: number; maratona: number; generos: [string, number][]; top: string };
+type R = { horas: number; titulos: number; dias: number; maratona: number; generos: [string, number][]; top: string; capa: string };
 
 // Resumo do ano do perfil ativo, calculado no navegador a partir do histórico (user_progress).
 export default function ResumoPage() {
@@ -26,16 +28,17 @@ export default function ResumoPage() {
         l.forEach((p) => { const d = String(p.last_watched).slice(0, 10); porDia.set(d, (porDia.get(d) || 0) + 1); });
         const ids = l.map((p) => Number(p.content_id)).filter((n) => n > 0);
         const conta = new Map<string, number>();
-        let top = '';
+        let top = '', capa = '';
         if (ids.length) {
-          const { data: fs } = await supabaseBrowser.from('cinema').select('id,titulo,category').in('id', ids.slice(0, 300));
+          const { data: fs } = await supabaseBrowser.from('cinema').select('id,titulo,category,poster').in('id', ids.slice(0, 300));
           (fs || []).forEach((f: any) => String(f.category || '').split(/[,/]/).map((g) => g.trim()).filter((g) => g && !/lançamento|adulto|negritude/i.test(g)).forEach((g) => conta.set(g, (conta.get(g) || 0) + 1)));
           const tempo = new Map<number, number>();
           l.forEach((p) => { const n = Number(p.content_id); if (n > 0) tempo.set(n, Math.max(tempo.get(n) || 0, Number(p.watched_time) || 0)); });
           const melhor = Array.from(tempo.entries()).sort((a, b) => b[1] - a[1])[0];
+          capa = String((fs || []).find((f: any) => f.id === melhor?.[0])?.poster || '');
           top = String((fs || []).find((f: any) => f.id === melhor?.[0])?.titulo || '').replace(/\s*\(?\b(19|20)\d{2}\)?\s*$/, '');
         }
-        setR({ horas: Math.round(seg / 3600), titulos: l.length, dias: porDia.size, maratona: Math.max(...Array.from(porDia.values())), generos: Array.from(conta.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3), top });
+        setR({ horas: Math.round(seg / 3600), titulos: l.length, dias: porDia.size, maratona: Math.max(...Array.from(porDia.values())), generos: Array.from(conta.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3), top, capa });
       } catch { setMsg('Não foi possível montar o resumo agora.'); }
     })();
   }, [ano]);
@@ -49,6 +52,13 @@ export default function ResumoPage() {
     <div className="px-5 md:px-10 pt-10 pb-16 max-w-[34rem] mx-auto">
       {!r ? <p className="text-white/70 text-center">{msg}</p> : (
         <div className="rounded-3xl p-7 border border-white/10 bg-gradient-to-br from-[#1D4E7A] via-[#0a1a2a] to-[#3a2a0a]">
+          <div className="flex items-center justify-between mb-4">
+            <Logo width={120} />
+            {r.capa && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={tamanhoTMDB(r.capa, 'w342') ?? r.capa} alt={r.top} className="w-[92px] aspect-[2/3] object-cover rounded-lg shadow-[0_10px_30px_rgba(0,0,0,.6)] ring-1 ring-white/20" />
+            )}
+          </div>
           <p className="text-[0.75rem] tracking-[0.14em] text-white/70">{nome ? `${nome.toUpperCase()} · ` : ''}SEU {ano} NO CINEMA EM CASA</p>
           <p className="font-heading font-extrabold text-[4.5rem] leading-none text-gold mt-3">{r.horas} h</p>
           <p className="text-white/80 mb-5">assistidas{r.horas >= 24 ? ` — dá ${(r.horas / 24).toFixed(1).replace('.', ',')} dias seguidos` : ''}</p>
