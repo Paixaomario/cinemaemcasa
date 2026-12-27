@@ -40,10 +40,22 @@ export function EscalaTextoControle() {
   const [atual, setAtual] = useState('');
   const [economia, setEconomia] = useState(false);
   const [claro, setClaro] = useState(false);
+  const [contraste, setContraste] = useState(false);
+  const [sons, setSons] = useState(true);
+  const [semTema, setSemTema] = useState(false);
+  const [legFundo, setLegFundo] = useState('');
   const [leg, setLeg] = useState('');
+  const [capas, setCapas] = useState('');
+  useEffect(() => { try { setCapas(localStorage.getItem('cec-capas') || ''); } catch { /* ok */ } }, []);
+  const escolherCapas = (v: string) => { setCapas(v); try { localStorage.setItem('cec-capas', v); } catch { /* ok */ } if (v) document.documentElement.setAttribute('data-capas', v); else document.documentElement.removeAttribute('data-capas'); };
   useEffect(() => { try { setLeg(localStorage.getItem('cec-leg') || ''); } catch { /* ok */ } }, []);
   const escolherLeg = (v: string) => { setLeg(v); aplicarLegenda(v); try { localStorage.setItem('cec-leg', v); } catch { /* ok */ } };
   useEffect(() => { try { setEconomia(localStorage.getItem('cec-economia') === '1'); setClaro(localStorage.getItem('cec-tema') === 'claro'); } catch { /* ok */ } }, []);
+  useEffect(() => { try { setContraste(localStorage.getItem('cec-contraste') === 'alto'); setSons(localStorage.getItem('cec-sons') !== '0'); setSemTema(localStorage.getItem('cec-sem-tema') === '1'); setLegFundo(localStorage.getItem('cec-legfundo') || ''); } catch { /* ok */ } }, []);
+  const alternarContraste = () => { const v = !contraste; setContraste(v); try { localStorage.setItem('cec-contraste', v ? 'alto' : ''); } catch { /* ok */ } if (v) document.documentElement.setAttribute('data-contraste', 'alto'); else document.documentElement.removeAttribute('data-contraste'); };
+  const alternarSons = () => { const v = !sons; setSons(v); try { localStorage.setItem('cec-sons', v ? '1' : '0'); } catch { /* ok */ } };
+  const alternarSemTema = () => { const v = !semTema; setSemTema(v); try { localStorage.setItem('cec-sem-tema', v ? '1' : '0'); } catch { /* ok */ } };
+  const escolherLegFundo = (v: string) => { setLegFundo(v); try { localStorage.setItem('cec-legfundo', v); } catch { /* ok */ } if (v) document.documentElement.setAttribute('data-legfundo', v); else document.documentElement.removeAttribute('data-legfundo'); };
   const alternarTema = () => { const v = !claro; setClaro(v); try { localStorage.setItem('cec-tema', v ? 'claro' : 'escuro'); } catch { /* ok */ } if (v) document.documentElement.setAttribute('data-tema', 'claro'); else document.documentElement.removeAttribute('data-tema'); };
   const alternarEconomia = () => { const v = !economia; setEconomia(v); try { localStorage.setItem('cec-economia', v ? '1' : '0'); } catch { /* ok */ } };
   useEffect(() => { try { setAtual(localStorage.getItem(CHAVE) || ''); } catch { /* ok */ } }, []);
@@ -66,6 +78,23 @@ export function EscalaTextoControle() {
         {[['', 'Normal'], ['grande', 'Grande'], ['enorme', 'Enorme']].map(([v, r]) => (
           <button key={v} onClick={() => escolherLeg(v)} aria-pressed={leg === v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${leg === v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{r}</button>
         ))}
+      </div>
+      <p className="text-white/70 text-[1rem] mt-2">Fundo da legenda</p>
+      <div className="flex gap-2">
+        {[['', 'Sem fundo'], ['translucido', 'Translúcido'], ['solido', 'Sólido']].map(([v, r]) => (
+          <button key={v} onClick={() => escolherLegFundo(v)} aria-pressed={legFundo === v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${legFundo === v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{r}</button>
+        ))}
+      </div>
+      <div className="flex flex-wrap justify-center gap-2 mt-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[1rem] text-white/80">Tamanho das capas:</span>
+          {([['pequenas', 'Pequenas'], ['', 'Normal'], ['grandes', 'Grandes']] as const).map(([v, r]) => (
+            <button key={r} onClick={() => escolherCapas(v)} aria-pressed={capas === v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${capas === v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{r}</button>
+          ))}
+        </div>
+        <button onClick={alternarContraste} aria-pressed={contraste} className={`focusable px-4 py-2 rounded-card text-[1rem] ${contraste ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>Alto contraste: {contraste ? 'ligado' : 'desligado'}</button>
+        <button onClick={alternarSons} aria-pressed={sons} className={`focusable px-4 py-2 rounded-card text-[1rem] ${sons ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>Sons de navegação (PC): {sons ? 'ligados' : 'desligados'}</button>
+        <button onClick={alternarSemTema} aria-pressed={!semTema} className={`focusable px-4 py-2 rounded-card text-[1rem] ${!semTema ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>Detalhes de datas especiais: {!semTema ? 'ligados' : 'desligados'}</button>
       </div>
       <button onClick={alternarTema} aria-pressed={claro} className={`focusable mt-2 px-4 py-2 rounded-card text-[1rem] ${claro ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>
         Tema claro (experimental): {claro ? 'ligado' : 'desligado'}

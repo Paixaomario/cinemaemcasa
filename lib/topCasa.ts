@@ -47,5 +47,5 @@ export async function getTopCasa(): Promise<ItemTop10[]> {
   return Array.from(itens.entries())
     .sort((a, b) => (pontos.get(b[0]) || 0) - (pontos.get(a[0]) || 0))
     .slice(0, 10)
-    .map(([, it], i) => ({ ...it, posicao: i + 1 }));
+    .map(([k, it], i) => ({ ...it, posicao: i + 1, vistoPor: pontos.get(k) || undefined }));
 }

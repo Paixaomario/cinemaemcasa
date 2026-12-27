@@ -48,3 +48,10 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 - Novos: perfis em círculo com brilho dourado ao focar; leque de capas nas coleções; chips Legendado/Áudio nos filmes (só quando há dados); faísca dourada ao adicionar à lista; painel com sinopse/elenco ao pausar (só observa o vídeo; não altera o player); 404 temática ("sessão cancelada"); ícone maskable do app sem cortes.
 - Já existiam: números gigantes do Top 10, notificações com capa grande.
 - Não feito: confete ao terminar série (não há marca de "série concluída" nos dados); selo 4K (não há resolução no banco).
+
+## Visuais 3 (dez/2026)
+- Painel "Áudio / Legendas" nas páginas de filme e série (só mostra o que existe no banco; legenda só conta se houver arquivo).
+- Setas nas fileiras (PC), sons suaves (opcional), tema sazonal (opcional), quadradinhos de episódios, reflexo de luz nas capas.
+- Acessibilidade: alto contraste, fundo das legendas, tamanho das capas, sons e detalhes sazonais.
+- Top 10 da casa mostra "visto por N pessoas"; Minha lista com o item mais recente maior (PC); página do ator com linha do tempo da carreira.
+- Cabeçalho adaptável: não se aplica (o app não tem cabeçalho superior).

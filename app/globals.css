@@ -505,3 +505,33 @@ html[data-tema='claro']:has(.abertura-cinema) :is(img, video, iframe, canvas) { 
 .pulso { animation: cecPulso 0.45s ease-out; }
 html[data-tv] .faisca { display: none; }
 @media (prefers-reduced-motion: reduce) { .faisca { display: none; } .pulso { animation: none; } }
+
+/* Reflexo de luz que atravessa a capa ao passar o mouse (PC; não na TV) */
+@media (hover: hover) {
+  .capa-viva::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.24) 50%, transparent 65%); transform: translateX(-120%); }
+  .capa-viva:hover::after { opacity: 1; transform: translateX(120%); transition: transform 0.7s ease, opacity 0.2s; }
+}
+html[data-tv] .capa-viva::after { display: none; }
+@keyframes cecQueda { from { transform: translateY(-5vh) translateX(0); } 50% { transform: translateY(55vh) translateX(18px); } to { transform: translateY(108vh) translateX(-12px); } }
+
+/* Alto contraste (Configurações > Escala de texto) */
+html[data-contraste='alto'] [class*='text-white/'] { color: rgba(255,255,255,0.95) !important; }
+html[data-contraste='alto'] .border-border, html[data-contraste='alto'] [class*='border-white/'] { border-color: rgba(255,255,255,0.55) !important; }
+html[data-contraste='alto'] .capa-sombra { box-shadow: 0 0 0 2px rgba(255,255,255,0.45), 0 5px 16px rgba(0,0,0,0.9); }
+
+/* Fundo das legendas (Configurações > Escala de texto) */
+html[data-legfundo='translucido'] video::cue { background: rgba(0,0,0,0.55); }
+html[data-legfundo='solido'] video::cue { background: rgba(0,0,0,0.95); }
+html[data-legfundo='translucido'] .vjs-text-track-cue > div { background-color: rgba(0,0,0,0.55) !important; }
+html[data-legfundo='solido'] .vjs-text-track-cue > div { background-color: rgba(0,0,0,0.95) !important; }
+
+/* Minha lista em mosaico: o item mais recente fica maior (só em telas com mouse, nunca na TV). */
+@media (hover: hover) and (min-width: 1024px) {
+  html:not([data-tv]) .lista-destaque { width: calc(var(--card-w, 12rem) * 1.45); }
+  html:not([data-tv]) .lista-destaque .capa-viva { width: 100%; }
+}
+/* Tamanho das capas (opção em Acessibilidade) */
+html[data-capas='grandes'] { --card-w-mult: 1.2; }
+html[data-capas='grandes'] .poster-card-width { width: calc(var(--card-w, 12rem) * 1.2) !important; }
+html[data-capas='pequenas'] .poster-card-width { width: calc(var(--card-w, 12rem) * 0.85) !important; }

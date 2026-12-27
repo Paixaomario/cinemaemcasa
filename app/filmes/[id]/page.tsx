@@ -1,4 +1,6 @@
 import { COLS_CINEMA_LISTA } from '@/lib/colunas';
+import { resumoIdiomas } from '@/lib/idiomas';
+import { IdiomasDisponiveis } from '@/components/IdiomasDisponiveis';
 import { listaParaPlayer } from '@/lib/faixas';
 import { LequeCapas } from '@/components/LequeCapas';
 import { tamanhoTMDB } from '@/lib/exibicao';
@@ -112,14 +114,8 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
 
           <p className="text-[clamp(1.05rem,1.5vw,1.9rem)] text-white/80">{filme.year}</p>
           {(() => {
-            const leg = listaParaPlayer(filme.subtitles).length, aud = listaParaPlayer(filme.audio_tracks).length;
-            if (!leg && !aud) return null;
-            return (
-              <div className="flex flex-wrap gap-2">
-                {leg > 0 && <span className="rounded border border-white/40 px-2 py-0.5 text-[clamp(0.7rem,0.9vw,1.05rem)] text-white/90"><i className="ti ti-badge-cc mr-1" aria-hidden="true" />Legendado{leg > 1 ? ` · ${leg} idiomas` : ''}</span>}
-                {aud > 0 && <span className="rounded border border-white/40 px-2 py-0.5 text-[clamp(0.7rem,0.9vw,1.05rem)] text-white/90"><i className="ti ti-volume mr-1" aria-hidden="true" />{aud > 1 ? `${aud} áudios` : 'Áudio alternativo'}</span>}
-              </div>
-            );
+            const r = resumoIdiomas(filme.subtitles, filme.audio_tracks);
+            return <IdiomasDisponiveis audios={r.audios} legendas={r.legendas} alternativos={r.alternativos} />;
           })()}
 
           {generos.length > 0 && (

@@ -20,6 +20,8 @@ export interface ItemTop10 {
   tmdbId: number | null;
   tipo: 'movie' | 'series';
   categoria: string | null;
+  /** Quantas pessoas da casa assistiram (só no Top 10 da casa). */
+  vistoPor?: number;
 }
 
 // Serviços de streaming (IDs de "onde assistir" do TMDB, região Brasil).

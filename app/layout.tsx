@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import { SetasFileira } from '@/components/SetasFileira';
+import { SonsInterface } from '@/components/SonsInterface';
+import { TemaSazonal } from '@/components/TemaSazonal';
 import { RastroAparelho } from '@/components/RastroAparelho';
 import { Inter, Poppins, Fraunces } from 'next/font/google';
 import './globals.css';
@@ -87,7 +90,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css';document.head.appendChild(l);if(/web0s|webos|smart-?tv|tizen|hbbtv|netcast|bravia/i.test(navigator.userAgent)&&localStorage.getItem('cec-economia')===null){localStorage.setItem('cec-economia','1')}if(localStorage.getItem('cec-tema')==='claro'&&!/web0s|webos|smart-?tv|tizen/i.test(navigator.userAgent)){document.documentElement.setAttribute('data-tema','claro')}}catch(e){}})();"
+              "(function(){try{var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css';document.head.appendChild(l);if(/web0s|webos|smart-?tv|tizen|hbbtv|netcast|bravia/i.test(navigator.userAgent)&&localStorage.getItem('cec-economia')===null){localStorage.setItem('cec-economia','1')}if(localStorage.getItem('cec-tema')==='claro'&&!/web0s|webos|smart-?tv|tizen/i.test(navigator.userAgent)){document.documentElement.setAttribute('data-tema','claro')}var c=localStorage.getItem('cec-contraste');if(c)document.documentElement.setAttribute('data-contraste',c);var k=localStorage.getItem('cec-capas');if(k)document.documentElement.setAttribute('data-capas',k);var f=localStorage.getItem('cec-legfundo');if(f)document.documentElement.setAttribute('data-legfundo',f)}catch(e){}})();"
           }}
         />
         <noscript>
@@ -127,6 +130,9 @@ export default function RootLayout({
             <C nome="AutoManutencao"><AutoManutencao /></C>
         <C nome="MetricaAbertura"><MetricaAbertura /></C>
         <C nome="RastroAparelho"><RastroAparelho /></C>
+        <C nome="SetasFileira"><SetasFileira /></C>
+        <C nome="SonsInterface"><SonsInterface /></C>
+        <C nome="TemaSazonal"><TemaSazonal /></C>
         <C nome="FocoMemoria"><FocoMemoria /></C>
         <C nome="ModoCinema"><ModoCinema /></C>
           </PlatformProvider>

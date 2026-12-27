@@ -118,11 +118,11 @@ export function MinhaListaSecao({ titulo, itensIniciais }: Props) {
         className="flex gap-2 md:gap-3 overflow-x-auto overflow-y-visible px-3 py-8 -my-8"
         style={{ scrollSnapType: 'x proximity' }}
       >
-        {visiveis.map((item) => (
+        {visiveis.map((item, idx) => (
           <div
             key={item.id}
             data-carousel-card="true"
-            className="relative shrink-0 poster-card-width"
+            className={`relative shrink-0 poster-card-width ${idx === 0 && ordem === 'recentes' && visiveis.length > 3 ? 'lista-destaque' : ''}`}
             style={{ scrollSnapAlign: 'start' }}
           >
             <TitleCard

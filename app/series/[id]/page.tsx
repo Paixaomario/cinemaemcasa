@@ -1,4 +1,7 @@
 import { ContinuarSerie } from '@/components/ContinuarSerie';
+import { QuadradosEpisodios } from '@/components/QuadradosEpisodios';
+import { resumoIdiomas } from '@/lib/idiomas';
+import { IdiomasDisponiveis } from '@/components/IdiomasDisponiveis';
 import { getLogoTitulo } from '@/lib/tmdbLogo';
 import { CorDaCapa } from '@/components/CorDaCapa';
 import { CombinaComVoce } from '@/components/CombinaComVoce';
@@ -135,6 +138,7 @@ export default async function SerieDetalhesPage({
             <p className="text-[clamp(0.95rem,1.3vw,1.6rem)] text-white/70">{generos.join(' · ')}</p>
           )}
           <CombinaComVoce generos={generos} />
+          {(() => { const r = resumoIdiomas(episodios[0]?.subtitles, episodios[0]?.audio_tracks); return <IdiomasDisponiveis audios={r.audios} legendas={r.legendas} alternativos={r.alternativos} />; })()}
           {reforco?.diretor && (
             <p className="text-[clamp(0.95rem,1.3vw,1.6rem)] text-white/70">
               Criação: <span className="text-white/90">{reforco.diretor}</span>
@@ -210,6 +214,7 @@ export default async function SerieDetalhesPage({
         </div>
       </div>
 
+      <QuadradosEpisodios episodios={episodios.map((e) => ({ id_n: e.id_n, numero_episodio: e.numero_episodio ?? 0 }))} />
       <div className="relative z-10 bg-black px-6 md:px-10 pt-5 pb-10 grid grid-cols-1 min-[1280px]:grid-cols-3 gap-4">
         <MarcadorAssistidos ids={episodios.map((e) => e.id_n)} />
         {episodios.map((ep, idx) => {

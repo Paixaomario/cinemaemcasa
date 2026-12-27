@@ -15,6 +15,7 @@ export default async function AtorPage({ searchParams }: { searchParams: { nome?
   let foto: string | null = null;
   let bio = '';
   let nascimento = '';
+  let carreira: { ano: number; titulo: string; tipo: string; noCatalogo: boolean }[] = [];
 
   if (nome) {
     const busca = await tmdbFetch(`/search/person?language=pt-BR&query=${encodeURIComponent(nome)}`);
@@ -31,8 +32,18 @@ export default async function AtorPage({ searchParams }: { searchParams: { nome?
       const series = Array.from(new Set(cast.filter((c) => c.media_type === 'tv').map((c) => c.id))).slice(0, 200);
       const [rf, rs] = await Promise.all([
         filmes.length ? supabasePublic.from('cinema').select(COLS_CINEMA_LISTA).eq('type', 'movie').in('tmdb_id', filmes).limit(60) : Promise.resolve({ data: [] as any[] }),
-        series.length ? supabasePublic.from('series').select('id_n,titulo,descricao,genero,ano,poster,capa,banner').in('tmdb_id', series).limit(60) : Promise.resolve({ data: [] as any[] })
+        series.length ? supabasePublic.from('series').select('id_n,titulo,descricao,genero,ano,poster,capa,banner,tmdb_id').in('tmdb_id', series).limit(60) : Promise.resolve({ data: [] as any[] })
       ]);
+      const tmdbNoCatalogo = new Set<number>();
+      for (const f of rf.data || []) if ((f as any).tmdb_id) tmdbNoCatalogo.add((f as any).tmdb_id);
+      for (const x of rs.data || []) if ((x as any).tmdb_id) tmdbNoCatalogo.add((x as any).tmdb_id);
+      const vistos = new Set<string>();
+      carreira = cast
+        .map((c) => ({ id: c.id as number, ano: parseInt(String(c.release_date || c.first_air_date || '').slice(0, 4), 10), titulo: String(c.title || c.name || ''), tipo: c.media_type === 'tv' ? 'Série' : 'Filme', pop: Number(c.vote_count || 0) }))
+        .filter((c) => c.ano > 1900 && c.titulo && c.pop >= 50 && !vistos.has(`${c.tipo}${c.id}`) && (vistos.add(`${c.tipo}${c.id}`), true))
+        .sort((a, b) => a.ano - b.ano)
+        .map((c) => ({ ano: c.ano, titulo: c.titulo, tipo: c.tipo, noCatalogo: tmdbNoCatalogo.has(c.id) }))
+        .slice(0, 40);
       itens = [
         ...(rf.data || []).map((f: any) => ({ id: f.id, source_table: 'cinema', source_id: f.id, tipo: 'movie', titulo: f.titulo, descricao: f.description, genero: f.category, ano: f.year, poster: f.poster || f.banner, banner: f.banner, url: f.url })),
         ...(rs.data || []).map((s: any) => ({ id: s.id_n, source_table: 'series', source_id: s.id_n, tipo: 'series', titulo: s.titulo, descricao: s.descricao, genero: s.genero, ano: s.ano, poster: s.capa || s.poster, banner: s.banner, url: null }))
@@ -55,6 +66,21 @@ export default async function AtorPage({ searchParams }: { searchParams: { nome?
           {nome && <p className="text-[clamp(0.9rem,1.1vw,1.4rem)] text-gold mt-2">{itens.length} {itens.length === 1 ? 'título' : 'títulos'} no seu catálogo</p>}
         </div>
       </div>
+      {carreira.length > 0 && (
+        <section className="my-6" aria-label="Carreira">
+          <h2 className="text-[clamp(1.1rem,1.5vw,1.9rem)] font-heading font-bold mb-3">Carreira</h2>
+          <ol className="border-l-2 border-gold/40 ml-2 pl-5 space-y-2 max-h-[22rem] overflow-y-auto pr-2">
+            {carreira.map((c, i) => (
+              <li key={i} className="relative text-[clamp(0.9rem,1.1vw,1.4rem)]">
+                <span className={`absolute -left-[1.78rem] top-[0.45em] w-2.5 h-2.5 rounded-full ${c.noCatalogo ? 'bg-gold' : 'bg-white/30'}`} aria-hidden="true" />
+                <span className="text-gold/90 tabular-nums mr-2">{c.ano}</span>
+                <span className={c.noCatalogo ? 'text-white font-medium' : 'text-white/60'}>{c.titulo}</span>
+                <span className="text-white/40 text-[0.8em] ml-2">{c.tipo}{c.noCatalogo ? ' · no seu catálogo' : ''}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       {itens.length === 0 ? (
         <p className="text-white/70 text-sm">Não encontramos outros títulos com essa pessoa no seu catálogo.</p>
       ) : (

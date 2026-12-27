@@ -51,6 +51,11 @@ export function Top10Row({ items }: { items: ItemTop10[] }) {
               fundo={item.fundo}
               tall
             />
+            {item.vistoPor && item.vistoPor >= 2 ? (
+              <p className="mt-1 text-center text-[clamp(0.7rem,0.8vw,1.1rem)] text-gold/90">
+                <i className="ti ti-eye" aria-hidden="true" /> visto por {item.vistoPor} pessoas
+              </p>
+            ) : null}
           </div>
         </div>
       ))}
