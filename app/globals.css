@@ -527,7 +527,7 @@ html[data-legfundo='translucido'] .vjs-text-track-cue > div { background-color: 
 html[data-legfundo='solido'] .vjs-text-track-cue > div { background-color: rgba(0,0,0,0.95) !important; }
 
 /* Minha lista em mosaico: o item mais recente fica maior (só em telas com mouse, nunca na TV). */
-@media (hover: hover) and (min-width: 1024px) {
+@media (hover: hover) and (min-width: 1024px), (hover: none) {
   html:not([data-tv]) .lista-destaque { width: calc(var(--card-w, 12rem) * 1.45); }
   html:not([data-tv]) .lista-destaque .capa-viva { width: 100%; }
 }
@@ -535,3 +535,10 @@ html[data-legfundo='solido'] .vjs-text-track-cue > div { background-color: rgba(
 html[data-capas='grandes'] { --card-w-mult: 1.2; }
 html[data-capas='grandes'] .poster-card-width { width: calc(var(--card-w, 12rem) * 1.2) !important; }
 html[data-capas='pequenas'] .poster-card-width { width: calc(var(--card-w, 12rem) * 0.85) !important; }
+
+/* Reflexo no celular: passa uma vez ao aparecer na tela (classe .brilhou colocada por BrilhoNoScroll) */
+@media (hover: none) {
+  .capa-viva::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,0.22) 50%, transparent 65%); transform: translateX(-120%); }
+  .capa-viva.brilhou::after { opacity: 1; transform: translateX(120%); transition: transform 0.9s ease, opacity 0.2s; }
+}

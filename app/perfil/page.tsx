@@ -555,6 +555,7 @@ export default function PerfilPage() {
       </div>
       <div className="flex flex-col items-center gap-2 mt-8 text-[0.9375rem]">
         <a href="/juntos" className="focusable text-white/60 hover:text-gold">Assistir juntos: combinar listas de dois perfis</a>
+        <a href="/votar" className="focusable text-white/60 hover:text-gold">O que assistir hoje? Votação entre os perfis</a>
         <button onClick={() => window.dispatchEvent(new Event('cec-instalar'))} className="focusable text-white/60 hover:text-gold">Instalar como aplicativo</button>
       </div>
       <ConvidarAmigos />

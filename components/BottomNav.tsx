@@ -42,6 +42,7 @@ export function BottomNav() {
     { href: '/pedidos', label: 'Pedidos', icon: 'message-plus' },
     { href: '/controle', label: 'Controle', icon: 'device-remote' },
     { href: '/juntos', label: 'Juntos', icon: 'users' },
+    { href: '/votar', label: 'Votar', icon: 'thumb-up' },
     ...(admin ? [{ href: '/admin', label: 'Configurações', icon: 'settings' }] : [])
   ];
 

@@ -93,7 +93,7 @@ export function EscalaTextoControle() {
           ))}
         </div>
         <button onClick={alternarContraste} aria-pressed={contraste} className={`focusable px-4 py-2 rounded-card text-[1rem] ${contraste ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>Alto contraste: {contraste ? 'ligado' : 'desligado'}</button>
-        <button onClick={alternarSons} aria-pressed={sons} className={`focusable px-4 py-2 rounded-card text-[1rem] ${sons ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>Sons de navegação (PC): {sons ? 'ligados' : 'desligados'}</button>
+        <button onClick={alternarSons} aria-pressed={sons} className={`focusable px-4 py-2 rounded-card text-[1rem] ${sons ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>Sons e vibração: {sons ? 'ligados' : 'desligados'}</button>
         <button onClick={alternarSemTema} aria-pressed={!semTema} className={`focusable px-4 py-2 rounded-card text-[1rem] ${!semTema ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>Detalhes de datas especiais: {!semTema ? 'ligados' : 'desligados'}</button>
       </div>
       <button onClick={alternarTema} aria-pressed={claro} className={`focusable mt-2 px-4 py-2 rounded-card text-[1rem] ${claro ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { SetasFileira } from '@/components/SetasFileira';
 import { SonsInterface } from '@/components/SonsInterface';
+import { BrilhoNoScroll } from '@/components/BrilhoNoScroll';
+import { VibracaoToque } from '@/components/VibracaoToque';
 import { TemaSazonal } from '@/components/TemaSazonal';
 import { RastroAparelho } from '@/components/RastroAparelho';
 import { Inter, Poppins, Fraunces } from 'next/font/google';
@@ -132,6 +134,8 @@ export default function RootLayout({
         <C nome="RastroAparelho"><RastroAparelho /></C>
         <C nome="SetasFileira"><SetasFileira /></C>
         <C nome="SonsInterface"><SonsInterface /></C>
+        <C nome="BrilhoNoScroll"><BrilhoNoScroll /></C>
+        <C nome="VibracaoToque"><VibracaoToque /></C>
         <C nome="TemaSazonal"><TemaSazonal /></C>
         <C nome="FocoMemoria"><FocoMemoria /></C>
         <C nome="ModoCinema"><ModoCinema /></C>

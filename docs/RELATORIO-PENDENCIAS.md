@@ -55,3 +55,9 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 - Acessibilidade: alto contraste, fundo das legendas, tamanho das capas, sons e detalhes sazonais.
 - Top 10 da casa mostra "visto por N pessoas"; Minha lista com o item mais recente maior (PC); página do ator com linha do tempo da carreira.
 - Cabeçalho adaptável: não se aplica (o app não tem cabeçalho superior).
+
+## Visuais 4 (dez/2026)
+- Celular/tablet: reflexo de luz ao aparecer na tela (BrilhoNoScroll), Minha lista em mosaico, vibração leve no Android (VibracaoToque; mesmo botão "Sons e vibração").
+- Nova tela /votar ("O que assistir hoje?"): perfis votam em 3 filmes sugeridos; respeita perfil infantil/adolescente; sem tabelas novas.
+- Já existiam (não refeitos): PIN por perfil, limite diário e horário infantil, busca por voz, instalação guiada, painel de saúde.
+- Legendas em lote: pendente de decisão (ver conversa).
