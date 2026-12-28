@@ -22,6 +22,16 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 3. **Domínio próprio + e-mails de cadastro/recuperação (Resend) + alertas de limite do plano gratuito:** você escolhe o domínio e cria a conta no Resend; eu configuro o resto.
 4. **Ajuste fino do Sentry:** depois de uns dias de uso, olhamos o que ele registrou.
 
+## D. Problemas conhecidos (resolver com calma, no final; nada disso tira o site do ar)
+**Vídeos que o Archive.org não tem mais** (relatório `--corrigir-links` de 28/12): não é erro de link; o item foi removido ou ficou sem arquivos. Só se resolve com novo upload ou decisão de ocultar, sempre com seu aval.
+1. ~485 episódios e ~26 filmes em itens sem arquivos (ex.: Simpsons "todas as temporadas" 397 eps, Arcanjo Renegado T01, Grey's Anatomy T01/T02, Ozark T01, Agatha T01, Homem-Aranha 2 / Sem Volta Para Casa, Pantera Negra Wakanda, King Kong, Cidade de Deus, O Pequeno Príncipe, Cine Gibi 2/3/4/6, Zootopia, A Ressurreição da Múmia).
+2. 13 episódios cujo arquivo não existe no item (Dragon Ball DAIMA E13–16, Até o Último Samurai E04, Bat-Família E05, Transformers E13, Territórios E01, Tulsa King S02E08–10 e S03E01, One Piece S01E04). As "sugestões" do relatório são de OUTROS episódios: **não aplicar**.
+3. Filme 702 "Por Que Eu Me Casei?": arquivo não encontrado no item.
+4. ~221 "novo link não abre": provável bloqueio temporário por rodar junto com conversão. Rodar `--corrigir-links` sozinho, depois conferir.
+5. Registrar os itens confirmados como mortos em `video_revisao` (nossa tabela) para o admin ver, sem ocultar nada.
+6. Limpar o cadastro: episódios que existem no Archive.org mas não no Supabase (precisa listagem feita no seu PC).
+7. Botão "Qualidade econômica" no site: construir quando houver títulos em `video_variantes`.
+
 ## Novidades do lote 1–6 (nada a fazer, só testar)
 - Admin > "Erros nos aparelhos" e "Convites".
 - Perfil: "Adicionar e-mail" (contas só com usuário) e boas-vindas no primeiro acesso (some depois de usar).
