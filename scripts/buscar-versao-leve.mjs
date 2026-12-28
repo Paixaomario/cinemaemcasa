@@ -4,6 +4,7 @@
  * A legenda continua sincronizada porque é o mesmo filme, só com menos qualidade.
  *
  *   NEXT_PUBLIC_SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/buscar-versao-leve.mjs [--gravar] [--so=filmes|episodios] [--novos=30] [--pausa=400]
+ *   Nomes aceitos para o arquivo leve (no MESMO item do Archive): <nome>_512kb.mp4, <nome>-720p.mp4, <nome>-480p.mp4, <nome>-360p.mp4 ou <nome>-leve.mp4.
  *   Sem --gravar só mostra o que encontraria (teste seguro).
  */
 const URL_SB = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -55,7 +56,8 @@ async function metadados(id) {
 }
 
 const semExt = (n) => n.replace(/\.[^.\/]+$/, '');
-const ehLeve = (f) => /512kb/i.test(String(f.format || '')) || /[._-]512kb\.mp4$/i.test(f.name || '');
+const SUFIXO = /[._-](512kb|720p|480p|360p|leve)$/i; // 512kb = cópia automática do Archive; 720p/480p/360p/leve = nome que você der ao arquivo mais leve
+const ehLeve = (f) => /512kb/i.test(String(f.format || '')) || SUFIXO.test(semExt(f.name || ''));
 
 async function acharLeve(url) {
   const p = partes(url);
@@ -67,7 +69,7 @@ async function acharLeve(url) {
   // precisa ser a cópia DESTE arquivo (mesmo nome-base), para a legenda e a duração baterem
   if (globalThis.__diag === undefined) globalThis.__diag = 0;
   if (globalThis.__diag < 8) { globalThis.__diag++; console.log(`[diag] ${p.id} :: ${p.nome} :: ${arquivos.filter((f) => /\.(mp4|m4v|mkv|webm|ogv|avi)$/i.test(f.name)).map((f) => `${f.name} [${f.format}|${f.source}|${Math.round(Number(f.size || 0) / 1048576)}MB]`).join(' ; ') || 'sem video'}`); }
-  const par = leves.find((f) => semExt(f.name).replace(/[._-]512kb$/i, '') === base);
+  const par = leves.find((f) => semExt(f.name).replace(SUFIXO, '') === base);
   if (!par) return null;
   const mb = par.size ? Math.round(Number(par.size) / 1048576) : null;
   if (original?.size && par.size && Number(par.size) >= Number(original.size)) return null; // não é mais leve
