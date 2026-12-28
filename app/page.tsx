@@ -13,6 +13,8 @@ import { HomeSectionRow } from '@/components/HomeSectionRow';
 import { HeroBanner } from '@/components/HeroBanner';
 import { HorizontalRow } from '@/components/HorizontalRow';
 import { Top10Row } from '@/components/Top10Row';
+import { CardsGenero } from '@/components/CardsGenero';
+import { getCardsGenero } from '@/lib/generosHome';
 import { getTop10, getTop10Series, getTop10Filmes, chaveFranquia, type ItemTop10 } from '@/lib/top10';
 import { unicosPorFranquia } from '@/lib/franquia';
 import { getTop10Mensal, getRecemChegados, getPorqueAssistiu, getEstreiasNoCatalogo, getSelecaoDoDia, getTerminarSaga, getGenerosFavoritos, getPorClima, getProgramacoes, type Programacao } from '@/lib/homeExtras';
@@ -426,6 +428,7 @@ export default async function HomePage() {
   const topCasa = topCasaBruto.length >= 3 ? topCasaBruto : [];
 
   const heroes = await enrichHeroes(heroesBase);
+  const cardsGenero = infantil ? [] : await getCardsGenero();
 
   const rows = [...sectionData];
   const agora = Date.now();
@@ -618,6 +621,8 @@ export default async function HomePage() {
       )}
 
       {secaoTop10('top10-momento', 'Top 10 do Momento', top10, 'nos grandes streamings')}
+
+      <CardsGenero cards={cardsGenero} />
 
       {blocos.map((b) => (
         <Fragment key={b.chave}>{b.node}</Fragment>
