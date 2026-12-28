@@ -33,7 +33,7 @@ async function ler(tabela, cols, filtro, ordem) {
 // https://archive.org/download/<id>/<arquivo>  (ou /details/<id>/<arquivo>)
 function partes(url) {
   const m = /archive\.org\/(?:download|details)\/([^/]+)\/(.+?)(?:\?.*)?$/i.exec(String(url || ''))
-    || /archive\.org\/\d+\/items\/([^/]+)\/(.+?)(?:\?.*)?$/i.exec(String(url || '')); // link direto do servidor: https://iaNNNN.us.archive.org/NN/items/<id>/<arquivo>
+    || /archive\.org\/+\d+\/items\/([^/]+)\/(.+?)(?:\?.*)?$/i.exec(String(url || '')); // link direto do servidor: https://iaNNNN.us.archive.org/NN/items/<id>/<arquivo>
   if (!m) return null;
   let nome = m[2];
   try { nome = decodeURIComponent(nome); } catch { /* mantém */ }
