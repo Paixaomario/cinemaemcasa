@@ -6,6 +6,7 @@ import { LequeCapas } from '@/components/LequeCapas';
 import { tamanhoTMDB } from '@/lib/exibicao';
 import { getLogoTitulo } from '@/lib/tmdbLogo';
 import { SessaoCinema } from '@/components/SessaoCinema';
+import { getFilmesIndisponiveis } from '@/lib/indisponiveis';
 import { CorDaCapa } from '@/components/CorDaCapa';
 import { CombinaComVoce } from '@/components/CombinaComVoce';
 import { normalizarFaixas } from '@/lib/faixas';
@@ -67,6 +68,10 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
   const faixasAudio = normalizarFaixas(filme.audio_tracks).map((a) => a.lang);
   const idiomasAudio = (faixasAudio.length ? faixasAudio : reforco?.idiomasAudio || []).filter(Boolean);
   const idiomasLegenda = normalizarFaixas(filme.subtitles).map((s) => s.lang).filter(Boolean);
+
+  // Título sem vídeo (tabela video_revisao): em vez do botão Assistir, mostra um aviso claro.
+  const indisponivel = (await getFilmesIndisponiveis().catch(() => [] as number[])).includes(Number(filme.id));
+  const generoLink = String(filme.category || filme.genre || '').split(/[,/]/).map((g) => g.trim()).find((g) => g && !/lan[cç]amento|adulto/i.test(g)) || '';
 
   const [relacionados, colecao] = await Promise.all([
     getRelacionados(filme.relacionados ?? null),
@@ -160,6 +165,32 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
 
           {elenco.length > 0 && <ElencoRow elenco={elenco} />}
 
+          {indisponivel ? (
+            <>
+              <div role="status" className="flex gap-3 items-start max-w-[40rem] mt-2 mb-3 rounded-2xl border border-gold/35 bg-gold/10 px-4 py-3">
+                <span aria-hidden="true" className="text-[1.4rem] leading-none">⏳</span>
+                <div>
+                  <p className="text-gold font-semibold">Título temporariamente indisponível</p>
+                  <p className="text-[0.9rem] text-white/80">
+                    O arquivo deste filme saiu do ar e já está na fila para voltar. Enquanto isso, veja outros do mesmo gênero ou peça este de volta.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-3 flex-wrap mt-2">
+                {generoLink && (
+                  <Link href={`/genero/${encodeURIComponent(generoLink)}`} className="focusable bg-accent text-white text-[clamp(1.05rem,1.5vw,1.9rem)] font-medium rounded-card px-[clamp(1.5rem,2.4vw,3.2rem)] py-[clamp(0.7rem,1vw,1.3rem)]">
+                    Ver filmes de {generoLink}
+                  </Link>
+                )}
+                <Link href="/pedidos" className="focusable border border-white/30 text-white text-[clamp(1.05rem,1.5vw,1.9rem)] font-medium rounded-card px-[clamp(1.5rem,2.4vw,3.2rem)] py-[clamp(0.7rem,1vw,1.3rem)]">
+                  Pedir de volta
+                </Link>
+                <BotaoMinhaLista contentId={filme.id} contentType="movie" />
+                <BotaoCompartilhar href={`/filmes/${filme.id}`} titulo={titulo} />
+              </div>
+            </>
+          ) : (
+            <>
           <FocarAssistir />
           <div className="flex gap-3 flex-wrap mt-2">
             <LinkAssistir
@@ -175,6 +206,8 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
             <AssistirJuntoButton contentId={String(filme.id)} contentType="movie" titulo={titulo} />
             <BotaoCompartilhar href={`/filmes/${filme.id}`} titulo={titulo} />
           </div>
+            </>
+          )}
         </div>
       </div>
 
