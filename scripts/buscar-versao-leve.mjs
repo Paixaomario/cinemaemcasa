@@ -65,6 +65,8 @@ async function acharLeve(url) {
   const base = semExt(p.nome);
   const leves = arquivos.filter((f) => ehLeve(f) && f.name !== p.nome && /\.mp4$/i.test(f.name));
   // precisa ser a cópia DESTE arquivo (mesmo nome-base), para a legenda e a duração baterem
+  if (globalThis.__diag === undefined) globalThis.__diag = 0;
+  if (globalThis.__diag < 8) { globalThis.__diag++; console.log(`[diag] ${p.id} :: ${p.nome} :: ${arquivos.filter((f) => /\.(mp4|m4v|mkv|webm|ogv|avi)$/i.test(f.name)).map((f) => `${f.name} [${f.format}|${f.source}|${Math.round(Number(f.size || 0) / 1048576)}MB]`).join(' ; ') || 'sem video'}`); }
   const par = leves.find((f) => semExt(f.name).replace(/[._-]512kb$/i, '') === base);
   if (!par) return null;
   const mb = par.size ? Math.round(Number(par.size) / 1048576) : null;
