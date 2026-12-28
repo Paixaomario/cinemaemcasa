@@ -20,11 +20,12 @@ export function SearchResultsGrid({ results }: Props) {
 }
 
 function ResultCard({ item, className }: { item: SearchCatalogItem; className?: string }) {
-  const href = item.tipo === 'series' ? `/series/${item.source_id}` : `/filmes/${item.source_id}`;
+  const ehSerie = item.tipo === 'series';
+  const href = ehSerie ? `/series/${item.source_id}` : `/filmes/${item.source_id}`;
   return (
     <Link
       href={href}
-      className={`focusable block rounded-card overflow-hidden bg-card shadow-card w-full aspect-[2/3] ${className || ''}`}
+      className={`focusable relative block rounded-card overflow-hidden bg-card shadow-card w-full aspect-[2/3] ${className || ''}`}
     >
       {item.poster ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -34,6 +35,13 @@ function ResultCard({ item, className }: { item: SearchCatalogItem; className?: 
           {item.titulo}
         </span>
       )}
+      <span
+        className={`pointer-events-none absolute top-[0.45rem] left-[0.45rem] rounded-full px-2 py-[0.15rem] text-[clamp(0.6rem,0.7vw,0.95rem)] font-extrabold tracking-[0.06em] ${
+          ehSerie ? 'bg-[rgba(232,201,122,0.95)] text-[#111] border border-black/20' : 'bg-[rgba(29,78,122,0.92)] text-white border border-white/30'
+        }`}
+      >
+        {ehSerie ? 'SÉRIE' : 'FILME'}
+      </span>
     </Link>
   );
 }
