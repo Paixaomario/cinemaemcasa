@@ -15,6 +15,7 @@ export function CardsGenero({ cards }: { cards: CardGenero[] }) {
         {cards.map((c) => (
           <Link
             key={c.nome}
+            data-carousel-card="true"
             href={`/genero/${encodeURIComponent(c.nome)}`}
             className="focusable group relative shrink-0 w-[62vw] sm:w-[40vw] md:w-[26vw] lg:w-[19vw] aspect-video rounded-xl overflow-hidden bg-[#0b1620] border border-white/10 transition-transform duration-200 desk:hover:scale-[1.04]"
             style={{ scrollSnapAlign: 'start' }}
