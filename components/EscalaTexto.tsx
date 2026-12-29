@@ -46,6 +46,11 @@ export function EscalaTextoControle() {
   const [legFundo, setLegFundo] = useState('');
   const [leg, setLeg] = useState('');
   const [capas, setCapas] = useState('');
+  // Qualidade do vídeo neste aparelho: vira o cookie cec_qualidade, que o servidor lê ao abrir o filme/episódio
+  // (lib/versaoLeve.ts). Títulos sem versão menor continuam tocando o original.
+  const [qualidade, setQualidade] = useState('');
+  useEffect(() => { try { setQualidade(document.cookie.match(/(?:^|; )cec_qualidade=(\w+)/)?.[1] || ''); } catch { /* ok */ } }, []);
+  const escolherQualidade = (v: string) => { setQualidade(v); try { document.cookie = v ? `cec_qualidade=${v}; path=/; max-age=31536000; samesite=lax` : 'cec_qualidade=; path=/; max-age=0; samesite=lax'; } catch { /* ok */ } };
   useEffect(() => { try { setCapas(localStorage.getItem('cec-capas') || ''); } catch { /* ok */ } }, []);
   const escolherCapas = (v: string) => { setCapas(v); try { localStorage.setItem('cec-capas', v); } catch { /* ok */ } if (v) document.documentElement.setAttribute('data-capas', v); else document.documentElement.removeAttribute('data-capas'); };
   useEffect(() => { try { setLeg(localStorage.getItem('cec-leg') || ''); } catch { /* ok */ } }, []);
@@ -79,6 +84,13 @@ export function EscalaTextoControle() {
           <button key={v} onClick={() => escolherLeg(v)} aria-pressed={leg === v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${leg === v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{r}</button>
         ))}
       </div>
+      <p className="text-white/70 text-[1rem] mt-2">Qualidade do vídeo neste aparelho</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {[['', 'Original'], ['media', 'Média (720p)'], ['economica', 'Econômica (480p)'], ['minima', 'Mínima']].map(([v, r]) => (
+          <button key={r} onClick={() => escolherQualidade(v)} aria-pressed={qualidade === v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${qualidade === v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{r}</button>
+        ))}
+      </div>
+      <p className="text-white/50 text-[0.875rem] max-w-[34rem] text-center">Para internet lenta. Vale no próximo filme ou episódio que você abrir; títulos que ainda não têm versão menor tocam no original.</p>
       <p className="text-white/70 text-[1rem] mt-2">Fundo da legenda</p>
       <div className="flex gap-2">
         {[['', 'Sem fundo'], ['translucido', 'Translúcido'], ['solido', 'Sólido']].map(([v, r]) => (

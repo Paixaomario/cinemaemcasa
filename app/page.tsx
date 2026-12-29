@@ -15,6 +15,7 @@ import { HorizontalRow } from '@/components/HorizontalRow';
 import { Top10Row } from '@/components/Top10Row';
 import { CardsGenero } from '@/components/CardsGenero';
 import { getCardsGenero } from '@/lib/generosHome';
+import { getCardsGeneroSeries } from '@/lib/generosSeries';
 import { getTop10, getTop10Series, getTop10Filmes, chaveFranquia, type ItemTop10 } from '@/lib/top10';
 import { unicosPorFranquia } from '@/lib/franquia';
 import { getTop10Mensal, getRecemChegados, getPorqueAssistiu, getEstreiasNoCatalogo, getSelecaoDoDia, getTerminarSaga, getGenerosFavoritos, getPorClima, getProgramacoes, type Programacao } from '@/lib/homeExtras';
@@ -428,7 +429,7 @@ export default async function HomePage() {
   const topCasa = topCasaBruto.length >= 3 ? topCasaBruto : [];
 
   const heroes = await enrichHeroes(heroesBase);
-  const cardsGenero = infantil ? [] : await getCardsGenero();
+  const [cardsGenero, cardsGeneroSeries] = infantil ? [[], []] : await Promise.all([getCardsGenero(), getCardsGeneroSeries()]);
 
   const rows = [...sectionData];
   const agora = Date.now();
@@ -624,7 +625,13 @@ export default async function HomePage() {
 
       <CardsGenero cards={cardsGenero} />
 
-      {blocos.map((b) => (
+      {blocos.slice(0, 4).map((b) => (
+        <Fragment key={b.chave}>{b.node}</Fragment>
+      ))}
+
+      <CardsGenero cards={cardsGeneroSeries} titulo="Séries por gênero" base="/series/genero" unidade="séries" />
+
+      {blocos.slice(4).map((b) => (
         <Fragment key={b.chave}>{b.node}</Fragment>
       ))}
     </div>
