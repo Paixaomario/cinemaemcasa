@@ -10,7 +10,7 @@ import { entrarTelaCheia } from '@/lib/telaCheia';
 // cheia/paisagem — o filme começa direto, sem apertar play de novo.
 //
 // Com `cinema`, o próprio botão Assistir faz a "abertura de cinema" (antes era um 2º botão "Sessão cinema"):
-// a tela escurece suavemente por menos de 1 segundo e o filme abre em tela cheia. Não vale na TV, para quem
+// a tela escurece com a contagem regressiva 3-2-1 e o filme abre em tela cheia (toque para cancelar). Não vale na TV, para quem
 // pediu menos animação no aparelho, nem se a pessoa desligou em Ajustes (cec-cinema = '0').
 export function LinkAssistir({
   href,
@@ -25,13 +25,15 @@ export function LinkAssistir({
   cinema?: boolean;
 } & Record<string, unknown>) {
   const router = useRouter();
-  const [abrindo, setAbrindo] = useState(false);
+  // abertura de cinema: contagem regressiva 3-2-1 (como era o botão "Sessão cinema"); n === null = parada
+  const [n, setN] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!abrindo) return;
-    const t = setTimeout(() => router.push(href), 850);
+    if (n === null) return;
+    if (n === 0) { router.push(href); return; }
+    const t = setTimeout(() => setN(n - 1), 900);
     return () => clearTimeout(t);
-  }, [abrindo, href, router]);
+  }, [n, href, router]);
 
   const aoClicar = (e: React.MouseEvent<HTMLAnchorElement>) => {
     let efeito = false;
@@ -46,7 +48,7 @@ export function LinkAssistir({
     entrarTelaCheia();
     if (efeito) {
       e.preventDefault();
-      setAbrindo(true);
+      setN(3);
     }
   };
 
@@ -55,11 +57,12 @@ export function LinkAssistir({
       <Link href={href} prefetch={false} className={className} onClick={aoClicar} {...resto}>
         {children}
       </Link>
-      {abrindo && typeof document !== 'undefined' && createPortal(
-        <div role="status" aria-label="Abrindo o filme" className="fixed inset-0 z-[9999] bg-black flex flex-col items-center justify-center" style={{ animation: 'cecCinemaEntra .5s ease both' }}>
-          <span className="block h-px w-40 bg-gradient-to-r from-transparent via-[#E8C97A] to-transparent" style={{ animation: 'cecCinemaLinha .85s ease both' }} />
+      {n !== null && n > 0 && typeof document !== 'undefined' && createPortal(
+        <div role="status" aria-label={`Abrindo o filme em ${n}`} className="fixed inset-0 z-[9999] bg-black flex flex-col items-center justify-center" onClick={() => setN(null)}>
+          <p key={n} className="font-heading font-extrabold text-[9rem] leading-none text-[#E8C97A] animate-pulse">{n}</p>
+          <span className="block h-px w-40 mt-2 bg-gradient-to-r from-transparent via-[#E8C97A] to-transparent" aria-hidden="true" />
           <p className="mt-4 text-[0.75rem] tracking-[0.35em] text-[#E8C97A]/90 font-semibold">SESSÃO CINEMA</p>
-          <style>{'@keyframes cecCinemaEntra{from{opacity:0}to{opacity:1}}@keyframes cecCinemaLinha{from{transform:scaleX(.1);opacity:0}to{transform:scaleX(1);opacity:1}}'}</style>
+          <p className="text-white/50 mt-6 text-sm">Toque para cancelar</p>
         </div>,
         document.body
       )}
