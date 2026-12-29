@@ -32,6 +32,7 @@ export default function LoginPage() {
   const [dica, setDica] = useState('');
   const [estado, setEstado] = useState<Estado>('parado');
   const [criando, setCriando] = useState(false);
+  const [codigo, setCodigo] = useState('');
   const [manter, setManter] = useState(true);
   const [disponivel, setDisponivel] = useState<null | boolean>(null);
   const ultimaAuto = useRef('');
@@ -59,6 +60,11 @@ export default function LoginPage() {
     try {
       const r = (new URLSearchParams(window.location.search).get('ref') || '').toLowerCase();
       if (/^[0-9a-f]{8}$/.test(r)) localStorage.setItem('cec-ref', r);
+      // vindo da página de apresentação ("Tenho um código") ou de um link de convite com o código
+      const q = new URLSearchParams(window.location.search);
+      const c = (q.get('codigo') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+      if (c) setCodigo(c);
+      if (q.get('criar') === '1' || c) setCriando(true);
     } catch { /* ok */ }
   }, []);
 
@@ -143,16 +149,14 @@ export default function LoginPage() {
 
     if (criando) {
       if (senha.length < 6) { setErro('A senha precisa ter pelo menos 6 caracteres.'); return; }
+      if (codigo.replace(/[^A-Za-z0-9]/g, '').length < 6) { setErro('Digite o código de convite que você recebeu.'); return; }
       if (!porEmail && disponivel === false) { setErro('Este usuário já existe. Escolha outro.'); return; }
       setEstado('entrando');
       try {
-        const res = await fetch('/api/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: id, senha, ref: (() => { try { return localStorage.getItem('cec-ref') || ''; } catch { return ''; } })() }) });
+        const res = await fetch('/api/cadastro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: id, senha, codigo, ref: (() => { try { return localStorage.getItem('cec-ref') || ''; } catch { return ''; } })() }) });
         const dados = await res.json().catch(() => ({}));
         if (res.status === 503) {
-          if (!porEmail) { setEstado('parado'); setErro('Criar conta só com usuário está indisponível agora. Use seu e-mail.'); return; }
-          const { data: novo, error: erroNovo } = await supabaseBrowser.auth.signUp({ email: id, password: senha });
-          if (erroNovo) { setEstado('parado'); setErro(/registered|already/i.test(erroNovo.message) ? 'Este e-mail já tem conta. Use "Entrar".' : 'Não foi possível criar a conta.'); return; }
-          if (!novo.session) { setEstado('parado'); setAviso('Conta criada. Confirme pelo e-mail enviado para poder entrar.'); return; }
+          setEstado('parado'); setErro(dados.erro || 'Cadastro indisponível agora. Tente de novo em instantes.'); return;
         } else if (!res.ok) {
           setEstado('parado'); setErro(dados.erro || 'Não foi possível criar a conta.'); return;
         }
@@ -231,6 +235,20 @@ export default function LoginPage() {
             {criando && id && !porEmail && (motivoUsuario ? <span className="text-red-400">{motivoUsuario}</span> : disponivel === true ? <span className="text-emerald-400"><i className="ti ti-check" aria-hidden="true" /> @{normalizarUsuario(id)} está disponível</span> : disponivel === false ? <span className="text-red-400">Este usuário já existe. Escolha outro.</span> : <span className="text-white/40">Verificando…</span>)}
             {criando && id && !porEmail && !motivoUsuario && disponivel !== false && <span className="block text-white/40">Sem e-mail não há recuperação de senha por e-mail.</span>}
           </p>
+
+          {criando && (
+            <div className="relative mb-3">
+              <i className="ti ti-ticket absolute left-4 top-1/2 -translate-y-1/2 text-[1.25rem] text-white/50" aria-hidden="true" />
+              <input
+                id="codigo" type="text" required placeholder="Código de convite" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+                maxLength={9} value={codigo.length > 4 ? `${codigo.slice(0, 4)}-${codigo.slice(4)}` : codigo} disabled={estado === 'ok'}
+                onChange={(e) => { setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)); setErro(''); }}
+                className={`${campo} tracking-[0.18em] font-semibold`}
+              />
+              <label htmlFor="codigo" className={rotulo}>Código de convite</label>
+              <p className="text-[0.75rem] text-white/45 mt-1 px-1">O acesso é só por convite. Peça o código a quem administra o Cinema em Casa.</p>
+            </div>
+          )}
 
           <div className="relative mb-2">
             <i className="ti ti-lock absolute left-4 top-1/2 -translate-y-1/2 text-[1.25rem] text-white/50" aria-hidden="true" />

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { VoltarAdmin } from '@/components/BotaoTresD';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { CodigosConvite } from '@/components/CodigosConvite';
 
 type Painel = { total: number; ultimos_30d: number; ranking: { nome: string; n: number }[] | null };
 
@@ -20,6 +21,7 @@ export default function PainelConvitesPage() {
     <div className="px-6 md:px-10 pt-10 pb-10 max-w-[800px]">
       <VoltarAdmin />
       <h1 className="text-2xl font-medium my-3">Convites</h1>
+      <CodigosConvite />
       {erro && <p className="text-red-400 text-sm">{erro}</p>}
       {!d && !erro && <p className="text-textmuted">Carregando…</p>}
       {d && (

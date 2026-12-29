@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-// Porteiro: sem sessão (cookie do Supabase) ninguém vê nada — só /login e
-// /redefinir-senha. Só olha o cookie (sem chamar o Supabase), então é leve
+// Porteiro: sem sessão (cookie do Supabase) ninguém vê nada — só /login (e a página de apresentação
+// /login/bem-vindo, para quem não tem conta) e /redefinir-senha. Só olha o cookie (sem chamar o Supabase), então é leve
 // e fica dentro do plano gratuito. A checagem completa é feita no navegador
 // (GuardaPerfil), que também exige o perfil escolhido.
 const LIVRES = ['/login', '/redefinir-senha', '/diagnostico'];
@@ -22,10 +22,10 @@ export function middleware(req: NextRequest) {
   const logado = req.cookies.getAll().some((c) => /^sb-.+-auth-token/.test(c.name));
   if (logado) return NextResponse.next();
   const url = req.nextUrl.clone();
-  url.pathname = '/login';
   url.search = '';
-  if (pathname.startsWith('/vincular')) url.searchParams.set('proximo', pathname + req.nextUrl.search);
-  else if (TITULO.test(pathname)) url.searchParams.set('proximo', pathname); // quem recebeu o convite de um título cai nele depois de entrar
+  if (pathname.startsWith('/vincular')) { url.pathname = '/login'; url.searchParams.set('proximo', pathname + req.nextUrl.search); }
+  else if (TITULO.test(pathname)) { url.pathname = '/login'; url.searchParams.set('proximo', pathname); } // quem recebeu o link de um título entra e cai nele
+  else url.pathname = '/login/bem-vindo'; // visitante sem conta: só a página de apresentação
   return NextResponse.redirect(url);
 }
 

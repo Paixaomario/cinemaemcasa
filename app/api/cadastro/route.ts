@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   }
   tentativas.set(ip, t && t.ate > agora ? { n: t.n + 1, ate: t.ate } : { n: 1, ate: agora + 10 * 60_000 });
 
-  let corpo: { email?: string; usuario?: string; senha?: string; ref?: string };
+  let corpo: { email?: string; usuario?: string; senha?: string; ref?: string; codigo?: string };
   try {
     corpo = await req.json();
   } catch {
@@ -52,16 +52,32 @@ export async function POST(req: Request) {
   }
 
   const admin = createClient(url, chave, { auth: { persistSession: false } });
+
+  // ACESSO SÓ POR CONVITE: sem um código válido (gerado pelo administrador) a conta não é criada.
+  // O código é consumido ANTES de criar a conta (atômico) e devolvido se a criação falhar.
+  const codigo = String(corpo.codigo || '').slice(0, 40);
+  if (codigo.replace(/[^A-Za-z0-9]/g, '').length < 6) {
+    return NextResponse.json({ erro: 'Digite o código de convite que você recebeu.' }, { status: 403 });
+  }
+  const { data: valido, error: erroCodigo } = await admin.rpc('usar_codigo_convite', { p_codigo: codigo });
+  if (erroCodigo) return NextResponse.json({ erro: 'Não foi possível conferir o código agora. Tente de novo.' }, { status: 503 });
+  if (valido !== true) {
+    return NextResponse.json({ erro: 'Código de convite inválido, vencido ou já usado.' }, { status: 403 });
+  }
+  const devolverCodigo = async () => { await admin.rpc('devolver_codigo_convite', { p_codigo: codigo }).then(() => undefined, () => undefined); };
+
   if (usuario) {
     const { data: existe } = await admin.from('profiles').select('id').ilike('username', usuario).maybeSingle();
-    if (existe) return NextResponse.json({ erro: 'Este usuário já existe. Escolha outro.' }, { status: 409 });
+    if (existe) { await devolverCodigo(); return NextResponse.json({ erro: 'Este usuário já existe. Escolha outro.' }, { status: 409 }); }
   }
   const { data: criado, error } = await admin.auth.admin.createUser({
     email,
     password: senha,
-    email_confirm: true
+    email_confirm: true,
+    app_metadata: { convite: 'ok' } // a trava do banco só deixa criar conta com este selo (só o servidor consegue colocá-lo)
   });
   if (error) {
+    await devolverCodigo();
     const jaExiste = /already|registered|exists/i.test(error.message);
     return NextResponse.json(
       { erro: jaExiste ? (usuario ? 'Este usuário já existe. Escolha outro.' : 'Este e-mail já tem conta. Use "Entrar".') : 'Não foi possível criar a conta.' },
@@ -73,6 +89,7 @@ export async function POST(req: Request) {
     const { error: eU } = await admin.from('profiles').upsert({ id: criado.user.id, username: usuario, full_name: usuario });
     if (eU) {
       await admin.auth.admin.deleteUser(criado.user.id).catch(() => undefined);
+      await devolverCodigo();
       return NextResponse.json({ erro: 'Este usuário já existe. Escolha outro.' }, { status: 409 });
     }
   }
