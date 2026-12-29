@@ -9,6 +9,7 @@ import { Inter, Poppins, Fraunces } from 'next/font/google';
 import './globals.css';
 import { Sidebar } from '@/components/Sidebar';
 import { BottomNav } from '@/components/BottomNav';
+import { QualidadeAuto } from '@/components/QualidadeAuto';
 import { EscalaTextoAplicar } from '@/components/EscalaTexto';
 import { ReceptorControle } from '@/components/ReceptorControle';
 import { AlertaConta } from '@/components/AlertaConta';
@@ -129,6 +130,7 @@ export default function RootLayout({
             <C nome="AlertaConta"><AlertaConta /></C>
             <C nome="ReceptorControle"><ReceptorControle /></C>
             <C nome="EscalaTextoAplicar"><EscalaTextoAplicar /></C>
+            <C nome="QualidadeAuto"><QualidadeAuto /></C>
             <C nome="AutoManutencao"><AutoManutencao /></C>
         <C nome="MetricaAbertura"><MetricaAbertura /></C>
         <C nome="RastroAparelho"><RastroAparelho /></C>

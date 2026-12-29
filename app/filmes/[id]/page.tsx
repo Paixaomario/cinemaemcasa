@@ -5,7 +5,6 @@ import { listaParaPlayer } from '@/lib/faixas';
 import { LequeCapas } from '@/components/LequeCapas';
 import { tamanhoTMDB } from '@/lib/exibicao';
 import { getLogoTitulo } from '@/lib/tmdbLogo';
-import { SessaoCinema } from '@/components/SessaoCinema';
 import { getFilmesIndisponiveis } from '@/lib/indisponiveis';
 import { CorDaCapa } from '@/components/CorDaCapa';
 import { CombinaComVoce } from '@/components/CombinaComVoce';
@@ -194,13 +193,13 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
           <FocarAssistir />
           <div className="flex gap-3 flex-wrap mt-2">
             <LinkAssistir
+              cinema
               href={`/filmes/${filme.id}/assistir`}
               className="focusable bg-accent text-white text-[clamp(1.05rem,1.5vw,1.9rem)] font-medium rounded-card px-[clamp(1.5rem,2.4vw,3.2rem)] py-[clamp(0.7rem,1vw,1.3rem)]"
             >
               <i className="ti ti-player-play mr-2" aria-hidden="true" />
               Assistir
             </LinkAssistir>
-            <SessaoCinema href={`/filmes/${filme.id}/assistir`} />
             <BotaoMinhaLista contentId={filme.id} contentType="movie" />
             <BotaoAvaliar contentId={filme.id} contentType="movie" />
             <AssistirJuntoButton contentId={String(filme.id)} contentType="movie" titulo={titulo} />

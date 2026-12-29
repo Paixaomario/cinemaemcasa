@@ -55,7 +55,7 @@ export function ContinuarSerie({ serieId, temporadas, primeiroEp, segundoEp }: P
     // Sem progresso: botão principal "Assistir" começa pelo primeiro episódio da temporada.
     if (!primeiroEp) return null;
     return (
-      <LinkAssistir href={`/series/${serieId}/assistir/${primeiroEp}${segundoEp ? `?proximo=${segundoEp}` : ''}`} className={cls}>
+      <LinkAssistir cinema href={`/series/${serieId}/assistir/${primeiroEp}${segundoEp ? `?proximo=${segundoEp}` : ''}`} className={cls}>
         <i className="ti ti-player-play mr-2" aria-hidden="true" />
         Assistir
       </LinkAssistir>
@@ -63,6 +63,7 @@ export function ContinuarSerie({ serieId, temporadas, primeiroEp, segundoEp }: P
   }
   return (
     <LinkAssistir
+      cinema
       href={`/series/${serieId}/assistir/${alvo.ep}`}
       className={cls}
     >

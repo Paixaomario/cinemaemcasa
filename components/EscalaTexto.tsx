@@ -49,6 +49,11 @@ export function EscalaTextoControle() {
   // Qualidade do vídeo neste aparelho: vira o cookie cec_qualidade, que o servidor lê ao abrir o filme/episódio
   // (lib/versaoLeve.ts). Títulos sem versão menor continuam tocando o original.
   const [qualidade, setQualidade] = useState('');
+  const [medida, setMedida] = useState('');
+  useEffect(() => { try { const [mb, n] = (localStorage.getItem('cec-q-auto-medida') || '').split('|'); if (mb) setMedida(`${mb} Mbps · ${({ '': 'Original', media: '720p', economica: '480p', minima: 'Mínima' } as Record<string, string>)[n] ?? 'Original'}`); } catch { /* ok */ } }, []);
+  const [cinemaOn, setCinemaOn] = useState(true);
+  useEffect(() => { try { setCinemaOn(localStorage.getItem('cec-cinema') !== '0'); } catch { /* ok */ } }, []);
+  const alternarCinema = () => { const v = !cinemaOn; setCinemaOn(v); try { localStorage.setItem('cec-cinema', v ? '1' : '0'); } catch { /* ok */ } };
   useEffect(() => { try { setQualidade(document.cookie.match(/(?:^|; )cec_qualidade=(\w+)/)?.[1] || ''); } catch { /* ok */ } }, []);
   const escolherQualidade = (v: string) => { setQualidade(v); try { document.cookie = v ? `cec_qualidade=${v}; path=/; max-age=31536000; samesite=lax` : 'cec_qualidade=; path=/; max-age=0; samesite=lax'; } catch { /* ok */ } };
   useEffect(() => { try { setCapas(localStorage.getItem('cec-capas') || ''); } catch { /* ok */ } }, []);
@@ -86,11 +91,17 @@ export function EscalaTextoControle() {
       </div>
       <p className="text-white/70 text-[1rem] mt-2">Qualidade do vídeo neste aparelho</p>
       <div className="flex flex-wrap justify-center gap-2">
-        {[['', 'Original'], ['media', 'Média (720p)'], ['economica', 'Econômica (480p)'], ['minima', 'Mínima']].map(([v, r]) => (
-          <button key={r} onClick={() => escolherQualidade(v)} aria-pressed={qualidade === v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${qualidade === v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{r}</button>
+        {[['', 'Automática'], ['original', 'Original'], ['media', 'Média (720p)'], ['economica', 'Econômica (480p)'], ['minima', 'Mínima']].map(([v, r]) => (
+          <button key={r} onClick={() => escolherQualidade(v)} aria-pressed={(qualidade === 'auto' ? '' : qualidade) === v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${qualidade === v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{r}</button>
         ))}
       </div>
-      <p className="text-white/50 text-[0.875rem] max-w-[34rem] text-center">Para internet lenta. Vale no próximo filme ou episódio que você abrir; títulos que ainda não têm versão menor tocam no original.</p>
+      <p className="text-white/50 text-[0.875rem] max-w-[34rem] text-center">{qualidade === '' || qualidade === 'auto' ? `Automática: o sistema mede a sua internet e escolhe a melhor qualidade que não trava${medida ? ` (agora: ${medida})` : ''}. ` : ''}Vale no próximo filme ou episódio que você abrir; títulos que ainda não têm versão menor tocam no original.</p>
+      <p className="text-white/70 text-[1rem] mt-2">Abertura de cinema ao assistir</p>
+      <div className="flex gap-2">
+        {[[true, 'Ligada'], [false, 'Desligada']].map(([v, r]) => (
+          <button key={String(r)} onClick={() => { if (cinemaOn !== v) alternarCinema(); }} aria-pressed={cinemaOn === v} className={`focusable px-4 py-2 rounded-card text-[1rem] ${cinemaOn === v ? 'bg-gold text-black font-bold' : 'bg-white/10 text-white'}`}>{String(r)}</button>
+        ))}
+      </div>
       <p className="text-white/70 text-[1rem] mt-2">Fundo da legenda</p>
       <div className="flex gap-2">
         {[['', 'Sem fundo'], ['translucido', 'Translúcido'], ['solido', 'Sólido']].map(([v, r]) => (
