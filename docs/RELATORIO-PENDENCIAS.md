@@ -31,8 +31,8 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 5. Registrar os itens confirmados como mortos em `video_revisao` (nossa tabela) para o admin ver, sem ocultar nada.
 6. Limpar o cadastro: episódios que existem no Archive.org mas não no Supabase (precisa listagem feita no seu PC).
 7. Botão "Qualidade econômica" no site: construir quando houver títulos em `video_variantes`.
-8. Marcar em `video_revisao` os títulos confirmados sem vídeo (com seu aval): a home deixa de sugeri-los e a página do filme mostra o aviso "temporariamente indisponível" (já pronto no site).
-9. Desempenho do banco (avisos do Supabase, nada urgente): políticas RLS que reavaliam `auth.uid()` por linha (95), políticas duplicadas em `cinema`/`content` (148) e 2 índices duplicados em `search_catalog`. Mexem em tabelas já existentes, então só com seu aval e testando antes.
+8. ✅ 29/12: os 480 títulos sem arquivo no Archive.org foram marcados em `video_revisao` (home deixa de sugerir; página do filme mostra o aviso). Lista completa: `titulos_sem_video_485.csv`. Se você re-enviar um título, a marca sai sozinha em até 1 hora (função `limpar_revisao_resolvida`, agendada).
+9. ✅ 29/12: desempenho do banco: avisos de reavaliação por linha (95) e de índices duplicados zerados; 3 políticas repetidas de `cinema` removidas. Backup das definições antigas em `backup_ddl_20261229`. Restam avisos de "várias políticas" em outras tabelas (não mexidos de propósito: poderiam mudar quem enxerga o quê).
 
 ## Novidades do lote 1–6 (nada a fazer, só testar)
 - Admin > "Erros nos aparelhos" e "Convites".
