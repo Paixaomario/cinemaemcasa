@@ -27,7 +27,7 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 1. ~485 episódios e ~26 filmes em itens sem arquivos (ex.: Simpsons "todas as temporadas" 397 eps, Arcanjo Renegado T01, Grey's Anatomy T01/T02, Ozark T01, Agatha T01, Homem-Aranha 2 / Sem Volta Para Casa, Pantera Negra Wakanda, King Kong, Cidade de Deus, O Pequeno Príncipe, Cine Gibi 2/3/4/6, Zootopia, A Ressurreição da Múmia).
 2. 13 episódios cujo arquivo não existe no item (Dragon Ball DAIMA E13–16, Até o Último Samurai E04, Bat-Família E05, Transformers E13, Territórios E01, Tulsa King S02E08–10 e S03E01, One Piece S01E04). As "sugestões" do relatório são de OUTROS episódios: **não aplicar**.
 3. Filme 702 "Por Que Eu Me Casei?": arquivo não encontrado no item.
-4. ~221 "novo link não abre": provável bloqueio temporário por rodar junto com conversão. Rodar `--corrigir-links` sozinho, depois conferir.
+4. ✅ RESOLVIDO em 29/12: os 221 links que "não abriam" eram só bloqueio temporário; foram corrigidos pela Action "Corrigir links do Archive" (backup em `video_url_backup`; desfazer: `select desfazer_normalizacao_urls();`). Restam em formato antigo só os ~485 sem arquivo no Archive.org (itens 1 a 3).
 5. Registrar os itens confirmados como mortos em `video_revisao` (nossa tabela) para o admin ver, sem ocultar nada.
 6. Limpar o cadastro: episódios que existem no Archive.org mas não no Supabase (precisa listagem feita no seu PC).
 7. Botão "Qualidade econômica" no site: construir quando houver títulos em `video_variantes`.
