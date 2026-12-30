@@ -23,6 +23,7 @@ import { SinopseLerMais } from '@/components/SinopseLerMais';
 import { FocarAssistir } from '@/components/FocarAssistir';
 import { TrailerFundo } from '@/components/TrailerFundo';
 import { LinkAssistir } from '@/components/LinkAssistir';
+import { MarcarVistos } from '@/components/MarcarVistos';
 import { MarcadorAssistidos } from '@/components/MarcadorAssistidos';
 import type { Serie, Temporada, Episodio } from '@/lib/types';
 import { HorizontalRow } from '@/components/HorizontalRow';
@@ -232,6 +233,7 @@ export default async function SerieDetalhesPage({
       </div>
 
       <QuadradosEpisodios episodios={episodios.map((e) => ({ id_n: e.id_n, numero_episodio: e.numero_episodio ?? 0 }))} />
+      <MarcarVistos ids={disponiveis.map((e) => e.id_n)} />
       <div className="relative z-10 bg-black px-6 md:px-10 pt-5 pb-10 grid grid-cols-1 min-[1280px]:grid-cols-3 gap-4">
         <MarcadorAssistidos ids={episodios.map((e) => e.id_n)} />
         {episodios.map((ep, idx) => {
