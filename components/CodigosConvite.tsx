@@ -45,6 +45,7 @@ export function CodigosConvite() {
     carregar();
   };
   const link = (c: string) => `${window.location.origin}/login?codigo=${c}`;
+  const whatsapp = (c: string) => `https://wa.me/?text=${encodeURIComponent(`Você foi convidado para o Cinema em Casa 🎬\nCrie sua conta por aqui (o código já vai preenchido):\n${link(c)}\nCódigo: ${formatar(c)}`)}`;
   const copiar = async (texto: string) => { try { await navigator.clipboard.writeText(texto); setCopiado(true); } catch { setErro('Não consegui copiar. Selecione e copie manualmente.'); } };
 
   return (
@@ -72,6 +73,7 @@ export function CodigosConvite() {
           <div className="flex flex-wrap gap-2">
             <button onClick={() => copiar(formatar(novo.codigo))} className="focusable rounded-lg px-3 py-1.5 text-[0.875rem] bg-white/10">Copiar código</button>
             <button onClick={() => copiar(link(novo.codigo))} className="focusable rounded-lg px-3 py-1.5 text-[0.875rem] bg-white/10">Copiar link de cadastro</button>
+            <a href={whatsapp(novo.codigo)} target="_blank" rel="noopener noreferrer" className="focusable rounded-lg px-3 py-1.5 text-[0.875rem] bg-emerald-600/80 text-white">Enviar pelo WhatsApp</a>
             {copiado && <span className="text-emerald-400 text-[0.875rem] self-center">Copiado!</span>}
           </div>
         </div>
@@ -88,6 +90,7 @@ export function CodigosConvite() {
                 <span className="flex items-center gap-3">
                   <span className="text-white/50">{c.usos}/{c.usos_max} {c.usos_max === 1 ? 'uso' : 'usos'}{c.expira_em ? ` · até ${new Date(c.expira_em).toLocaleDateString('pt-BR')}` : ''}</span>
                   <span className={st.cor}>{st.t}</span>
+                  {st.t === 'Ativo' && <a href={whatsapp(c.codigo)} target="_blank" rel="noopener noreferrer" className="focusable text-emerald-300 underline">WhatsApp</a>}
                   {st.t === 'Ativo' && <button onClick={() => cancelar(c.id)} className="focusable text-red-300 underline">Cancelar</button>}
                 </span>
               </li>

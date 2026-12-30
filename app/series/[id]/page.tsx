@@ -8,6 +8,7 @@ import { CombinaComVoce } from '@/components/CombinaComVoce';
 export const revalidate = 300;
 
 import { supabasePublic } from '@/lib/supabase/server';
+import { getEpisodiosIndisponiveis } from '@/lib/indisponiveis';
 import { BackButton } from '@/components/BackButton';
 import { getMetadadosDoTMDB } from '@/lib/tmdb';
 import { limparTituloExibicao } from '@/lib/exibicao';
@@ -68,6 +69,10 @@ export default async function SerieDetalhesPage({
     temporadas.find((t) => String(t.numero_temporada) === searchParams.temporada) ||
     temporadas[0];
   const episodios = temporadaAtual ? await getEpisodios(temporadaAtual.id_n) : [];
+  // Episódios sem vídeo no momento aparecem como "Em breve" e voltam sozinhos quando o link novo estiver no ar.
+  const emBreve = new Set<number>(await getEpisodiosIndisponiveis().catch(() => [] as number[]));
+  const disponiveis = episodios.filter((e) => !emBreve.has(Number(e.id_n)));
+  const tudoEmBreve = episodios.length > 0 && disponiveis.length === 0;
 
   // "Mais como este": outras séries com o primeiro gênero em comum
   const primeiroGenero = (serie.genero || '').split(/[,/]/)[0]?.trim();
@@ -172,17 +177,27 @@ export default async function SerieDetalhesPage({
 
           <div className="flex gap-3 flex-wrap mt-2">
             <FocarAssistir />
+            {tudoEmBreve ? (
+              <div role="status" className="flex gap-3 items-start max-w-[40rem] rounded-2xl border border-gold/35 bg-gold/10 px-4 py-3">
+                <span aria-hidden="true" className="text-[1.4rem] leading-none">⏳</span>
+                <div>
+                  <p className="text-gold font-semibold tracking-wide">EM BREVE</p>
+                  <p className="text-[0.9rem] text-white/80">Os episódios desta temporada voltam sozinhos assim que o vídeo estiver disponível. Não precisa fazer nada.</p>
+                </div>
+              </div>
+            ) : (
             <ContinuarSerie
               serieId={serie.id_n}
               temporadas={temporadas.map((t) => ({ id_n: t.id_n, numero_temporada: t.numero_temporada }))}
-              primeiroEp={episodios[0]?.id_n ?? null}
-              segundoEp={episodios[1]?.id_n ?? null}
+              primeiroEp={disponiveis[0]?.id_n ?? null}
+              segundoEp={disponiveis[1]?.id_n ?? null}
             />
+            )}
             <BotaoMinhaLista contentId={serie.id_n} contentType="series" />
             <BotaoCompartilhar href={`/series/${serie.id_n}`} titulo={titulo} />
             <BotaoAvaliar contentId={serie.id_n} contentType="series" />
-            {episodios[0] && (
-              <AssistirJuntoButton contentId={String(episodios[0].id_n)} contentType="series" titulo={titulo} />
+            {disponiveis[0] && (
+              <AssistirJuntoButton contentId={String(disponiveis[0].id_n)} contentType="series" titulo={titulo} />
             )}
           </div>
         </div>
@@ -191,9 +206,9 @@ export default async function SerieDetalhesPage({
       <div className="relative z-10 bg-black pt-6 px-6 md:px-10 flex items-center justify-between flex-wrap gap-3">
         <h2 className="text-[1.25rem] md:text-[2rem] lg:text-[2.5rem] font-heading font-bold">Episódios</h2>
         <div className="flex gap-2 flex-wrap">
-          {episodios.length > 1 && (
+          {disponiveis.length > 1 && (
             <LinkAssistir
-              href={`/series/${serie.id_n}/assistir/${episodios[0].id_n}?proximo=${episodios[1].id_n}`}
+              href={`/series/${serie.id_n}/assistir/${disponiveis[0].id_n}?proximo=${disponiveis[1].id_n}`}
               className="focusable text-[clamp(0.95rem,1.2vw,1.5rem)] rounded-card px-4 py-2 bg-white/10 border border-border text-white font-medium"
             >
               <i className="ti ti-playlist mr-2" aria-hidden="true" />
@@ -218,14 +233,18 @@ export default async function SerieDetalhesPage({
       <div className="relative z-10 bg-black px-6 md:px-10 pt-5 pb-10 grid grid-cols-1 min-[1280px]:grid-cols-3 gap-4">
         <MarcadorAssistidos ids={episodios.map((e) => e.id_n)} />
         {episodios.map((ep, idx) => {
-          const next = episodios[idx + 1];
+          const next = episodios.slice(idx + 1).find((e) => !emBreve.has(Number(e.id_n)));
           const capaEp = qualidadeMaximaTMDB(ep.imagem_342 || ep.imagem_500 || ep.capa || ep.banner);
+          const aindaNao = emBreve.has(Number(ep.id_n));
+          const Envoltorio: any = aindaNao ? 'div' : LinkAssistir;
+          const propsEnv = aindaNao
+            ? { 'aria-disabled': true, tabIndex: 0, className: 'focusable flex gap-4 items-center min-[1280px]:flex-col min-[1280px]:items-stretch bg-panel rounded-card p-3 shadow-card opacity-60' }
+            : { href: `/series/${serie.id_n}/assistir/${ep.id_n}${next ? `?proximo=${next.id_n}` : ''}`, className: 'focusable flex gap-4 items-center min-[1280px]:flex-col min-[1280px]:items-stretch bg-panel rounded-card p-3 shadow-card' };
           return (
-            <LinkAssistir
+            <Envoltorio
               key={ep.id_n}
               data-episodio={ep.id_n}
-              href={`/series/${serie.id_n}/assistir/${ep.id_n}${next ? `?proximo=${next.id_n}` : ''}`}
-              className="focusable flex gap-4 items-center min-[1280px]:flex-col min-[1280px]:items-stretch bg-panel rounded-card p-3 shadow-card"
+              {...propsEnv}
             >
               <div className="w-[clamp(140px,16vw,340px)] min-[1280px]:w-full aspect-video rounded bg-card shrink-0 overflow-hidden">
                 {capaEp && (
@@ -241,13 +260,13 @@ export default async function SerieDetalhesPage({
                   {ep.descricao}
                 </p>
                 <p className="text-[clamp(0.85rem,1vw,1.3rem)] text-gold flex items-center gap-2">
-                  {ep.duracao}
+                  {aindaNao ? <span className="text-[0.75rem] font-semibold tracking-[0.12em] border border-gold/50 rounded px-2 py-0.5">EM BREVE</span> : ep.duracao}
                   <span className="selo-assistido hidden items-center gap-1 text-white/70">
                     <i className="ti ti-check" aria-hidden="true" /> Assistido
                   </span>
                 </p>
               </div>
-            </LinkAssistir>
+            </Envoltorio>
           );
         })}
       </div>

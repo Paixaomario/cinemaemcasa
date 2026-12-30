@@ -2,7 +2,10 @@
 # Só troca quando o arquivo existe e o link novo abre; guarda backup (desfazer: select desfazer_normalizacao_urls();).
 # Rodar: aba Actions > "Corrigir links do Archive" > Run workflow (aplicar = false faz só a simulação).
 name: Corrigir links do Archive
+# Toda segunda-feira confere de novo os títulos "Em breve": se o arquivo voltou ao Archive.org, o link é corrigido e o título é liberado sozinho em até 1 hora.
 on:
+  schedule:
+    - cron: '30 9 * * 1'
   workflow_dispatch:
     inputs:
       aplicar:
@@ -21,7 +24,7 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          APLICAR: ${{ github.event.inputs.aplicar || 'false' }}
+          APLICAR: ${{ github.event.inputs.aplicar || (github.event_name == 'schedule' && 'true' || 'false') }}
         run: |
           if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then echo "Secrets não criados"; exit 1; fi
           if [ "$APLICAR" = "true" ]; then node scripts/corrigir-links.mjs --aplicar; else node scripts/corrigir-links.mjs; fi
