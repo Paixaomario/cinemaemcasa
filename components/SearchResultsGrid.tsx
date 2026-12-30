@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { SearchCatalogItem } from '@/lib/types';
+import { SeloEmBreve } from './SeloEmBreve';
 
 interface Props {
   results: SearchCatalogItem[];
@@ -39,13 +40,14 @@ function ResultLinha({ item }: { item: SearchCatalogItem }) {
   const sinopse = resumo(item.descricao, 220);
   return (
     <li className="flex gap-3 py-3.5 border-b border-[#E8C97A]/25 last:border-b-0">
-      <Link href={detalhe} className="focusable shrink-0 w-24 aspect-[2/3] rounded-card overflow-hidden bg-card shadow-card">
+      <Link href={detalhe} className="focusable relative shrink-0 w-24 aspect-[2/3] rounded-card overflow-hidden bg-card shadow-card">
         {item.poster ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.poster} alt={item.titulo || ''} loading="lazy" className="w-full h-full object-cover" />
         ) : (
           <span className="flex w-full h-full items-center justify-center p-2 text-center text-[0.75rem] text-white/80 bg-gradient-to-b from-[#1D4E7A]/60 to-black">{item.titulo}</span>
         )}
+        <SeloEmBreve tipo={ehSerie ? 'series' : 'movie'} id={Number(item.source_id)} />
       </Link>
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-[1rem] leading-tight">
@@ -88,6 +90,7 @@ function ResultCard({ item, className }: { item: SearchCatalogItem; className?: 
       >
         {ehSerie ? 'SÉRIE' : 'FILME'}
       </span>
+      <SeloEmBreve tipo={ehSerie ? 'series' : 'movie'} id={Number(item.source_id)} />
       <span className="pointer-events-none absolute inset-0 flex flex-col justify-end gap-1 bg-gradient-to-t from-black/95 via-black/80 to-black/40 p-2.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus:opacity-100">
         <span className="text-[clamp(0.75rem,0.9vw,1.15rem)] font-semibold leading-tight">{item.titulo}</span>
         <span className="text-[clamp(0.65rem,0.75vw,1rem)] text-textmuted">{[item.ano, item.genero?.split(',')[0]?.trim()].filter(Boolean).join(' · ')}</span>

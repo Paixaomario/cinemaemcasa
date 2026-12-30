@@ -7,6 +7,7 @@ import { filmesVistos } from '@/lib/vistos';
 import { tamanhoTMDB } from '@/lib/exibicao';
 import { useDefinirPrevia } from './HeroPreviewContext';
 import { seriesComEpisodioNovo } from '@/lib/novidades';
+import { SeloEmBreve } from './SeloEmBreve';
 
 // Fila global: no máximo 4 buscas de capa ao mesmo tempo. Antes, cada
 // capa sem imagem disparava a sua busca ao montar (centenas de chamadas
@@ -228,6 +229,7 @@ export function TitleCard({
         </div>
       )}
 
+      <SeloEmBreve tipo={tipo === 'series' || href.startsWith('/series') ? 'series' : 'movie'} id={Number(href.split('/').pop())} />
       {(epNovo || novo) && (
         <span className="absolute top-1.5 left-0 bg-gold text-black text-[0.625rem] md:text-[0.6875rem] font-extrabold tracking-wide px-2 py-0.5 rounded-r-sm shadow">
           {epNovo ? 'NOVO EPISÓDIO' : 'NOVO'}
