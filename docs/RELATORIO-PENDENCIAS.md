@@ -33,6 +33,7 @@ Agora o aparelho registra o erro sozinho na tabela `erros_cliente`. Se aparecer 
 7. Botão "Qualidade econômica" no site: construir quando houver títulos em `video_variantes`.
 8. ✅ 29/12: os 480 títulos sem arquivo no Archive.org foram marcados em `video_revisao` (home deixa de sugerir; página do filme mostra o aviso). Lista completa: `titulos_sem_video_485.csv`. Se você re-enviar um título, a marca sai sozinha em até 1 hora (função `limpar_revisao_resolvida`, agendada).
 9. ✅ 30/12: títulos sem vídeo agora aparecem como "EM BREVE" (filmes e episódios) e voltam sozinhos: toda segunda o GitHub reconfere o Archive; se o arquivo voltar ou você reenviar, o título é liberado em até 1 hora.
+10. ✅ 30/12: catálogo privado (somente logado lê as tabelas de catálogo; servidor usa chave de serviço; desfazer: select reabrir_catalogo_publico();). Busca: lista com sinopse no celular e painel de sinopse na grade (computador/TV).
 9. ✅ 29/12: desempenho do banco: avisos de reavaliação por linha (95) e de índices duplicados zerados; 3 políticas repetidas de `cinema` removidas. Backup das definições antigas em `backup_ddl_20261229`. Restam avisos de "várias políticas" em outras tabelas (não mexidos de propósito: poderiam mudar quem enxerga o quê).
 
 ## Novidades do lote 1–6 (nada a fazer, só testar)
