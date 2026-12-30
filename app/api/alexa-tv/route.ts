@@ -138,7 +138,7 @@ async function tratar(req, parametros) {
     return responder({ sucesso: false, erro: 'Informe o nome do filme ou série (titulo).' }, 400);
   }
 
-  const leitura = createClient(url, anon, { auth: { persistSession: false } });
+  const leitura = createClient(url, servico || anon, { auth: { persistSession: false } });
 
   try {
     const achado = await buscarConteudo(leitura, busca, tipo);

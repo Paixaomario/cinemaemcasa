@@ -14,8 +14,12 @@ const key =
  * (cache/ISR) — chamar cookies() dentro delas forçaria renderização
  * dinâmica em toda requisição, cancelando o cache.
  */
-export const supabasePublic = createClient(url, key, {
-  auth: { persistSession: false }
+// Catálogo privado: a leitura do catálogo (filmes, séries, episódios, busca) é feita AQUI, no servidor, com a chave de
+// serviço (nunca vai ao navegador: este arquivo importa next/headers e não pode ser usado em componentes de cliente).
+// Sem a chave de serviço, cai para a chave pública (só funciona se as tabelas do catálogo estiverem abertas no banco).
+const chaveServico = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export const supabasePublic = createClient(url, chaveServico || key, {
+  auth: { persistSession: false, autoRefreshToken: false }
 });
 
 /**

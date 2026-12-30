@@ -99,10 +99,10 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
 
   const [resFilmes, resEpisodios] = await Promise.all([
     idsFilmes.length
-      ? supabaseServer.from('cinema').select(COLS_CINEMA_LISTA).in('id', idsFilmes)
+      ? supabasePublic.from('cinema').select(COLS_CINEMA_LISTA).in('id', idsFilmes)
       : Promise.resolve({ data: [] as Record<string, any>[] }),
     idsEpisodios.length
-      ? supabaseServer.from('episodios').select('id_n, numero_episodio, temporadas(serie_id)').in('id_n', idsEpisodios)
+      ? supabasePublic.from('episodios').select('id_n, numero_episodio, temporadas(serie_id)').in('id_n', idsEpisodios)
       : Promise.resolve({ data: [] as Record<string, any>[] })
   ]);
   const filmes = new Map<number, Record<string, any>>((resFilmes.data || []).map((f: any) => [f.id, f]));
@@ -115,7 +115,7 @@ async function getContinuarAssistindo(): Promise<ItemContinuar[]> {
   }
   const idsSeries = Array.from(new Set(episodios.values()));
   const { data: seriesData } = idsSeries.length
-    ? await supabaseServer.from('series').select(COLS_SERIE_LISTA).in('id_n', idsSeries)
+    ? await supabasePublic.from('series').select(COLS_SERIE_LISTA).in('id_n', idsSeries)
     : { data: [] as Record<string, any>[] };
   const series = new Map<number, Record<string, any>>((seriesData || []).map((s: any) => [s.id_n, s]));
 
@@ -264,7 +264,7 @@ async function getSectionItems(section: HomeSection, jaUsados: Set<number>, fran
   // completar as 8 capas é preenchido pelos já salvos (sorteio, como nas outras seções).
   let prioritarios: Cinema[] = [];
   if (section.categorias.some((c) => /lan[cç]amento/i.test(c))) {
-    const { data } = await supabaseServer
+    const { data } = await supabasePublic
       .from('cinema')
       .select(COLS_CINEMA_LISTA)
       .eq('type', 'movie')
@@ -277,7 +277,7 @@ async function getSectionItems(section: HomeSection, jaUsados: Set<number>, fran
   } else if (section.categorias.length > 0) {
     // Demais seções: as chegadas dos últimos 14 dias nessa categoria abrem a linha (até 3), uma por franquia.
     const filtro = section.categorias.map((c) => `category.ilike.%${String(c).replace(/[,()]/g, ' ')}%`).join(',');
-    const { data } = await supabaseServer
+    const { data } = await supabasePublic
       .from('cinema')
       .select(COLS_CINEMA_LISTA)
       .eq('type', 'movie')

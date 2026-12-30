@@ -1,4 +1,4 @@
-import { supabaseServer } from './supabase/server';
+import { supabasePublic, supabaseServer } from './supabase/server';
 import { COLS_CINEMA_LISTA, COLS_SERIE_LISTA } from './colunas';
 import { filmeParaItem } from './homeExtras';
 import { limparTituloExibicao, tamanhoTMDB } from './exibicao';
@@ -17,8 +17,8 @@ export async function getTopCasa(): Promise<ItemTop10[]> {
     (n > 0 ? filmes : eps).set(Math.abs(n), Number(l.pessoas));
   }
   const [rf, re] = await Promise.all([
-    filmes.size ? supabaseServer.from('cinema').select(COLS_CINEMA_LISTA).in('id', Array.from(filmes.keys())) : Promise.resolve({ data: [] as any[] }),
-    eps.size ? supabaseServer.from('episodios').select('id_n, temporadas(serie_id)').in('id_n', Array.from(eps.keys())) : Promise.resolve({ data: [] as any[] })
+    filmes.size ? supabasePublic.from('cinema').select(COLS_CINEMA_LISTA).in('id', Array.from(filmes.keys())) : Promise.resolve({ data: [] as any[] }),
+    eps.size ? supabasePublic.from('episodios').select('id_n, temporadas(serie_id)').in('id_n', Array.from(eps.keys())) : Promise.resolve({ data: [] as any[] })
   ]);
   const pontos = new Map<string, number>();
   const itens = new Map<string, Omit<ItemTop10, 'posicao'>>();
@@ -33,7 +33,7 @@ export async function getTopCasa(): Promise<ItemTop10[]> {
     serieDe.set(sid, (serieDe.get(sid) || 0) + (eps.get(e.id_n) || 0));
   }
   if (serieDe.size) {
-    const { data: ss } = await supabaseServer.from('series').select(COLS_SERIE_LISTA).in('id_n', Array.from(serieDe.keys()));
+    const { data: ss } = await supabasePublic.from('series').select(COLS_SERIE_LISTA).in('id_n', Array.from(serieDe.keys()));
     for (const s of (ss || []) as any[]) {
       itens.set(`s${s.id_n}`, {
         id: s.id_n, href: `/series/${s.id_n}`, titulo: limparTituloExibicao(s.titulo || ''),

@@ -3,7 +3,7 @@ import { contemTermoAdulto } from './kidsMode';
 
 // Cartões de compartilhamento (1200x630) — rodam no "edge" da Vercel; leem o catálogo direto pela API REST (chave anon, pública).
 const URL_SB = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const CHAVE = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
+const CHAVE = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
 
 async function rest<T>(caminho: string): Promise<T[]> {
   try {

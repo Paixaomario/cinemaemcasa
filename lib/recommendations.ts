@@ -32,7 +32,7 @@ export async function getHomeRecommendations(
     if (recs && recs.length > 0) {
       const ids = recs.map((r) => Number(r.content_id)).filter((n) => !Number.isNaN(n));
       if (ids.length > 0) {
-        const { data: titles } = await supabaseServer
+        const { data: titles } = await supabasePublic
           .from('cinema')
           .select(COLS_CINEMA_LISTA)
           .in('id', ids);

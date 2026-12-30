@@ -228,13 +228,13 @@ export async function getPorqueAssistiu(perfilId: string): Promise<{ titulo: str
     }
   }
   if (baseEpisodio) {
-    const { data: ep } = await supabaseServer.from('episodios').select('temporadas(serie_id)').eq('id_n', baseEpisodio).maybeSingle();
+    const { data: ep } = await supabasePublic.from('episodios').select('temporadas(serie_id)').eq('id_n', baseEpisodio).maybeSingle();
     const serieId = (ep as any)?.temporadas?.serie_id;
     if (serieId) {
-      const { data: base } = await supabaseServer.from('series').select('id_n,titulo,genero').eq('id_n', serieId).maybeSingle();
+      const { data: base } = await supabasePublic.from('series').select('id_n,titulo,genero').eq('id_n', serieId).maybeSingle();
       const genero = String(base?.genero || '').split(/[,/]/)[0].trim();
       if (base && genero) {
-        const { data } = await supabaseServer
+        const { data } = await supabasePublic
           .from('series')
           .select(COLS_SERIE_LISTA)
           .ilike('genero', `%${genero}%`)
@@ -278,12 +278,12 @@ export async function getPorqueAssistiu(perfilId: string): Promise<{ titulo: str
   }
   if (!baseId) return null;
 
-  const { data: base } = await supabaseServer.from('cinema').select('id,titulo,category').eq('id', baseId).maybeSingle();
+  const { data: base } = await supabasePublic.from('cinema').select('id,titulo,category').eq('id', baseId).maybeSingle();
   if (!base) return null;
   const genero = String(base.category || '').split(/[,/]/)[0].trim();
   if (!genero) return null;
 
-  const { data } = await supabaseServer
+  const { data } = await supabasePublic
     .from('cinema')
     .select(COLS_CINEMA_LISTA)
     .eq('type', 'movie')
@@ -343,7 +343,7 @@ export async function getGenerosFavoritos(perfilId: string): Promise<{ titulo: s
     .limit(40);
   const vistos = (prog || []).map((p) => Number(p.content_id)).filter((n) => n > 0);
   if (vistos.length < 3) return null;
-  const { data: filmes } = await supabaseServer.from('cinema').select('id,category').in('id', vistos);
+  const { data: filmes } = await supabasePublic.from('cinema').select('id,category').in('id', vistos);
   const conta = new Map<string, number>();
   (filmes || []).forEach((f: Linha) =>
     String(f.category || '')
@@ -354,7 +354,7 @@ export async function getGenerosFavoritos(perfilId: string): Promise<{ titulo: s
   );
   const top = Array.from(conta.entries()).sort((a, b) => b[1] - a[1])[0];
   if (!top || top[1] < 2) return null;
-  const { data } = await supabaseServer
+  const { data } = await supabasePublic
     .from('cinema')
     .select(COLS_CINEMA_LISTA)
     .eq('type', 'movie')
@@ -417,12 +417,12 @@ export async function getTerminarSaga(perfilId: string): Promise<{ titulo: strin
   const vistosIds = new Set((prog || []).map((p: any) => Number(p.content_id)));
   const terminados = (prog || []).filter((p: any) => Number(p.duration) > 0 && Number(p.watched_time) / Number(p.duration) >= 0.9).slice(0, 12);
   if (terminados.length === 0) return null;
-  const { data: base } = await supabaseServer.from('cinema').select('id,titulo').in('id', terminados.map((p: any) => Number(p.content_id)));
+  const { data: base } = await supabasePublic.from('cinema').select('id,titulo').in('id', terminados.map((p: any) => Number(p.content_id)));
   for (const b of (base || []) as Linha[]) {
     const chave = chaveFranquia(b.titulo || '');
     const primeira = chave.split(' ')[0];
     if (!primeira || primeira.length < 3) continue;
-    const { data: cand } = await supabaseServer
+    const { data: cand } = await supabasePublic
       .from('cinema')
       .select(COLS_CINEMA_LISTA)
       .eq('type', 'movie')

@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 // externos (UptimeRobot). Mantém o projeto ativo (o plano grátis pausa após ~7 dias sem uso) e mostra se está de pé.
 export async function GET() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const anon = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anon) return NextResponse.json({ ok: false, motivo: 'sem configuração' }, { status: 500 });
   const t = Date.now();
   const { error } = await createClient(url, anon, { auth: { persistSession: false } }).from('cinema').select('id').limit(1);

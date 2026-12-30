@@ -1,4 +1,4 @@
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, supabasePublic } from '@/lib/supabase/server';
 import { PartyRoomClient } from '@/components/PartyRoomClient';
 import { notFound } from 'next/navigation';
 
@@ -22,7 +22,7 @@ export default async function AssistirJuntoPage({ params }: { params: { roomId: 
   let titulo = '';
 
   if (room.content_type === 'movie') {
-    const { data } = await supabaseServer
+    const { data } = await supabasePublic
       .from('cinema')
       .select('*')
       .eq('id', room.content_id)
@@ -31,7 +31,7 @@ export default async function AssistirJuntoPage({ params }: { params: { roomId: 
     poster = data?.backdrop || data?.banner || null;
     titulo = data?.titulo || '';
   } else {
-    const { data } = await supabaseServer
+    const { data } = await supabasePublic
       .from('episodios')
       .select('*')
       .eq('id_n', room.content_id)

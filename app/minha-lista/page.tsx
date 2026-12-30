@@ -1,5 +1,5 @@
 import { perfilIdServidor } from '@/lib/perfilServidor';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, supabasePublic } from '@/lib/supabase/server';
 import { BotaoCompartilharLista } from '@/components/BotaoCompartilharLista';
 import { MinhaListaSecao } from '@/components/MinhaListaSecao';
 import type { Cinema, Serie } from '@/lib/types';
@@ -52,10 +52,10 @@ export default async function MinhaListaPage() {
 
   const [filmes, series] = await Promise.all([
     filmesIds.length
-      ? supabaseServer.from('cinema').select('*').in('id', filmesIds).then((r) => r.data || [])
+      ? supabasePublic.from('cinema').select('*').in('id', filmesIds).then((r) => r.data || [])
       : Promise.resolve([] as Cinema[]),
     seriesIds.length
-      ? supabaseServer.from('series').select('*').in('id_n', seriesIds).then((r) => r.data || [])
+      ? supabasePublic.from('series').select('*').in('id_n', seriesIds).then((r) => r.data || [])
       : Promise.resolve([] as Serie[])
   ]);
 
