@@ -21,6 +21,7 @@ import { BotaoMinhaLista } from '@/components/BotaoMinhaLista';
 import { ElencoRow } from '@/components/ElencoRow';
 import { SinopseLerMais } from '@/components/SinopseLerMais';
 import { FocarAssistir } from '@/components/FocarAssistir';
+import { TrailerFundo } from '@/components/TrailerFundo';
 import { LinkAssistir } from '@/components/LinkAssistir';
 import { MarcadorAssistidos } from '@/components/MarcadorAssistidos';
 import type { Serie, Temporada, Episodio } from '@/lib/types';
@@ -109,6 +110,7 @@ export default async function SerieDetalhesPage({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={fundo} alt="" className="w-full h-full object-cover opacity-45" />
         )}
+        <TrailerFundo tmdbId={serie.tmdb_id} tipo="series" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/20" />
         <CorDaCapa capa={capa} />
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/20 to-transparent" />

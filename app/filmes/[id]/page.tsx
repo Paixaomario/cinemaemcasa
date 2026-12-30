@@ -19,6 +19,7 @@ import { HorizontalRow } from '@/components/HorizontalRow';
 import { BackButton } from '@/components/BackButton';
 import { GuardaModoInfantil } from '@/components/GuardaModoInfantil';
 import { FocarAssistir } from '@/components/FocarAssistir';
+import { TrailerFundo } from '@/components/TrailerFundo';
 import { LinkAssistir } from '@/components/LinkAssistir';
 import { AssistirJuntoButton } from '@/components/AssistirJuntoButton';
 import { BotaoAvaliar } from '@/components/BotaoAvaliar';
@@ -86,6 +87,7 @@ export default async function FilmeDetalhesPage({ params }: { params: { id: stri
           // eslint-disable-next-line @next/next/no-img-element
           <img src={fundo} alt="" className="w-full h-full object-cover opacity-45" />
         )}
+        <TrailerFundo tmdbId={filme.tmdb_id} tipo="movie" />
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/20" />
         <CorDaCapa capa={capa} />
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/20 to-transparent" />

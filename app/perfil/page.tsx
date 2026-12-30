@@ -20,6 +20,14 @@ import {
 
 const MAX_PERFIS = 5;
 
+// Cada perfil ganha uma cor própria (estável, tirada do nome): aro do avatar e sublinhado do nome.
+const CORES_PERFIL = ['#E8C97A', '#5BA3E0', '#E07A8F', '#6FCF97', '#B58AE0', '#F2994A', '#4DD0C8', '#E0D35B'];
+function corDoPerfil(chave: string | null | undefined): string {
+  let h = 0;
+  for (const c of String(chave || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return CORES_PERFIL[h % CORES_PERFIL.length];
+}
+
 function Avatar({ perfil, tamanho = 112 }: { perfil: Pick<PerfilAssistindo, 'avatar' | 'nome'> & { foto?: string | null }; tamanho?: number }) {
   if (perfil.foto) {
     // eslint-disable-next-line @next/next/no-img-element
@@ -506,7 +514,7 @@ export default function PerfilPage() {
             className="group focusable flex flex-col items-center gap-3 rounded-md outline-none"
             aria-label={gerenciando ? `Editar perfil ${p.nome}` : `Entrar como ${p.nome}`}
           >
-            <div className="relative rounded-full overflow-hidden ring-2 ring-transparent transition duration-200 group-hover:scale-110 group-focus:scale-110 group-hover:shadow-[0_0_34px_rgba(232,201,122,0.5)] group-focus:shadow-[0_0_34px_rgba(232,201,122,0.5)] group-hover:ring-white group-focus-visible:ring-white group-focus:ring-white group-hover:scale-[1.06] group-focus:scale-[1.06] group-active:scale-95">
+            <div style={{ boxShadow: `0 0 0 3px ${corDoPerfil(p.id || p.nome)}99` }} className="relative rounded-full overflow-hidden ring-2 ring-transparent transition duration-200 group-hover:scale-110 group-focus:scale-110 group-hover:shadow-[0_0_34px_rgba(232,201,122,0.5)] group-focus:shadow-[0_0_34px_rgba(232,201,122,0.5)] group-hover:ring-white group-focus-visible:ring-white group-focus:ring-white group-hover:scale-[1.06] group-focus:scale-[1.06] group-active:scale-95">
               <Avatar perfil={p as any} tamanho={tamAvatar} />
               {p.pin_hash && !gerenciando && (
                 <span className="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 flex items-center justify-center text-[0.875rem]" aria-label="Protegido por PIN">🔒</span>
@@ -522,7 +530,7 @@ export default function PerfilPage() {
                 </span>
               )}
             </div>
-            <span className="text-[1.0625rem] md:text-[1.375rem] text-white/60 transition group-hover:text-white group-focus:text-white truncate max-w-full">{p.nome}</span>
+            <span className="text-[1.0625rem] md:text-[1.375rem] text-white/60 transition group-hover:text-white group-focus:text-white truncate max-w-full pb-0.5" style={{ borderBottom: `2px solid ${corDoPerfil(p.id || p.nome)}88` }}>{p.nome}</span>
           </button>
         ))}
         {perfis.length < MAX_PERFIS && (
