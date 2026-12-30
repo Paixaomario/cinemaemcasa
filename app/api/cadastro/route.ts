@@ -53,6 +53,14 @@ export async function POST(req: Request) {
 
   const admin = createClient(url, chave, { auth: { persistSession: false } });
 
+  // Limite guardado no banco (vale para todas as instâncias do servidor): no máximo 10 tentativas por IP a cada 15 minutos.
+  try {
+    const desde = new Date(Date.now() - 15 * 60_000).toISOString();
+    const { count } = await admin.from('tentativas_cadastro').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('quando', desde);
+    if ((count ?? 0) >= 10) return NextResponse.json({ erro: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 });
+    await admin.from('tentativas_cadastro').insert({ ip });
+  } catch { /* o limite em memória acima continua valendo */ }
+
   // ACESSO SÓ POR CONVITE: sem um código válido (gerado pelo administrador) a conta não é criada.
   // O código é consumido ANTES de criar a conta (atômico) e devolvido se a criação falhar.
   const codigo = String(corpo.codigo || '').slice(0, 40);
