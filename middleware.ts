@@ -5,7 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 // /login/bem-vindo, para quem não tem conta) e /redefinir-senha. Agora a sessão é VALIDADA de verdade no Supabase (um cookie
 // inventado não passa) — com cache de 60 s por aparelho para não gastar chamadas, renovação automática do login e, se o
 // Supabase estiver fora do ar, o porteiro deixa passar (nunca tranca ninguém por falha de rede). A checagem do perfil
-// escolhido continua no navegador (GuardaPerfil). Desligar a validação (volta ao modo só-cookie): PORTEIRO_SIMPLES=1 na Vercel.
+// escolhido continua no navegador (GuardaPerfil). A validação só liga com PORTEIRO_ESTRITO=1 na Vercel (desligada por padrão: causou volta ao login).
 const validadas = new Map<string, number>(); // cookie de sessão -> validade do cache (ms)
 const CACHE_MS = 60_000;
 const LIVRES = ['/login', '/redefinir-senha', '/diagnostico'];
@@ -27,7 +27,7 @@ export async function middleware(req: NextRequest) {
   if (logado) {
     const urlSb = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const chaveSb = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (process.env.PORTEIRO_SIMPLES === '1' || !urlSb || !chaveSb) return NextResponse.next();
+    if (process.env.PORTEIRO_ESTRITO !== '1' || !urlSb || !chaveSb) return NextResponse.next();
     const sessao = req.cookies.getAll().filter((c) => /^sb-.+-auth-token/.test(c.name)).map((c) => `${c.name}=${c.value}`).sort().join(';');
     const agora = Date.now();
     if ((validadas.get(sessao) || 0) > agora) return NextResponse.next();
