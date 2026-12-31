@@ -48,8 +48,9 @@ jobs:
       - name: Descobrir a versão atual do GeckoView (navegador do app do projetor)
         run: |
           curl -fsSL https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview-omni/maven-metadata.xml -o /tmp/gecko-meta.xml || echo "falhou ao baixar metadados" > /tmp/gecko-meta.xml
-          V=$(grep -oP '(?<=<release>)[^<]+' /tmp/gecko-meta.xml | head -1 || true)
-          [ -z "$V" ] && V=$(grep -oP '(?<=<latest>)[^<]+' /tmp/gecko-meta.xml | head -1 || true)
+          # Versão fixada na série 134 (as mais novas exigem Android SDK 37, ainda não disponível no GitHub)
+          V=$(grep -oP '(?<=<version>)134\.[^<]+' /tmp/gecko-meta.xml | tail -1 || true)
+          [ -z "$V" ] && V=$(grep -oP '(?<=<version>)133\.[^<]+' /tmp/gecko-meta.xml | tail -1 || true)
           echo "GECKO_VERSION=$V" >> "$GITHUB_ENV"
           echo "GeckoView: $V"
 
