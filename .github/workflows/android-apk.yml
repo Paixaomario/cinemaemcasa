@@ -45,31 +45,45 @@ jobs:
             echo "Sem chave oficial: assinando com a chave de teste do Android."
           fi
 
-      - name: Compilar o APK
+      - name: Descobrir a versão atual do GeckoView (navegador do app do projetor)
+        run: |
+          curl -fsSL https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview-omni/maven-metadata.xml -o /tmp/gecko-meta.xml || echo "falhou ao baixar metadados" > /tmp/gecko-meta.xml
+          V=$(grep -oP '(?<=<release>)[^<]+' /tmp/gecko-meta.xml | head -1 || true)
+          [ -z "$V" ] && V=$(grep -oP '(?<=<latest>)[^<]+' /tmp/gecko-meta.xml | head -1 || true)
+          echo "GECKO_VERSION=$V" >> "$GITHUB_ENV"
+          echo "GeckoView: $V"
+
+      - name: Compilar os APKs
         id: build
         continue-on-error: true
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle -p android assembleRelease -PversionCode=${{ github.run_number }} --no-daemon --stacktrace 2>&1 | tee build.log
+        run: gradle -p android assembleWebviewRelease assembleGeckoRelease -PversionCode=${{ github.run_number }} -PgeckoVersion="$GECKO_VERSION" --continue --no-daemon --stacktrace 2>&1 | tee build.log
 
-      - name: Separar o APK pronto
-        if: steps.build.outcome == 'success'
-        run: cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/cinemaemcasa.apk"
+      - name: Separar os APKs prontos
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/apks"
+          cp android/app/build/outputs/apk/webview/release/app-webview-release.apk "$RUNNER_TEMP/apks/cinemaemcasa.apk" 2>/dev/null || true
+          cp android/app/build/outputs/apk/gecko/release/app-gecko-release.apk "$RUNNER_TEMP/apks/cinemaemcasa-projetor.apk" 2>/dev/null || true
+          ls -la "$RUNNER_TEMP/apks" > /tmp/apks.txt
 
       - name: Guardar o resumo do log (branch ci-logs)
         if: always()
         run: |
-          tail -n 250 build.log > /tmp/apk-build.log 2>/dev/null || echo "sem log" > /tmp/apk-build.log
+          { echo "GeckoView: $GECKO_VERSION"; cat /tmp/apks.txt; echo; tail -n 160 build.log 2>/dev/null || echo "sem log"; } > /tmp/apk-build.log
           echo "resultado=${{ steps.build.outcome }} execucao=${{ github.run_number }} commit=${{ github.sha }}" > /tmp/apk-status.txt
+          head -c 1500 /tmp/gecko-meta.xml > /tmp/gecko-meta-resumo.txt || true
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git checkout --orphan tmp-logs
           git rm -rf . -q
           cp /tmp/apk-build.log apk-build.log
           cp /tmp/apk-status.txt apk-status.txt
-          git add apk-build.log apk-status.txt
+          cp /tmp/gecko-meta-resumo.txt gecko-meta.txt
+          git add apk-build.log apk-status.txt gecko-meta.txt
           git commit -q -m "log do APK ${{ github.run_number }} [skip vercel]"
           git push -f origin HEAD:ci-logs
 
@@ -77,12 +91,12 @@ jobs:
         if: steps.build.outcome != 'success'
         run: exit 1
 
-      - name: Publicar o APK (link fixo para baixar e compartilhar)
+      - name: Publicar os APKs (links fixos para baixar e compartilhar)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete apk-latest --cleanup-tag -y || true
-          gh release create apk-latest "$RUNNER_TEMP/cinemaemcasa.apk" \
+          gh release create apk-latest "$RUNNER_TEMP"/apks/*.apk \
             --title "Aplicativo Cinema em Casa (APK)" \
-            --notes "APK para celular, tablet e Android TV/projetor. Versão ${{ github.run_number }}. O conteúdo vem do site e atualiza sozinho." \
+            --notes "cinemaemcasa.apk: leve, usa o navegador do Android (celular, tablet, TV moderna). cinemaemcasa-projetor.apk: leva um navegador moderno junto, para projetor/TV com Android antigo. Versão ${{ github.run_number }}. O conteúdo vem do site e atualiza sozinho." \
             --latest=false

@@ -16,6 +16,22 @@ android {
         versionName "1.0.${codigoVersao}"
     }
 
+    flavorDimensions 'motor'
+    productFlavors {
+        // "webview": usa o navegador do próprio Android (leve, ~100 KB). Bom para celulares e TVs modernas.
+        webview {
+            dimension 'motor'
+        }
+        // "gecko": leva o navegador moderno junto (~100 MB). Para projetores/TVs com Android antigo.
+        gecko {
+            dimension 'motor'
+            applicationIdSuffix '.projetor'
+            minSdk 24
+            versionNameSuffix '-projetor'
+            ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }
+        }
+    }
+
     signingConfigs {
         release {
             // Chave oficial (GitHub Secrets). Sem ela, o APK sai assinado com a chave de teste do Android.
@@ -45,4 +61,8 @@ android {
         abortOnError false
         checkReleaseBuilds false
     }
+}
+
+dependencies {
+    geckoImplementation "org.mozilla.geckoview:geckoview-omni:${project.findProperty('geckoVersion') ?: '+'}"
 }

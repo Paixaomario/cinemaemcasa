@@ -10,6 +10,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Motor de navegador moderno (GeckoView) embutido no app do projetor: o WebView do aparelho é antigo (Chrome 66)
+        maven {
+            url = uri('https://maven.mozilla.org/maven2/')
+            content { includeGroup 'org.mozilla.geckoview' }
+        }
     }
 }
 rootProject.name = "CinemaEmCasa"
