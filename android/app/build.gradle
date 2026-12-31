@@ -6,7 +6,7 @@ def codigoVersao = (project.findProperty('versionCode') ?: '1') as int
 
 android {
     namespace 'br.com.cinemaemcasa.app'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'br.com.cinemaemcasa.app'
