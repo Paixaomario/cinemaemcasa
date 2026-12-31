@@ -180,7 +180,7 @@ export default function LoginPage() {
   return (
     <div className="relative min-h-[100dvh] flex items-center justify-center px-5 py-4 sm:py-6 overflow-hidden">
       {/* Telas grandes (TV/projetor/PC): a letra acompanha a ALTURA da tela, então o cartão sempre cabe sem rolagem */}
-      <style>{`html[data-tv]{font-size:clamp(11px,1.8vh,19px)}@media (min-width:1024px){html{font-size:clamp(11px,1.8vh,19px)}}`}</style>
+      <style>{`html[data-tv]{font-size:clamp(11px,1.8vh,19px)}@media (min-width:1024px),(min-aspect-ratio:4/3){html{font-size:clamp(11px,1.8vh,19px)}}`}</style>
       <LoginFundo />
       <LoginDiagnostico />
 
