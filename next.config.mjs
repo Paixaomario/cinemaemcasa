@@ -2,6 +2,18 @@
 import { withSentryConfig } from '@sentry/nextjs';
 
 const nextConfig = {
+  // Bibliotecas modernas (usam ?? e ?.) precisam ser convertidas para rodar em navegadores antigos de TV/projetor.
+  transpilePackages: [
+    '@supabase/supabase-js',
+    '@supabase/auth-js',
+    '@supabase/postgrest-js',
+    '@supabase/realtime-js',
+    '@supabase/storage-js',
+    '@supabase/functions-js',
+    '@supabase/phoenix',
+    'iceberg-js',
+    '@supabase/ssr'
+  ],
   env: {
     // Identifica a versão publicada: o aparelho percebe a versão nova e se atualiza sozinho.
     NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now())

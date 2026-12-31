@@ -85,6 +85,13 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`${inter.variable} ${poppins.variable} ${fraunces.variable}`}>
       <head>
+        {/* Compatibilidade com navegadores antigos de TV/projetor (Chrome < 80): precisa rodar ANTES de qualquer outro script. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var g=typeof self!=='undefined'?self:typeof window!=='undefined'?window:this;if(typeof globalThis==='undefined'){try{Object.defineProperty(g,'globalThis',{value:g,configurable:true,writable:true})}catch(e){g.globalThis=g}}var d=function(o,n,f){if(!o[n]){try{Object.defineProperty(o,n,{value:f,configurable:true,writable:true})}catch(e){}}};d(Object,'fromEntries',function(it){var o={};for(var e of it)o[e[0]]=e[1];return o});d(Object,'hasOwn',function(o,k){return Object.prototype.hasOwnProperty.call(o,k)});d(Array.prototype,'flat',function(n){n=n===undefined?1:n;var r=[];(function f(a,l){for(var i=0;i<a.length;i++){if(Array.isArray(a[i])&&l>0)f(a[i],l-1);else r.push(a[i])}})(this,n);return r});d(Array.prototype,'flatMap',function(fn,t){return Array.prototype.map.call(this,fn,t).flat(1)});d(Array.prototype,'at',function(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return this[i]});d(String.prototype,'at',function(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return this.charAt(i)});d(String.prototype,'replaceAll',function(a,b){return a instanceof RegExp?this.replace(a,b):this.split(a).join(b)});d(Promise,'allSettled',function(ps){return Promise.all(Array.prototype.map.call(ps,function(p){return Promise.resolve(p).then(function(v){return{status:'fulfilled',value:v}},function(r){return{status:'rejected',reason:r}})}))})}catch(e){}})();"
+          }}
+        />
         <link rel="preconnect" href="https://www.youtube.com" />
         <link rel="preconnect" href="https://i.ytimg.com" />
         <link rel="dns-prefetch" href="https://archive.org" />
