@@ -57,6 +57,13 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    // Bibliotecas nativas do navegador do projetor ficam comprimidas no APK (download bem menor)
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     lint {
         abortOnError false
         checkReleaseBuilds false
