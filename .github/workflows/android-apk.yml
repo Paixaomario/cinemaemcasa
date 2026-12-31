@@ -60,6 +60,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
         run: gradle -p android assembleWebviewRelease assembleGeckoRelease -PversionCode=${{ github.run_number }} -PgeckoVersion="$GECKO_VERSION" --continue --no-daemon --stacktrace 2>&1 | tee build.log
 
       - name: Separar os APKs prontos

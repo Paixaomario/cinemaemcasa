@@ -26,7 +26,7 @@ android {
         gecko {
             dimension 'motor'
             applicationIdSuffix '.projetor'
-            minSdk 24
+            minSdk 26
             versionNameSuffix '-projetor'
             ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }
         }
