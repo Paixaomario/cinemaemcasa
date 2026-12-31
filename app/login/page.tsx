@@ -178,7 +178,9 @@ export default function LoginPage() {
   const rotulo = 'pointer-events-none absolute left-11 top-4 text-[1rem] text-white/50 origin-left transition-all duration-200 peer-focus:top-2 peer-focus:text-[0.72rem] peer-focus:text-[#E8C97A] peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:text-[0.72rem]';
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center px-5 py-10 overflow-hidden">
+    <div className="relative min-h-[100dvh] flex items-center justify-center px-5 py-4 sm:py-6 overflow-hidden">
+      {/* Telas grandes (TV/projetor/PC): a letra acompanha a ALTURA da tela, então o cartão sempre cabe sem rolagem */}
+      <style>{`html[data-tv]{font-size:clamp(11px,1.8vh,19px)}@media (min-width:1024px){html{font-size:clamp(11px,1.8vh,19px)}}`}</style>
       <LoginFundo />
       <LoginDiagnostico />
 
@@ -204,11 +206,11 @@ export default function LoginPage() {
         </div>
 
         {/* Cartão */}
-        <form onSubmit={enviar} noValidate className="login-entra-2 relative w-full max-w-[440px] mx-auto rounded-3xl bg-black/55 backdrop-blur-xl border border-white/10 shadow-[0_30px_80px_rgba(0,0,0,.7)] px-6 sm:px-9 py-9 overflow-hidden">
+        <form onSubmit={enviar} noValidate className="login-entra-2 relative w-full max-w-[440px] mx-auto rounded-3xl bg-black/55 backdrop-blur-xl border border-white/10 shadow-[0_30px_80px_rgba(0,0,0,.7)] px-6 sm:px-9 py-7 sm:py-8 overflow-hidden">
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E8C97A] to-transparent" aria-hidden="true" />
           <div className="lg:hidden flex justify-center mb-6"><Logo width={150} /></div>
 
-          <div role="tablist" aria-label="Entrar ou criar conta" className="grid grid-cols-2 p-1 mb-7 rounded-full bg-white/[.07] border border-white/10">
+          <div role="tablist" aria-label="Entrar ou criar conta" className="grid grid-cols-2 p-1 mb-5 rounded-full bg-white/[.07] border border-white/10">
             {[false, true].map((c) => (
               <button
                 key={String(c)} type="button" role="tab" aria-selected={criando === c}
@@ -221,7 +223,7 @@ export default function LoginPage() {
           </div>
 
           <h2 className="font-heading font-bold text-[1.5rem] leading-tight">{criando ? 'Crie sua conta' : 'Bem-vindo de volta'}</h2>
-          <p className="text-[0.9375rem] text-white/60 mt-1 mb-6">{criando ? 'Crie seu usuário ou digite seu e-mail.' : 'Digite seu usuário ou e-mail e sua senha — a gente entra por você.'}</p>
+          <p className="text-[0.9375rem] text-white/60 mt-1 mb-4">{criando ? 'Crie seu usuário ou digite seu e-mail.' : 'Digite seu usuário ou e-mail e sua senha — a gente entra por você.'}</p>
 
           <div className="relative mb-3">
             <i className="ti ti-user absolute left-4 top-1/2 -translate-y-1/2 text-[1.25rem] text-white/50" aria-hidden="true" />
