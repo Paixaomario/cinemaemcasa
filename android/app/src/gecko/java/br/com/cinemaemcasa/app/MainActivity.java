@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
                             .build())
                     .build();
             runtime = GeckoRuntime.create(getApplicationContext(), config);
-            runtime.getSettings().setAutoplayDefault(0) // 0 = permitido;
+            runtime.getSettings().setAutoplayDefault(0); // 0 = permitido
         }
 
         GeckoSessionSettings ajustes = new GeckoSessionSettings.Builder()
