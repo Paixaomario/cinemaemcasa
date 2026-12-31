@@ -9,12 +9,14 @@ import { registrarErroCliente } from '@/lib/erroCliente';
 export function LoginDiagnostico() {
   useEffect(() => {
     const de = document.documentElement;
+    // Também no console do navegador (no ADB: adb logcat | grep CEC), para quando a rede não deixa o registro sair
+    console.log(`[CEC] login montou ${window.innerWidth}x${window.innerHeight} dpr=${window.devicePixelRatio} fonte=${getComputedStyle(de).fontSize} tv=${de.hasAttribute('data-tv')} altura-pagina=${de.scrollHeight}`);
     registrarErroCliente(
       'login:diagnostico',
       `montou ${window.innerWidth}x${window.innerHeight} dpr=${window.devicePixelRatio} fonte=${getComputedStyle(de).fontSize} tv=${de.hasAttribute('data-tv')} altura-pagina=${de.scrollHeight}`
     );
-    const erro = (e: ErrorEvent) => registrarErroCliente('login:erro-js', e.error || e.message);
-    const rejeicao = (e: PromiseRejectionEvent) => registrarErroCliente('login:promessa', e.reason);
+    const erro = (e: ErrorEvent) => { console.log(`[CEC] erro-js ${e.message}`); registrarErroCliente('login:erro-js', e.error || e.message); };
+    const rejeicao = (e: PromiseRejectionEvent) => { console.log(`[CEC] promessa ${String((e.reason && e.reason.message) || e.reason)}`); registrarErroCliente('login:promessa', e.reason); };
     let jaToque = false;
     const toque = (e: Event) => {
       if (jaToque) return;
@@ -25,6 +27,7 @@ export function LoginDiagnostico() {
       if (e instanceof MouseEvent || (typeof PointerEvent !== 'undefined' && e instanceof PointerEvent)) {
         topo = desc(document.elementFromPoint((e as MouseEvent).clientX, (e as MouseEvent).clientY) as HTMLElement | null);
       }
+      console.log(`[CEC] toque ${e.type} alvo=${desc(alvo)} no-ponto=${topo} foco=${desc(document.activeElement as HTMLElement | null)}`);
       registrarErroCliente('login:1o-toque', `${e.type} alvo=${desc(alvo)} no-ponto=${topo} foco=${desc(document.activeElement as HTMLElement | null)}`);
     };
     window.addEventListener('error', erro);
