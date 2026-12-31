@@ -7,6 +7,7 @@ import { supabaseBrowser } from '@/lib/supabase/client';
 import { Logo } from '@/components/Logo';
 import { LoginTV } from '@/components/LoginTV';
 import { LoginFundo } from '@/components/LoginFundo';
+import { LoginDiagnostico } from '@/components/LoginDiagnostico';
 import { ehEmail, erroDeUsuario, normalizarUsuario } from '@/lib/usuario';
 
 type Estado = 'parado' | 'entrando' | 'ok';
@@ -179,6 +180,7 @@ export default function LoginPage() {
   return (
     <div className="relative min-h-screen flex items-center justify-center px-5 py-10 overflow-hidden">
       <LoginFundo />
+      <LoginDiagnostico />
 
       <div className="relative z-10 w-full max-w-6xl grid lg:grid-cols-[1.1fr_440px] gap-10 xl:gap-20 items-center">
         {/* Mensagem de marca (telas grandes) */}
