@@ -1,0 +1,20 @@
+{
+  "id": "br.com.cinemaemcasa.launcher",
+  "version": "1.0.0",
+  "vendor": "CINEMA EM CASA",
+  "type": "web",
+  "main": "index.html",
+  "title": "CINEMA EM CASA",
+  "icon": "assets/icon.png",
+  "largeIcon": "assets/largeIcon.png",
+  "splashBackground": "assets/splash.png",
+  "bgColor": "#070b12",
+  "iconColor": "#E8C97A",
+  "resolution": "1920x1080",
+  "handlesRelaunch": false,
+  "supportQuickStart": true,
+  "requiredPermissions": [
+    "applications",
+    "applications.launcher"
+  ]
+}
