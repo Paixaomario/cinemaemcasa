@@ -57,13 +57,15 @@ def discover_lg_tv():
     return None
 
 def install_app(tv_ip, passphrase=None):
-    if not os.path.exists(DIST_IPK):
-        print("[!] Package not found. Building first...")
-        build_script = os.path.join(REPO_DIR, "scripts", "build.py")
-        res = subprocess.run([sys.executable, build_script])
-        if res.returncode != 0:
-            print("[!] Package build failed.")
-            return False
+    # Sempre reempacota: um .ipk antigo na pasta dist/ (de uma instalação
+    # anterior com a mesma versão em appinfo.json) faria o instalador
+    # reenviar o app.ipk velho sem perceber que app/index.html mudou.
+    print("[*] Packaging before install...")
+    build_script = os.path.join(REPO_DIR, "scripts", "build.py")
+    res = subprocess.run([sys.executable, build_script])
+    if res.returncode != 0:
+        print("[!] Package build failed.")
+        return False
 
     # Check for OpenSSH client tools
     if not shutil.which("ssh") or not shutil.which("scp"):

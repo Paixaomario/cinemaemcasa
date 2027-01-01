@@ -65,8 +65,8 @@ export async function GET() {
       duracao: extra?.duration ?? null,
       poster: r.poster || null,
       banner: r.banner || r.poster || null,
-      // Abre a página de detalhes do próprio site (PWA); o player não é tocado aqui.
-      caminho: `/${caminho}/${r.source_id}`
+      // Abre direto a página de exibição do próprio site (PWA); o player não é tocado aqui.
+      caminho: `/${caminho}/${r.source_id}/assistir`
     };
   });
 
