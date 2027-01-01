@@ -104,7 +104,18 @@
   .hdmi-pill .disp{font-size:12px;color:var(--muted);}
   .hdmi-pill.focado{border-color:var(--gold);background:rgba(232,201,122,.08);}
 
+  .app-pill:hover, .hdmi-pill:hover, .btn-assistir:hover{
+    border-color:var(--gold) !important;background:rgba(232,201,122,.08) !important;
+  }
+  .app-pill:hover span{color:var(--text) !important;}
+
   .linhas-base{display:flex;flex-direction:column;gap:16px;}
+
+  .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);
+    background:rgba(13,19,29,.96);border:1px solid rgba(232,201,122,.5);color:var(--text);
+    font-size:16px;font-weight:600;padding:14px 26px;border-radius:14px;z-index:10;
+    box-shadow:0 14px 30px -10px rgba(0,0,0,.6);display:none;max-width:70%;text-align:center;}
+  .toast.visivel{display:block;}
 </style>
 </head>
 <body>
@@ -159,6 +170,8 @@
       <div class="hdmi-linha" id="hdmiLinha"></div>
     </div>
   </div>
+
+  <div class="toast" id="toast"></div>
 
 <script>
 (function(){
@@ -413,6 +426,71 @@
     }
   }
 
+  function mostrarAviso(texto, duracaoMs){
+    var el = document.getElementById("toast");
+    el.textContent = texto;
+    el.classList.add("visivel");
+    clearTimeout(mostrarAviso._t);
+    mostrarAviso._t = setTimeout(function(){ el.classList.remove("visivel"); }, duracaoMs || 6000);
+  }
+
+  // TVs webOS mais novas (vista em SDKs recentes) negam listLaunchPoints pelo
+  // barramento Luna direto para apps em Modo Desenvolvedor. O caminho que
+  // continua liberado é o canal de "segunda tela" (protocolo de controle
+  // remoto da própria LG, porta 3000 local), que pede uma confirmação única
+  // na tela da TV e depois guarda a chave para as próximas vezes.
+  var SSAP_RETRY_MS = [2000, 5000, 15000];
+  function listarAppsViaSSAP(tentativa){
+    tentativa = tentativa || 0;
+    var ws, timer, resolvido = false, pediuConfirmacao = false;
+    function finalizar(tentarDeNovo){
+      if (resolvido) return;
+      resolvido = true;
+      clearTimeout(timer);
+      try { ws.close(); } catch (e) {}
+      if (tentarDeNovo && tentativa < SSAP_RETRY_MS.length){
+        setTimeout(function(){ listarAppsViaSSAP(tentativa + 1); }, SSAP_RETRY_MS[tentativa]);
+      }
+    }
+    function aguardarResposta(){
+      clearTimeout(timer);
+      timer = setTimeout(function(){ finalizar(true); }, 8000);
+    }
+    try { ws = new WebSocket("ws://127.0.0.1:3000"); } catch (e) { finalizar(true); return; }
+    var chave = null;
+    try { chave = localStorage.getItem("cec_ssap_key"); } catch (e) {}
+    aguardarResposta();
+    ws.onopen = function(){
+      var payload = {
+        pairingType: "PROMPT",
+        manifest: { manifestVersion: 1, appVersion: "1.0", permissions: ["READ_INSTALLED_APPS"] }
+      };
+      if (chave) payload["client-key"] = chave;
+      ws.send(JSON.stringify({ id: "registrar", type: "register", payload: payload }));
+    };
+    ws.onclose = function(){ finalizar(!pediuConfirmacao); };
+    ws.onmessage = function(ev){
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.id === "registrar"){
+        if (msg.type === "response" && msg.payload && msg.payload.pairingType === "PROMPT"){
+          pediuConfirmacao = true;
+          clearTimeout(timer);
+          mostrarAviso("Aceite na tela da TV para mostrar os apps e HDMI instalados", 15000);
+        } else if (msg.type === "registered"){
+          try { localStorage.setItem("cec_ssap_key", msg.payload["client-key"]); } catch (e) {}
+          ws.send(JSON.stringify({ id: "apps", type: "request", uri: "ssap://com.webos.applicationManager/listLaunchPoints" }));
+          aguardarResposta();
+        } else if (msg.type === "error"){
+          finalizar(false);
+        }
+      } else if (msg.id === "apps"){
+        if (msg.payload && Array.isArray(msg.payload.launchPoints)) addLaunchPoints(msg.payload.launchPoints);
+        finalizar(false);
+      }
+    };
+  }
+
   function carregarListaApps(){
     if (!window.webOS || !window.webOS.service || typeof window.webOS.service.request !== "function") return;
     webOS.service.request("luna://com.webos.applicationManager", {
@@ -420,7 +498,7 @@
       onSuccess: function(res){
         if (res && Array.isArray(res.launchPoints)) addLaunchPoints(res.launchPoints);
       },
-      onFailure: function(){ /* TV mais nova pode negar; segue sem a lista */ }
+      onFailure: function(){ listarAppsViaSSAP(0); }
     });
   }
   carregarListaApps();
