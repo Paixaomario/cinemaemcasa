@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
     private GeckoView visao;
     private GeckoSession sessao;
     private boolean podeVoltar = false;
+    private boolean emTelaCheia = false;
     private long ultimoVoltar = 0;
 
     @Override
@@ -103,6 +104,7 @@ public class MainActivity extends Activity {
         sessao.setContentDelegate(new GeckoSession.ContentDelegate() {
             @Override
             public void onFullScreen(GeckoSession s, boolean telaCheia) {
+                emTelaCheia = telaCheia;
                 modoImersivo();
             }
         });
@@ -140,7 +142,10 @@ public class MainActivity extends Activity {
     public boolean onKeyDown(int codigo, KeyEvent evento) {
         if (codigo == KeyEvent.KEYCODE_BACK) {
             // Sai da tela cheia do player, se estiver nela
-            sessao.exitFullScreen();
+            if (emTelaCheia) {
+                sessao.exitFullScreen();
+                return true;
+            }
             if (podeVoltar) {
                 sessao.goBack();
                 return true;

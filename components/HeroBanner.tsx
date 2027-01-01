@@ -116,6 +116,8 @@ export function HeroBanner({ heroes }: Props) {
   // tratados como dados móveis, por segurança.
   useEffect(() => {
     const avaliar = () => {
+      // Android TV / projetor: o decodificador de vídeo é único e fraco; trailers do YouTube travam a navegação e o filme
+      if (/androidtv/i.test(navigator.userAgent)) return setPodeVideo(false);
       try { if (localStorage.getItem('cec-economia') === '1') return setPodeVideo(false); } catch { /* ok */ }
       const pc = window.matchMedia('(min-width: 768px)').matches;
       if (pc) return setPodeVideo(true);
@@ -272,7 +274,7 @@ export function HeroBanner({ heroes }: Props) {
   useEffect(() => {
     setMostrandoTrailerPrevia(false);
     setTrailerPrevia(null);
-    if (!previa) return;
+    if (!previa || !podeVideo) return; // sem vídeo (economia/TV fraca): só a imagem, sem carregar o YouTube
     const t = setTimeout(async () => {
       setMostrandoTrailerPrevia(true);
       if (!ehVideoDiretoPrevia && !idYoutubePrevia && previa.tmdbId && previa.tipo) {
@@ -287,7 +289,7 @@ export function HeroBanner({ heroes }: Props) {
     }, TEMPO_PREVIA_ATE_TRAILER_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previa?.id]);
+  }, [previa?.id, podeVideo]);
 
   // Visão atual (prévia tem prioridade sobre a rotação)
   const emPrevia = !!previa;
