@@ -1,0 +1,116 @@
+GeckoView: 134.0.20250120135430
+total 141544
+drwxr-xr-x  2 runner runner      4096 Jan  1 01:03 .
+drwxr-xr-x 12 runner runner      4096 Jan  1 01:03 ..
+-rw-r--r--  1 runner runner 144835345 Jan  1 01:03 cinemaemcasa-projetor.apk
+-rw-r--r--  1 runner runner     92382 Jan  1 01:03 cinemaemcasa.apk
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preWebviewReleaseBuild UP-TO-DATE
+> Task :app:mergeWebviewReleaseJniLibFolders
+> Task :app:mergeWebviewReleaseNativeLibs NO-SOURCE
+> Task :app:stripWebviewReleaseDebugSymbols NO-SOURCE
+> Task :app:extractWebviewReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeWebviewReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkWebviewReleaseDuplicateClasses
+> Task :app:javaPreCompileWebviewRelease
+> Task :app:checkWebviewReleaseAarMetadata
+> Task :app:generateWebviewReleaseResValues
+> Task :app:mapWebviewReleaseSourceSetPaths
+> Task :app:generateWebviewReleaseResources
+> Task :app:packageWebviewReleaseResources
+> Task :app:mergeWebviewReleaseResources
+> Task :app:createWebviewReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksWebviewRelease
+> Task :app:parseWebviewReleaseLocalResources
+> Task :app:processWebviewReleaseMainManifest
+> Task :app:processWebviewReleaseManifest
+> Task :app:desugarWebviewReleaseFileDependencies
+> Task :app:mergeWebviewReleaseStartupProfile
+> Task :app:processWebviewReleaseManifestForPackage
+> Task :app:mergeExtDexWebviewRelease
+> Task :app:mergeWebviewReleaseArtProfile
+> Task :app:mergeWebviewReleaseShaders
+> Task :app:compileWebviewReleaseShaders NO-SOURCE
+> Task :app:generateWebviewReleaseAssets UP-TO-DATE
+> Task :app:mergeWebviewReleaseAssets
+> Task :app:compressWebviewReleaseAssets
+> Task :app:extractWebviewReleaseVersionControlInfo
+> Task :app:processWebviewReleaseJavaRes NO-SOURCE
+> Task :app:processWebviewReleaseResources
+> Task :app:collectWebviewReleaseDependencies
+> Task :app:mergeWebviewReleaseJavaResource
+
+> Task :app:compileWebviewReleaseJavaWithJavac
+Note: /home/runner/work/cinemaemcasa/cinemaemcasa/android/app/src/webview/java/br/com/cinemaemcasa/app/MainActivity.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:dexBuilderWebviewRelease
+> Task :app:mergeWebviewReleaseGlobalSynthetics
+> Task :app:sdkWebviewReleaseDependencyData
+> Task :app:mergeDexWebviewRelease
+> Task :app:compileWebviewReleaseArtProfile
+> Task :app:validateSigningWebviewRelease
+> Task :app:writeWebviewReleaseAppMetadata
+> Task :app:writeWebviewReleaseSigningConfigVersions
+> Task :app:preGeckoReleaseBuild UP-TO-DATE
+> Task :app:mergeGeckoReleaseJniLibFolders
+> Task :app:optimizeWebviewReleaseResources
+> Task :app:checkGeckoReleaseDuplicateClasses
+> Task :app:javaPreCompileGeckoRelease
+> Task :app:generateGeckoReleaseResValues
+> Task :app:checkGeckoReleaseAarMetadata
+> Task :app:mapGeckoReleaseSourceSetPaths
+> Task :app:generateGeckoReleaseResources
+> Task :app:packageWebviewRelease
+> Task :app:createWebviewReleaseApkListingFileRedirect
+> Task :app:assembleWebviewRelease
+> Task :app:packageGeckoReleaseResources
+> Task :app:parseGeckoReleaseLocalResources
+> Task :app:mergeGeckoReleaseResources
+> Task :app:mergeGeckoReleaseNativeLibs
+> Task :app:createGeckoReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksGeckoRelease
+> Task :app:processGeckoReleaseMainManifest
+> Task :app:processGeckoReleaseManifest
+> Task :app:desugarGeckoReleaseFileDependencies
+> Task :app:mergeGeckoReleaseStartupProfile
+> Task :app:processGeckoReleaseManifestForPackage
+
+> Task :app:stripGeckoReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libfreebl3.so, libgkcodecs.so, libipcclientcerts.so, liblgpllibs.so, libminidump_analyzer.so, libmozavcodec.so, libmozavutil.so, libmozglue.so, libnss3.so, libnssckbi.so, libplugin-container.so, libsoftokn3.so, libxul.so. Run with --info option to learn more.
+
+> Task :app:extractGeckoReleaseNativeSymbolTables
+> Task :app:mergeGeckoReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:mergeGeckoReleaseArtProfile
+> Task :app:mergeGeckoReleaseShaders
+> Task :app:compileGeckoReleaseShaders NO-SOURCE
+> Task :app:generateGeckoReleaseAssets UP-TO-DATE
+> Task :app:mergeGeckoReleaseAssets
+> Task :app:processGeckoReleaseResources
+> Task :app:extractGeckoReleaseVersionControlInfo
+> Task :app:compileGeckoReleaseJavaWithJavac
+> Task :app:compressGeckoReleaseAssets
+> Task :app:dexBuilderGeckoRelease
+> Task :app:processGeckoReleaseJavaRes NO-SOURCE
+> Task :app:mergeGeckoReleaseGlobalSynthetics
+> Task :app:collectGeckoReleaseDependencies
+> Task :app:sdkGeckoReleaseDependencyData
+> Task :app:optimizeGeckoReleaseResources
+> Task :app:validateSigningGeckoRelease
+> Task :app:writeGeckoReleaseAppMetadata
+> Task :app:writeGeckoReleaseSigningConfigVersions
+> Task :app:mergeGeckoReleaseJavaResource
+> Task :app:mergeExtDexGeckoRelease
+> Task :app:mergeDexGeckoRelease
+> Task :app:compileGeckoReleaseArtProfile
+> Task :app:packageGeckoRelease
+> Task :app:createGeckoReleaseApkListingFileRedirect
+> Task :app:assembleGeckoRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798765394706.json
+[Incubating] Problems report is available at: file:///home/runner/work/cinemaemcasa/cinemaemcasa/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 28s
+79 actionable tasks: 79 executed
