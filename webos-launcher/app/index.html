@@ -340,18 +340,13 @@
 
   carregarRecentes();
 
-  // ---------- Luna bus: apps instalados + HDMI ----------
+  // Navega DENTRO do próprio app nativo (sem abrir o navegador do sistema à
+  // parte): a partir daqui o usuário está no site de verdade, mas sempre
+  // dentro do app "CINEMA EM CASA" que aparece instalado oficialmente na
+  // lista de apps da TV — nunca muda de app nem mostra uma barra de navegador.
   function abrirNoSistema(url){
-    if (window.webOS && window.webOS.service && typeof window.webOS.service.request === "function"){
-      webOS.service.request("luna://com.webos.applicationManager", {
-        method: "launch",
-        parameters: { id: "com.webos.app.browser", params: { target: url } },
-        onSuccess: function(){},
-        onFailure: function(){ window.location.href = url; }
-      });
-    } else {
-      window.location.href = url;
-    }
+    var separador = url.indexOf("?") === -1 ? "?" : "&";
+    window.location.href = url + separador + "origem=webos-app";
   }
 
   function launchPointIcon(lp){

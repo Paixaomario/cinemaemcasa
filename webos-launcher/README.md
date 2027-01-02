@@ -1,9 +1,20 @@
-# Launcher CINEMA EM CASA para LG webOS
+# CINEMA EM CASA para LG webOS
 
-App nativo (webOS, sem root) que substitui a tela inicial por um painel
-escuro com os títulos recém-chegados ao nosso catálogo, clima de
+App nativo, oficialmente instalado na lista de apps da TV (sem root —
+instala pelo Modo Desenvolvedor oficial da LG). A tela de abertura é um
+painel escuro com os títulos recém-chegados ao catálogo, clima de
 Piracicaba/SP com 7 dias, data/hora, os aplicativos já instalados na TV e as
-entradas HDMI. Não exige root — instala pelo Modo Desenvolvedor oficial da LG.
+entradas HDMI. Ao escolher "Assistir", a navegação continua **dentro do
+mesmo app** (nunca abre o navegador da TV à parte): a partir dali você está
+no site de verdade (`cinemaemcasa.vercel.app`), com login, Home, busca,
+player — tudo sem sair do app "CINEMA EM CASA" instalado na TV.
+
+**Limite atual, sendo honesto:** o site em si (fora desta tela de abertura)
+ainda não tem um sistema de navegação por setas dedicado para TV — ele foi
+pensado para toque/mouse. Direcionais e OK do controle devem funcionar onde
+o navegador já suporta isso por padrão (tab/click), mas uma navegação por
+grade pensada para controle remoto, em todas as páginas do site, é trabalho
+futuro, ainda não feito.
 
 ## Instalar na TV (a partir do seu computador)
 
@@ -48,7 +59,7 @@ quando o seu modelo/controle oferecer essa opção nativa da LG).
 - **Apps instalados / HDMI:** lidos da própria TV via
   `luna://com.webos.applicationManager` (`listLaunchPoints`), sem nenhuma
   lista fixa de serviços de streaming.
-- **Botão Assistir:** abre a página do título no site (`cinemaemcasa.vercel.app`)
-  no navegador da TV.
+- **Botão Assistir:** navega (dentro do próprio app, sem trocar de app) direto
+  para a página de exibição do título no site.
 
 Ver `THIRD-PARTY-NOTICE.md` para os créditos dos scripts de instalação.
