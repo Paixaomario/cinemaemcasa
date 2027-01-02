@@ -1,65 +1,66 @@
-# CINEMA EM CASA para LG webOS
+# CINEMA EM CASA — app nativo para LG webOS
 
-App nativo, oficialmente instalado na lista de apps da TV (sem root —
-instala pelo Modo Desenvolvedor oficial da LG). A tela de abertura é um
-painel escuro com os títulos recém-chegados ao catálogo, clima de
-Piracicaba/SP com 7 dias, data/hora, os aplicativos já instalados na TV e as
-entradas HDMI. Ao escolher "Assistir", a navegação continua **dentro do
-mesmo app** (nunca abre o navegador da TV à parte): a partir dali você está
-no site de verdade (`cinemaemcasa.vercel.app`), com login, Home, busca,
-player — tudo sem sair do app "CINEMA EM CASA" instalado na TV.
+App nativo, instalado oficialmente na lista de apps da sua TV (sem root —
+pelo Modo Desenvolvedor da LG), com ícone e splash próprios. Ao abrir, ele
+carrega o sistema de verdade — Home, login, busca, player, tudo —
+**dentro do próprio app**, nunca no navegador do sistema à parte.
 
-**Limite atual, sendo honesto:** o site em si (fora desta tela de abertura)
-ainda não tem um sistema de navegação por setas dedicado para TV — ele foi
-pensado para toque/mouse. Direcionais e OK do controle devem funcionar onde
-o navegador já suporta isso por padrão (tab/click), mas uma navegação por
-grade pensada para controle remoto, em todas as páginas do site, é trabalho
-futuro, ainda não feito.
+O app em si (`app/index.html`) é só a porta de entrada que a LG exige para
+empacotar algo como app nativo: ele troca, instantaneamente, para
+`cinemaemcasa.vercel.app`. Todo o sistema (layout, navegação, player) é o
+mesmo site que já existe em produção — não há um app "duplicado" para
+manter.
 
-## Instalar na TV (a partir do seu computador)
+## Navegação por controle remoto
 
-1. Na TV: abra **Developer Mode** (instale pela LG Content Store se não tiver),
-   entre com sua conta de desenvolvedor LG ([webostv.developer.lge.com](https://webostv.developer.lge.com)),
-   ligue **Dev Mode Status**. Depois que a TV reiniciar, abra **Developer Mode**
-   de novo e ligue **Key Server** — anote o IP e a senha de 6 caracteres
-   mostrados na tela.
-2. No seu computador (mesma rede Wi-Fi da TV), com Python e OpenSSH instalados:
+Já existe, no próprio site (não neste pacote), um sistema completo de
+navegação espacial por setas (`hooks/useSpatialNavigation.ts`, ligado
+globalmente por `components/PlatformProvider.tsx`) cobrindo: menu lateral,
+fileiras de capas, páginas sem carrossel (detalhes, busca, perfil),
+campos de texto e pop-ups. Ele já liga sozinho sempre que o navegador se
+identifica como TV (`lib/platform/platformDetect.ts` reconhece `webOS` pelo
+user-agent) — inclusive a letra maior de TV (`data-tv`) e o botão Voltar do
+controle (`components/TeclaVoltar.tsx`, código 461 no webOS). Teclas de
+mídia dedicadas do controle (Play/Pause/Parar/Avançar/Voltar 10s, quando o
+controle físico tiver esses botões) são tratadas em
+`components/TeclasMidiaTV.tsx`, sem tocar no player.
+
+Ou seja: instalar este app não muda o comportamento do site — ele só some a
+etapa de "abrir o navegador manualmente e digitar o endereço".
+
+## Instalar/atualizar na TV (a partir do seu computador)
+
+1. Na TV: abra **Developer Mode**, ligue **Dev Mode Status** e, depois de
+   reiniciar, ligue **Key Server** — anote o IP e a senha de 6 caracteres.
+2. No seu computador (mesma rede da TV):
    ```bash
-   git clone https://github.com/Paixaomario/cinemaemcasa.git
+   git clone https://github.com/Paixaomario/cinemaemcasa.git   # ou: git pull, se já clonado
    cd cinemaemcasa/webos-launcher
-   pip install cryptography
-   python scripts/install.py
+   pip install --break-system-packages cryptography   # Debian/Ubuntu
+   python3 scripts/install.py 192.168.10.114           # troque pelo IP da sua TV
    ```
-   O script encontra a TV sozinho na rede, pede a senha de 6 caracteres,
-   empacota e instala. Ao final, o launcher já abre na TV.
-3. Na Developer Mode da TV, **desligue o Key Server** (e o Dev Mode, se quiser)
-   — a senha de 6 caracteres dá acesso à TV para qualquer um na sua rede
-   enquanto estiver ligado.
+   O script sempre reempacota do zero antes de instalar — não reaproveita
+   nada de uma instalação anterior.
+3. Depois, na Developer Mode da TV, **desligue o Key Server** (ele dá
+   acesso à TV para qualquer um na sua rede enquanto ligado).
 
-## Atualizar
+## Abrir o app
 
-Rode `python scripts/install.py` de novo sempre que quiser atualizar para a
-versão mais nova do `app/index.html` (aumente `version` em `app/appinfo.json`
-antes, para a TV reconhecer como atualização).
+Sem root, a LG não permite abrir um app sozinho ao ligar nem redefinir o
+botão Home — use o ícone "CINEMA EM CASA" na lista de apps da TV, ou um
+atalho numérico do controle, quando o seu modelo oferecer essa opção nativa.
 
-## Abrir o launcher
+## Pendências conhecidas
 
-Sem root, a TV não tem como abrir um app sozinho ao ligar nem redefinir o
-botão Home. Use o ícone do "CINEMA EM CASA" na lista de apps da TV, ou
-associe-o a um botão numérico do controle (segurar o número e escolher o app,
-quando o seu modelo/controle oferecer essa opção nativa da LG).
-
-## O que vem de onde
-
-- **Recém-chegados:** `GET /api/launcher/recentes` no próprio site
-  (`app/api/launcher/recentes/route.ts`), que lê `search_catalog` no Supabase
-  — sempre os títulos mais novos primeiro, então o mais antigo sai sozinho a
-  cada título novo adicionado. Nunca mostra nada fora do nosso banco.
-- **Clima:** Open-Meteo (gratuito, sem chave), fixo em Piracicaba/SP.
-- **Apps instalados / HDMI:** lidos da própria TV via
-  `luna://com.webos.applicationManager` (`listLaunchPoints`), sem nenhuma
-  lista fixa de serviços de streaming.
-- **Botão Assistir:** navega (dentro do próprio app, sem trocar de app) direto
-  para a página de exibição do título no site.
+- **Vídeo não inicia ao abrir um título:** ainda em investigação — pode ser
+  o motor de vídeo do navegador embutido da LG (mesma família de problema já
+  visto no projetor Android) ou o formato do arquivo. Próximo teste: abrir a
+  mesma URL do filme direto no navegador comum da TV, fora deste app, para
+  isolar a causa.
+- **Ícone de apps/HDMI instalados na TV e painel de recém-chegados/clima:**
+  existiam numa versão anterior deste app (um "launcher" próprio antes do
+  sistema real). Ficou de fora por pedido explícito, para primeiro garantir
+  o sistema em si funcionando bem nativamente no webOS. Pode voltar depois,
+  como uma camada por cima do que está aqui.
 
 Ver `THIRD-PARTY-NOTICE.md` para os créditos dos scripts de instalação.

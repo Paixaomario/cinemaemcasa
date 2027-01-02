@@ -25,6 +25,7 @@ import { AvisoOffline } from '@/components/AvisoOffline';
 import { InstalarApp } from '@/components/InstalarApp';
 import { LimiteTelas } from '@/components/LimiteTelas';
 import { TeclaVoltar } from '@/components/TeclaVoltar';
+import { TeclasMidiaTV } from '@/components/TeclasMidiaTV';
 import { ModoDescanso } from '@/components/ModoDescanso';
 import { GuardaPerfil } from '@/components/GuardaPerfil';
 import { NovidadesSino } from '@/components/NovidadesSino';
@@ -131,6 +132,7 @@ export default function RootLayout({
             <C nome="GuardaPerfil"><GuardaPerfil /></C>
             <C nome="ModoDescanso"><ModoDescanso /></C>
             <C nome="TeclaVoltar"><TeclaVoltar /></C>
+            <C nome="TeclasMidiaTV"><TeclasMidiaTV /></C>
             <C nome="LimiteTelas"><LimiteTelas /></C>
             <C nome="NovidadesSino"><NovidadesSino /></C>
             <C nome="MiniPlayer"><MiniPlayer /></C>
